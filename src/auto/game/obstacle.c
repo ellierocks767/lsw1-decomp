@@ -4173,3 +4173,36 @@ void fn_800E5714(void)
         }
     }
 }
+
+f32 NuFmod(f32 value, f32 period);
+f32 NuSinApprox(s32 angle);
+void fn_8007AC80(char *, f32, f32, f32, f32, f32, f32, s32, u8, u8, u8, u8);
+void fn_800D93AC(f32, f32, f32, f32, f32, f32, u16, u16, u16, void *, s32);
+
+extern f32 lbl_803E8394[];
+extern f32 lbl_80409380;
+extern f32 lbl_80409ACC;
+extern f32 lbl_80409AD0;
+extern f32 lbl_80409AD4;
+extern f32 lbl_80409AD8;
+
+void fn_800E2220(s32 current, s32 total, f32 x, f32 fade)
+{
+    char text[128];
+    f32 alpha = fade * 128.0f;
+    u16 angle;
+    u16 tilt;
+    f32 scale;
+    f32 phase;
+
+    sprintf(text, "%i/%i", current, total);
+    fn_8007AC80(text, x, lbl_80409380, 1.0f, lbl_80409AD4, lbl_80409AD4, lbl_80409AD4,
+                0, 255, 0, 127, (u8)(s32)alpha);
+
+    phase = NuFmod(lbl_803E8394[0], 4.0f) * 0.25f * 65536.0f;
+    angle = (s32)phase;
+    tilt = (s32)(NuSinApprox(angle * 2) * 1820.0f);
+    scale = lbl_80409ACC * NuSinApprox((s32)(fade * 16384.0f));
+    fn_800D93AC(x, lbl_80409380 + lbl_80409AD0 - lbl_80409AD8, 1.0f, scale, scale, scale,
+                tilt, angle, 0, lbl_80409410 + 0x160C, 2);
+}
