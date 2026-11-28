@@ -7572,6 +7572,39 @@ s32 ParticlesPerFrame(f32, f32);
 s32 fn_80095A44(struct socksys_fx_s *, s32, const struct nuvec_s *, s32, const struct nuvec_s *);
 extern f32 lbl_801A17A8[];
 
+extern f32 lbl_801A1780[];
+extern f32 lbl_801A1784[];
+extern f32 lbl_80409160;
+extern f32 lbl_80409164;
+extern f32 lbl_80409168;
+extern f32 lbl_8040916C;
+extern f32 lbl_80409170;
+extern f32 lbl_80409174;
+
+void fn_800B57DC(void)
+{
+    s32 random1;
+    s32 random2;
+    s32 random3;
+    s32 random4;
+    s32 random5;
+    s32 random6;
+
+    random1 = ((lbl_80409134 * 0x24CD) + 1) & 0xFFFF;
+    random2 = ((random1 * 0x24CD) + 1) & 0xFFFF;
+    random3 = ((random2 * 0x24CD) + 1) & 0xFFFF;
+    lbl_80409160 = (f32)random1 * lbl_801A1780[0] * lbl_801A1784[0];
+    random4 = ((random3 * 0x24CD) + 1) & 0xFFFF;
+    lbl_80409164 = (f32)random2 * lbl_801A1780[0] * lbl_801A1784[0];
+    random5 = ((random4 * 0x24CD) + 1) & 0xFFFF;
+    lbl_80409168 = (f32)random3 * lbl_801A1780[0] * lbl_801A1784[0];
+    random6 = ((random5 * 0x24CD) + 1) & 0xFFFF;
+    lbl_8040916C = (f32)random4 * lbl_801A1780[0] * lbl_801A1784[0];
+    lbl_80409134 = random6;
+    lbl_80409170 = (f32)random5 * lbl_801A1780[0] * lbl_801A1784[0];
+    lbl_80409174 = (f32)random6 * lbl_801A1780[0] * lbl_801A1784[0];
+}
+
 extern u8 lbl_804091C4;
 extern u8 lbl_804091C5;
 extern u8 lbl_804091C6;
