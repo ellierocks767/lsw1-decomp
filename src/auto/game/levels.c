@@ -4862,6 +4862,31 @@ void fn_800D5530(void *arg0, f32 farg0) {
 
 s16 fn_800D99AC(void) { return lbl_80409570 ? *(s16 *)lbl_80409570 : -1; }
 
+static inline s16 *fn_800D99C8_find(s32 arg0) {
+    s16 *p;
+    p = lbl_801DCB5C;
+    while (*p != -1) {
+        if (*p == arg0) {
+            return p;
+        }
+        p += 8;
+    }
+    return NULL;
+}
+
+typedef struct LvBits { u8 pad[0x208]; s32 bits[1]; } LvBits;
+static inline void fn_800D99C8_set(s32 n) {
+    ((LvBits *)lbl_803E0298)->bits[n / 32] |= 1 << (n & 0x1F);
+}
+
+void fn_800D99C8(s32 arg0) {
+    s16 *p;
+    p = fn_800D99C8_find(arg0);
+    if (p != NULL) {
+        fn_800D99C8_set(((s32)p - (s32)lbl_801DCB5C) >> 4);
+    }
+}
+
 extern f32 lbl_801A5278[];
 s32 fn_800D5560(void *arg0) { f32 c = lbl_801A5278[0]; s32 r = 0; if (!(*(f32 *)((s8 *)arg0 + 0x1EC) > c)) r = 1; return r; }
 
