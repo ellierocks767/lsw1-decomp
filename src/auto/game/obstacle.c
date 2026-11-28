@@ -4000,3 +4000,76 @@ void fn_800FEBEC(s32 arg0) {
     }
     FallLandCode((void *) arg0);
 }
+
+f32 NuCosApprox(s32);
+f32 NuSinApprox(s32);
+void fn_800D6968(s32, f32, f32, f32, s32, f32, f32, f32, s32);
+s32 fn_800D6C50(u8, s32, f32, s32, s32, u8, s32, f32, s32, s32);
+s32 fn_800DF6A0(s32, f32);
+s32 fn_800E2398(s32, f32);
+extern f32 lbl_801A58D4[];
+extern f32 lbl_801A58D8[];
+extern f32 lbl_801A58DC[];
+extern f32 lbl_801A58E0[];
+extern f32 lbl_801A58E4[];
+extern f32 lbl_80408F00;
+extern f32 lbl_804094A8;
+extern f32 lbl_804094D0;
+extern f32 lbl_804094D8;
+extern f32 lbl_804094DC;
+extern f32 lbl_8040A6E0;
+extern f32 lbl_8040A6E4;
+extern f32 lbl_8040AF74;
+extern s16 lbl_8040B0DA;
+extern u8 lbl_8040B0DD;
+extern s32 lbl_8040B174;
+
+void fn_800DF8A8(void)
+{
+    f32 zero;
+    f32 fullWeight;
+    f32 weight;
+    f32 leftWeight;
+    f32 rightWeight;
+    u32 phase;
+
+    if (lbl_8040AF74 > lbl_801A58D4[0]) {
+        lbl_8040AF74 = lbl_801A58D4[0];
+    }
+    phase = (u32)lbl_8040A6DC - 1U;
+    if ((phase > 1U) || !(lbl_80408F00 > lbl_801A58D8[0])) {
+        weight = lbl_801A58DC[0];
+        if (phase <= 1U) {
+            if (lbl_8040A6E0 < lbl_801A58E0[0]) {
+                weight -= NuSinApprox((s32) ((lbl_8040A6E0 / lbl_8040A6E4) * lbl_801A58E4[0]));
+            } else {
+                weight = lbl_801A58D4[0];
+            }
+        }
+        zero = lbl_801A58D4[0];
+        if (weight > zero) {
+            fn_800E2398(lbl_8040B174, weight);
+            leftWeight = weight;
+            if (lbl_8040B0DC[0] == 0) {
+                leftWeight = weight * lbl_804094A8;
+            }
+            fn_800D6968(lbl_8040B0D8.h[0], -lbl_804094DC, lbl_804094D0, zero, 0xC9, lbl_804094D8, leftWeight, leftWeight, 1);
+            rightWeight = weight;
+            if (lbl_8040B0DD == 0) {
+                rightWeight = weight * lbl_804094A8;
+            }
+            fn_800D6968(lbl_8040B0DA, lbl_804094DC, lbl_804094D0, zero, 0xC8, lbl_804094D8, rightWeight, rightWeight, 1);
+            if ((lbl_8040AF74 <= zero)) {
+                fn_800DF6A0(1, weight);
+            } else {
+                fullWeight = lbl_801A58DC[0];
+                if (lbl_8040AF74 < fullWeight) {
+                    fn_800DF6A0(0, weight * (fullWeight - NuCosApprox((s32) ((fullWeight - lbl_8040AF74) * lbl_801A58E4[0]))));
+                }
+            }
+            if (!(lbl_8040AF74 > lbl_801A58D4[0]) && (lbl_8040A6DC == 0) && (weight == lbl_801A58DC[0])) {
+                fn_800D6C50(lbl_8040B0DC[0], 0x2D6, lbl_801A58DC[0], -1, 0x2D7, lbl_8040B0DD, 0x2D6, lbl_801A58DC[0], -1, 0x2D7);
+            }
+        }
+    }
+}
