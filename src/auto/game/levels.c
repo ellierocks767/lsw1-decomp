@@ -9440,3 +9440,74 @@ void Player_UpdateState(s32 arg0, s32 arg1) {
         }
     }
 }
+
+s16 fn_8005A43C(void);
+s32 fn_8005A5B0(void);
+s32 fn_8005A5C8(void);
+s32 fn_8005A5E0(void);
+struct fn_800D2C5C_w3_s {
+    s32 a;
+    s32 b;
+    s32 c;
+};
+extern struct fn_800D2C5C_w3_s lbl_801D597C;
+extern struct fn_800D2C5C_w3_s lbl_80348074;
+extern f32 lbl_8040943C;
+extern f32 lbl_8040AE64;
+extern f32 lbl_8040AE68;
+
+void fn_800D2C5C(void *arg0, s32 arg1, f32 farg0) {
+    u32 idx;
+    u32 raw;
+    u8 v;
+    struct fn_800D5420_mat_s *m;
+    s8 *p = arg0;
+
+    if (farg0 != 2000000.0f) {
+        idx = fn_8005A5B0();
+        raw = idx;
+        if (idx > 0x1D) {
+            idx = 0;
+        }
+        *(u8 *)(p + 0x107F) = 2;
+        m = &lbl_801DCA34[idx];
+        if (m->flags & 2) {
+            *(f32 *)(p + 0x1040) = farg0;
+        } else {
+            *(f32 *)(p + 0x1040) = 2000000.0f;
+        }
+        *(s16 *)(p + 0x107A) = fn_8005A43C();
+    } else {
+        idx = 0;
+        *(f32 *)(p + 0x1040) = 2000000.0f;
+        raw = 0;
+        *(s16 *)(p + 0x107A) = -1;
+        *(u8 *)(p + 0x107F) = 0;
+    }
+    if (arg1 != 0) {
+        *(u8 *)(*(s8 **)(p + 0xEEC) + 0x7E7) = raw;
+        *(u8 *)(p + 0x289) = idx;
+        *(struct fn_800D2C5C_w3_s *)(p + 0xF48) = (*(f32 *)(p + 0x220) == 2000000.0f) ? lbl_801D597C : lbl_80348074;
+    }
+    if ((*(f32 *)(p + 0x224) = lbl_8040AE64) != 2000000.0f) {
+        *(s8 *)(p + 0x287) = v = fn_8005A5E0();
+        if (v > 6) {
+            *(s8 *)(p + 0x287) = 0;
+        }
+        *(s8 *)(p + 0x287) &= ~0x20;
+    } else {
+        *(s8 *)(p + 0x287) = -1;
+    }
+    if ((*(f32 *)(p + 0x228) = lbl_8040AE68) != 2000000.0f) {
+        *(s8 *)(p + 0x288) = v = fn_8005A5C8();
+        if (v > 0x1D) {
+            *(s8 *)(p + 0x288) = 0;
+        }
+    } else {
+        *(s8 *)(p + 0x288) = -1;
+    }
+    if (lbl_80409410->unk198 == 0x5C && *(f32 *)(p + 0x1040) == 2000000.0f && *(f32 *)(p + 0x6C) < 11.0f) {
+        *(f32 *)(p + 0x1040) = lbl_8040943C;
+        *(u8 *)(p + 0x107F) = 3;
+    }
+}
