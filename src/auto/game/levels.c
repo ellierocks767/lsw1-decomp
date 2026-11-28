@@ -9140,3 +9140,26 @@ void fn_800D5580(void) {
         fn_800D9264(x, y, 1.0f, lbl_8040947C, lbl_8040947C, lbl_8040947C, 0, 0, 0, (s8 *)lbl_80409410 + 0x77C, 0, 1.0f);
     }
 }
+
+extern s32 lbl_804093C8;
+extern s32 lbl_8040AF98;
+
+void fn_800D4DAC(void) {
+    s32 i;
+    void *p;
+
+    for (i = 0; i < lbl_8040B058; i++) {
+        p = (void *)(i * 0x1098 + (s32)lbl_80409430);
+        if (*(s32 *)((s8 *)p + 0x20C) < 0) {
+            fn_800D05E0(p);
+        }
+    }
+    if (lbl_804093C8 == -1 || lbl_804093C8 != lbl_8040AF98) {
+        for (i = *(s32 *)((s8 *)lbl_80408DF0 + 0xC); i < *(s32 *)((s8 *)lbl_80408DF0 + 0x10); i++) {
+            s32 h = *(s32 *)(*(s8 **)((s8 *)lbl_80408DF0 + 0x18) + i * 0x54 + 4);
+            if (h != 0) {
+                fn_8002B3A0(h);
+            }
+        }
+    }
+}
