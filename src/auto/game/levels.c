@@ -9122,3 +9122,21 @@ void PlayerTakeHit(void *arg0) {
         }
     }
 }
+
+f32 NuFmod(f32, f32);
+f32 NuSinApprox(s32);
+f32 NuCosApprox(s32);
+void fn_800D9264(f32, f32, f32, f32, f32, f32, s32, s32, s32, void *, s32, f32);
+extern f32 lbl_803E8650[];
+extern f32 lbl_8040947C;
+
+void fn_800D5580(void) {
+    f32 x;
+    f32 y;
+
+    if (*(s32 *)((s8 *)lbl_80409410 + 0x784) != 0) {
+        x = NuSinApprox((s32)((NuFmod(lbl_803E8650[0], 1.1f) / 1.1f) * 65536.0f)) * 0.01f;
+        y = NuCosApprox((s32)((NuFmod(lbl_803E8650[0], 0.77f) / 0.77f) * 65536.0f)) * 0.01f - 0.05f;
+        fn_800D9264(x, y, 1.0f, lbl_8040947C, lbl_8040947C, lbl_8040947C, 0, 0, 0, (s8 *)lbl_80409410 + 0x77C, 0, 1.0f);
+    }
+}
