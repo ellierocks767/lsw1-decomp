@@ -9187,3 +9187,28 @@ void fn_800D4D64(void *arg0) {
     *(f32 *)((s8 *)arg0 + 0xC0) = w * *(f32 *)((s8 *)arg0 + 0x1030);
     *(f32 *)((s8 *)arg0 + 0xC4) = (*(f32 *)((s8 *)arg0 + 0x1018) - *(f32 *)((s8 *)arg0 + 0x1014)) * *(f32 *)((s8 *)arg0 + 0x1024);
 }
+
+struct fn_800D5420_mat_s {
+    u8 pad0[6];
+    u16 flags;
+};
+extern struct fn_800D5420_mat_s lbl_801DCA34[];
+extern u16 lbl_8040B1B4;
+extern u16 lbl_8040B1B6;
+
+void fn_800D5420(void) {
+    s32 i;
+
+    lbl_8040B1B4 = 0;
+    lbl_8040B1B6 = 0;
+    for (i = 0; i < 30; i++) {
+        struct fn_800D5420_mat_s *m = &lbl_801DCA34[i];
+        u16 flags = m->flags;
+        u16 bit = 1 << i;
+        if (flags & 4) {
+            lbl_8040B1B4 |= bit;
+        } else {
+            lbl_8040B1B6 |= bit;
+        }
+    }
+}
