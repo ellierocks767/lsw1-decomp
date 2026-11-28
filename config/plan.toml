@@ -2912,3 +2912,19 @@ reason = "best 150/174 (~22 candidates): bounds block f-register allocation and 
 [[parked]]
 function = "fn_800D6968"
 reason = "not attempted (0 candidates): out of time in batch; next: recover structure from target asm, sweep best 85/186"
+
+[[parked]]
+function = "fn_800E595C"
+reason = "best 133/174: cue offset and pair base change register allocation; next: isolate the indexed signed-halfword loads and make the pair base and offset live across the mode query"
+
+[[parked]]
+function = "fn_800E5C14"
+reason = "best 332/381: mode switch reaches the retail instruction count but player tests and audio calls share different tails; next: isolate the common tails for cases 0x42, 0x36 and 0x7B and retain the two player-test success blocks"
+
+[[parked]]
+function = "fn_800E1564"
+reason = "best 144/187: whole-struct position and transform copies align but base setup and indexed RNG stores differ; next: bind each table base and the preincrement index as separate locals to recover the retail loop schedule"
+
+[[parked]]
+function = "fn_800E5454"
+reason = "best 169/176: exact length and late audio path match; next: split the entry pointer load from the first signed key test and reproduce the high-only address hoist in the sentinel cue loop"
