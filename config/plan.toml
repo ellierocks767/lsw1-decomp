@@ -2932,3 +2932,7 @@ reason = "best 285/581: one extra saved FPR, byte-stride scheduler and switch br
 [[parked]]
 function = "fn_800DCB80"
 reason = "best 161/273: correct stack frame and Part template copy, but early vector-copy scheduling, volatile register choices and inner loop count differ; next: preserve the typed source-vector pointers through separate aggregate copy groups and force the incrementing inner loop counter"
+
+[[parked]]
+function = "fn_800E0518"
+reason = "best 150/158: the remaining eight instructions exchange the saved FPRs for the weight argument and unit constant; next: alter their lifetimes while preserving the proven load schedule"
