@@ -9090,3 +9090,35 @@ void fn_800CD608(void)
         p->b1084 = a;
     }
 }
+
+f32 AnimDuration(s16, s32, f32, f32, s32);
+s32 fn_80095558(void *, s32);
+extern f32 lbl_801A510C[];
+extern f32 lbl_801A5110[];
+
+void PlayerTakeHit(void *arg0) {
+    u8 saved;
+    void *p;
+
+    if ((s8) (*(u8 *)((s8 *)(arg0) + (0x284))) == -1) {
+        if ((*(s32 *)((s8 *)((*(void **)((s8 *)((*(void **)((s8 *)(arg0) + (0x60)))) + (0xC)))) + (0x10C))) != 0) {
+            saved = (*(u8 *)((s8 *)((*(void **)((s8 *)(arg0) + (0xEEC)))) + (0x7CB)));
+            (*(s16 *)((s8 *)((*(void **)((s8 *)(arg0) + (0xEEC)))) + (0x7A6))) = (saved == 1) ? 0x44 : 0x43;
+            fn_80095558((s8 *)arg0 + 8, -1);
+            fn_800ABA78(arg0);
+            ResetPlayerContexts((*(void **)((s8 *)(arg0) + (0xEEC))));
+            (*(u8 *)((s8 *)((*(void **)((s8 *)(arg0) + (0xEEC)))) + (0x7DF))) = 0x19;
+            (*(f32 *)((s8 *)((*(void **)((s8 *)(arg0) + (0xEEC)))) + (0x714))) = AnimDuration((*(s16 *)((s8 *)(arg0) + (0x1074))), (*(s16 *)((s8 *)((*(void **)((s8 *)(arg0) + (0xEEC)))) + (0x7A6))), 0.0f, 0.0f, 1);
+            p = (*(void **)((s8 *)(arg0) + (0xEEC)));
+            if ((*(f32 *)((s8 *)(p) + (0x714))) <= 0.0f) {
+                (*(f32 *)((s8 *)(p) + (0x714))) = 1.0f;
+            }
+            (*(u8 *)((s8 *)((*(void **)((s8 *)(arg0) + (0xEEC)))) + (0x7CB))) = saved;
+        } else if ((*(s32 *)((s8 *)(arg0) + (0xF24))) & 2) {
+            /* do-while(0) (a macro in the original?) fixes the li r4/addi r3 order. */
+            do { fn_80095558((s8 *)arg0 + 8, -1); } while (0);
+            fn_800ABA78(arg0);
+            ResetPlayerContexts((*(void **)((s8 *)(arg0) + (0xEEC))));
+        }
+    }
+}
