@@ -7572,6 +7572,74 @@ s32 ParticlesPerFrame(f32, f32);
 s32 fn_80095A44(struct socksys_fx_s *, s32, const struct nuvec_s *, s32, const struct nuvec_s *);
 extern f32 lbl_801A17A8[];
 
+extern u8 lbl_804091C4;
+extern u8 lbl_804091C5;
+extern u8 lbl_804091C6;
+extern u8 lbl_804091C7;
+extern u8 lbl_804091C8;
+extern u8 lbl_804091C9;
+extern u8 lbl_804091CA;
+extern u8 lbl_804091CB;
+extern u8 lbl_804091CC;
+extern u8 lbl_804091CD;
+extern u8 lbl_804091CE;
+extern u8 lbl_804091CF;
+extern u8 lbl_804091D0;
+extern u8 lbl_804091D1;
+extern u8 lbl_804091D2;
+extern u8 lbl_804091D3;
+
+#define LOAD_BOLT_PACK_BYTES(HIGH, NEXT, THIRD, LOW)                            \
+    do {                                                                        \
+        high = (HIGH);                                                          \
+        next = (NEXT);                                                          \
+        third = (THIRD);                                                        \
+        __asm__ volatile("" : "+r"(high), "+r"(next), "+r"(third));             \
+        high <<= 24;                                                            \
+        next <<= 16;                                                            \
+        __asm__ volatile("" : "+r"(high), "+r"(next), "+r"(third) : : "memory");\
+        low = (LOW);                                                            \
+    } while (0)
+
+void fn_800B5D00(u8 *object)
+{
+    /* The four cases join the pack tail with the bytes in fixed registers. */
+    register u32 high __asm__("r0");
+    register u32 next __asm__("r9");
+    register u32 third __asm__("r11");
+    register u32 low __asm__("r10");
+
+    switch (object[0xE4]) {
+    case 2:
+    case 9:
+        LOAD_BOLT_PACK_BYTES(lbl_804091CB, lbl_804091CA, lbl_804091C9, lbl_804091C8);
+    pack:
+        __asm__ volatile("" : "+r"(high), "+r"(next), "+r"(third), "+r"(low));
+        high |= next;
+        __asm__("" : "+r"(high), "+r"(third));
+        third <<= 8;
+        __asm__("" : "+r"(high), "+r"(third));
+        high |= third;
+        *(u32 *)(object + 0xDC) = high | low;
+        return;
+    case 3:
+    case 5:
+    case 6:
+    case 7:
+    case 8:
+        LOAD_BOLT_PACK_BYTES(lbl_804091CF, lbl_804091CE, lbl_804091CD, lbl_804091CC);
+        goto pack;
+    case 4:
+        LOAD_BOLT_PACK_BYTES(lbl_804091D3, lbl_804091D2, lbl_804091D1, lbl_804091D0);
+        goto pack;
+    default:
+        LOAD_BOLT_PACK_BYTES(lbl_804091C7, lbl_804091C6, lbl_804091C5, lbl_804091C4);
+        goto pack;
+    }
+}
+
+#undef LOAD_BOLT_PACK_BYTES
+
 void BoltDebris(u8 *bolt, struct nuvec_s *positions, s32 index, const struct nuvec_s *direction) {
     struct nuvec_s *position;
     struct nuvec_s *selected;
