@@ -4279,3 +4279,113 @@ decrement_timer:
         }
     }
 }
+
+extern s32 lbl_801A90B0[];
+extern s32 lbl_801A90A8[];
+extern s32 lbl_801A90BC[];
+
+void fn_800EFE7C(u8 *actor)
+{
+    f32 *frame;
+    f32 previousWeight;
+    f32 remaining;
+    f32 currentFrame;
+    f32 oldWeight;
+    f32 minFrame;
+    f32 endFrame;
+    f32 startFrame;
+    s32 flags;
+    u8 *state;
+    u8 *timerState;
+    u8 *updatedState;
+    u8 *durationState;
+    f32 duration;
+
+    state = *(u8 **)(actor + 0xEEC);
+    if (state[0x7DF] == 8) {
+        if (*(f32 *)(*(u8 **)(state + 0x61C) + 0x28) > 0.0f) {
+            state[0x7CC] = 1;
+            previousWeight = *(f32 *)(*(u8 **)(actor + 0xEEC) + 0x6BC);
+            if (previousWeight <= 0.0f) {
+                flags = *(s32 *)(*(u8 **)(actor + 0x64) + 4);
+                if (flags & 8) {
+                    if (*(s32 *)(lbl_80409410 + 0x19C) != 9 || (s8)actor[0x284] != -1) {
+                        fn_8006DCD4(lbl_801A90A8, actor + 0x90);
+                    }
+                } else if (*(s16 *)(actor + 0x1074) == 0x3E) {
+                    fn_8006DCD4(lbl_801A90B0, actor + 0x90);
+                } else if (flags & 0x80) {
+                    fn_8006DCD4(lbl_801A90BC, actor + 0x90);
+                }
+            }
+            *(s8 *)(*(u8 **)(actor + 0xEEC) + 0x7DF) = -1;
+            return;
+        }
+
+        if (actor[0x45] != 0) {
+            if (*(s16 *)(actor + 0x48) != 0x13) {
+                goto zero_weight;
+            }
+            goto decrement_timer;
+        }
+        if (*(s16 *)(actor + 0x4A) != 0x13) {
+zero_weight:
+            *(f32 *)(*(u8 **)(actor + 0xEEC) + 0x6BC) = 0.0f;
+            return;
+        }
+
+decrement_timer:
+        timerState = *(u8 **)(actor + 0xEEC);
+        *(f32 *)(timerState + 0x6B8) -= lbl_80408E9C;
+        updatedState = *(u8 **)(actor + 0xEEC);
+        remaining = *(f32 *)(updatedState + 0x6B8);
+        if (remaining <= 0.0f) {
+            *(s8 *)(updatedState + 0x7DF) = -1;
+            (*(u8 **)(actor + 0xEEC))[0x7B4] = 1;
+            *(f32 *)(*(u8 **)(actor + 0xEEC) + 0x6BC) = 1.0f;
+            return;
+        }
+
+        oldWeight = *(f32 *)(updatedState + 0x6BC);
+        startFrame = fn_800956DC(*(struct socksys_list_s **)(actor + 0x60), 0x13, 0);
+        minFrame = 1.0f;
+        if (startFrame < minFrame) {
+            startFrame = minFrame;
+        }
+        endFrame = fn_800956DC(*(struct socksys_list_s **)(actor + 0x60), 0x13, 1);
+        if (endFrame < minFrame) {
+            endFrame = minFrame;
+        }
+        if (endFrame <= minFrame || endFrame < startFrame) {
+            endFrame = fn_800215F0(*(void **)(*(u8 **)(*(u8 **)(actor + 0x60) + 0xC) + 0x4C));
+        }
+        if (startFrame >= 1.0f && endFrame > 1.0f && *(s16 *)(actor + 0x4E) == 0x13) {
+            frame = (f32 *)(actor + 8);
+            if (actor[0x45] != 0) {
+                frame = (f32 *)(actor + 0x1C);
+            }
+            currentFrame = *frame;
+            if (currentFrame < startFrame) {
+                *(f32 *)(*(u8 **)(actor + 0xEEC) + 0x6BC) = 0.0f;
+            } else if (currentFrame < endFrame) {
+                *(f32 *)(*(u8 **)(actor + 0xEEC) + 0x6BC) =
+                    (currentFrame - startFrame) / (endFrame - startFrame);
+            } else {
+                *(f32 *)(*(u8 **)(actor + 0xEEC) + 0x6BC) = 1.0f;
+            }
+        } else {
+            duration = AnimDuration(*(s16 *)(actor + 0x1074), 0x13, 0.0f, 0.0f, 1);
+            durationState = *(u8 **)(actor + 0xEEC);
+            *(f32 *)(durationState + 0x6BC) = 1.0f - *(f32 *)(durationState + 0x6B8) / duration;
+        }
+        if (oldWeight <= 0.0f && *(f32 *)(*(u8 **)(actor + 0xEEC) + 0x6BC) > 0.0f) {
+            if (*(s32 *)(*(u8 **)(actor + 0x64) + 4) & 8) {
+                if (*(s32 *)(lbl_80409410 + 0x19C) != 9 || (s8)actor[0x284] != -1) {
+                    fn_8006DCD4(lbl_801A90A8, actor + 0x90);
+                }
+            } else {
+                fn_8006DCD4(lbl_801A90BC, actor + 0x90);
+            }
+        }
+    }
+}
