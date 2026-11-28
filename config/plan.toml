@@ -3036,3 +3036,7 @@ reason = "best 203/229 (~30 candidates): types/layout solved (m 0x40 copy, v, pa
 [[parked]]
 function = "fn_800B7F70"
 reason = "best 159/255 (~6 candidates): layout solved (mtx/scale vec/tmp at 8/0x48/0x58, switch order, slot 0x774/0x76C stride 0x10); target uses r23-r31 (next p, i+1, &mtx, &p->pos, a,b,ra,rb all live) while mine uses only r27-r31 plus mfcr; next: hold ra/rb as locals across both finds, pointer vars for mtx/pos, variant_search/permuter"
+
+[[parked]]
+function = "fn_800B87BC"
+reason = "best 199/262 (~8 candidates): layout/control flow recovered (lo/hi float boxes at 8/0x18, hoisted c1-c3 consts, u64 mask via ashldi3); mine 264 insns vs 262, loop entry compare (cmpw vs cmpwi) and a stray lbl_801A1930 constant load differ; next: try signed loop-count local, lbl_801A192C zero held in a local, order_search on work/hc/fn_800B87BC.try_best.c"
