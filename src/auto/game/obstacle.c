@@ -4380,3 +4380,96 @@ void fn_800E2944(void)
         }
     }
 }
+
+struct nugscn_s;
+struct nuhspecial_s;
+
+s32 NuSpecialFind(struct nugscn_s *, struct nuhspecial_s *, char *, s32);
+
+struct NUMINIKITMODEL_s {
+    u32 special[3];
+    Fn801039DCMtx matrix;
+    u8 pad4C[0x18];
+    s8 orientation;
+    u8 pad65[3];
+};
+
+struct NUMINIKITLEVEL_s {
+    struct nugscn_s *scene;
+    struct NUMINIKITMODEL_s *models;
+    u8 count;
+    s8 number;
+    u8 padA[2];
+};
+
+struct NUMINIKITMAP_s {
+    u8 pad0[0x1C0];
+    struct nugscn_s *scene;
+    u8 pad1C4[0x58];
+    struct NUMINIKITLEVEL_s **miniKits;
+};
+
+extern char lbl_801A5974[];
+extern char lbl_801A5980[];
+extern char lbl_801E17A0[6][5];
+
+void Map_FixUpMiniKits(struct NUMINIKITMAP_s *map, u8 **cursor)
+{
+    char name[128];
+    s32 levelIndex;
+    struct Fn800E27CCB *configs;
+    u8 *prefixes;
+
+    *cursor = (u8 *)(((u32)*cursor + 63) & ~63U);
+    map->miniKits = (struct NUMINIKITLEVEL_s **)*cursor;
+    ((void *(*)(void *, s32, u32))memset)(map->miniKits, 0, 22 * sizeof(*map->miniKits));
+    *cursor += 22 * sizeof(*map->miniKits);
+    configs = lbl_801DC074;
+    prefixes = configs->pad4 + 0x10;
+    levelIndex = 0;
+
+    do {
+        s32 count;
+        char *prefix;
+
+        map->miniKits[levelIndex] = NULL;
+        if (levelIndex == 20) {
+            count = 17;
+            prefix = lbl_801A5974;
+        } else {
+            s32 offset = levelIndex * sizeof(*configs);
+            prefix = *(char **)(prefixes + offset);
+            count = configs[levelIndex].pad33[0];
+        }
+        if (count > 0 && prefix != NULL) {
+            s32 modelIndex;
+            s32 bytes = count * sizeof(struct NUMINIKITMODEL_s);
+            map->miniKits[levelIndex] = (struct NUMINIKITLEVEL_s *)*cursor;
+            *cursor += sizeof(struct NUMINIKITLEVEL_s);
+            map->miniKits[levelIndex]->scene = map->scene;
+            map->miniKits[levelIndex]->models = (struct NUMINIKITMODEL_s *)*cursor;
+            map->miniKits[levelIndex]->count = count;
+            map->miniKits[levelIndex]->number = levelIndex;
+            memset(map->miniKits[levelIndex]->models, 0, bytes);
+            *cursor += bytes;
+            for (modelIndex = 0; modelIndex < count;) {
+                s32 orientation = 0;
+                s32 modelNumber = modelIndex + 1;
+                for (; orientation < 6; orientation++) {
+                    Fn801039DCMtx *matrix;
+                    sprintf(name, lbl_801A5980, prefix, lbl_801E17A0[orientation], modelNumber);
+                    if (NuSpecialFind(map->miniKits[levelIndex]->scene,
+                                      (struct nuhspecial_s *)&map->miniKits[levelIndex]->models[modelIndex],
+                                      name, 1)) {
+                        matrix = fn_800133FC(&map->miniKits[levelIndex]->models[modelIndex]);
+                        map->miniKits[levelIndex]->models[modelIndex].matrix = *matrix;
+                        map->miniKits[levelIndex]->models[modelIndex].orientation = orientation;
+                        break;
+                    }
+                }
+                modelIndex = modelNumber;
+            }
+        }
+        levelIndex++;
+    } while (levelIndex < 22);
+}
