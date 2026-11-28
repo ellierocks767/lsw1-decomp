@@ -7024,6 +7024,138 @@ extern s32 str_DebugMenu_CollectStoryCharacters[];
 extern s32 str_DebugMenu_Difficulty[];
 extern s32 str_DebugMenu_FpsDisplay[];
 extern s32 str_DebugMenu_FreePlay[];
+void DebugMenu_HandleEntry2(void);
+void DebugMenu_HandleEntry3(struct lbl_80409410_s *);
+void DebugMenu_HandleEntry4(void);
+void PauseMenu_HandleEntry2(s32, s32);
+void Progress_SetSuperkitFlags(void);
+extern s32 lbl_8040B050;
+extern s32 lbl_8040B054;
+extern s32 lbl_804093AC;
+
+struct DebugMenuSelection {
+    u8 pad0[0x34];
+    s32 entry;
+    u8 pad38[0x30];
+    s32 activate;
+    s32 close;
+};
+
+void DebugMenu_HandleSelection(struct DebugMenuSelection *menu)
+{
+    register s32 selection __asm__("r9");
+    s32 target;
+    s32 option;
+
+    if (menu->activate != 0) {
+        s32 first = menu->entry;
+        selection = first;
+        __asm__("" : "+r"(selection));
+        if (first == 0) {
+            target = 9;
+            option = -1;
+            goto openMenu;
+        } else if (selection == 1) {
+            s32 current = lbl_804093AC;
+            s32 *entry;
+            option = 0;
+            entry = &lbl_804090F4;
+            while (*entry++ != current) {
+                if (++option > 1) {
+                    option = -1;
+                    break;
+                }
+            }
+            target = 8;
+            goto openMenu;
+        } else if (selection == 2) {
+            if (lbl_80409410->unk244 > 0) {
+                target = 10;
+                option = -1;
+                goto openMenu;
+            }
+        } else if (selection == 3) {
+            __asm__("" : "+r"(selection));
+            target = 3;
+            option = 1;
+        openMenu:
+            Menu_Open(target, option, -1);
+        } else if (selection == 4) {
+            register struct lbl_80409410_s *level __asm__("r3") = lbl_80409410;
+            __asm__("" : "+r"(level));
+            if (level->unk198 == 0x7B) {
+                DebugMenu_HandleEntry1();
+                /* Keep this call site separate from entry 12. */
+                __asm__ volatile("" : : : "memory");
+            } else {
+                DebugMenu_HandleEntry2();
+                DebugMenu_HandleEntry3(lbl_80409410);
+            }
+            goto resetMenu;
+        } else if (selection == 5) {
+            s32 enabled = lbl_804091FC == 0;
+            lbl_8040AFF8 = 1;
+            lbl_804091FC = enabled;
+            lbl_804091F8 = enabled;
+        } else if (selection == 6) {
+            gDebugPanelEnabled = 1 - gDebugPanelEnabled;
+        } else if (selection == 7) {
+            gDebugLiftPlayerEnabled = 1 - gDebugLiftPlayerEnabled;
+        } else if (selection == 8) {
+            gDebugFpsDisplayEnabled = 1 - gDebugFpsDisplayEnabled;
+        } else if (selection == 9) {
+            Menu_Open(11, (u8)*gDifficulty - 1, -1);
+        } else if (selection == 10) {
+            gDebugLevelStreamingEnabled = !gDebugLevelStreamingEnabled;
+        } else if (selection == 11) {
+            gDebugStreamingDisplayEnabled = !gDebugStreamingDisplayEnabled;
+        } else if (selection == 12) {
+            DebugMenu_HandleEntry1();
+            goto resetMenu;
+        } else if (selection == 13) {
+            DebugMenu_HandleEntry4();
+            goto resetMenu;
+        } else if (selection == 14) {
+            Progress_SetSuperkitFlags();
+            goto resetMenu;
+        } else if (selection == 15) {
+            option = lbl_8040B054;
+            target = 0;
+            goto pauseEntry;
+        } else if (selection == 16) {
+            option = lbl_8040B050;
+            target = 0;
+            goto pauseEntry;
+        } else if (selection == 17) {
+            *lbl_803E0498 = -1U;
+            goto resetMenu;
+        } else if (selection == 18) {
+            switch (DebugMenu_ToggleOption2()) {
+            case 0:
+                DebugMenu_ToggleOption1(1, (s32)lbl_803D9A58);
+                break;
+            case 1:
+                DebugMenu_ToggleOption1(2, (s32)lbl_803D9AB4);
+                break;
+            case 2:
+                DebugMenu_ToggleOption1(0, 0);
+                break;
+            }
+        } else if (selection == 19) {
+            target = lbl_8040B054;
+            option = lbl_8040B050;
+            option -= target;
+        pauseEntry:
+            PauseMenu_HandleEntry2(target, option);
+        resetMenu:
+            Menu_Open(-1, -1, -1);
+            Menu_CleanupAndReset();
+        }
+    } else if (menu->close != 0) {
+        Menu_CloseCurrent();
+    }
+}
+
 extern s32 str_DebugMenu_GameMode[];
 extern s32 str_DebugMenu_GoToDoor[];
 extern s32 str_DebugMenu_GoToLevel[];
