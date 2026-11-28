@@ -2995,7 +2995,7 @@ reason = "best 700/1986: recovered case 12 and the two formatting buffers, but t
 
 [[parked]]
 function = "fn_800BA584"
-reason = "best 39/41: target schedules fmr f31/stw r9 before mr r31,r6 (struct copy v=*arg1 in do/for loop); next: permuter burst, param/local ordering"
+reason = "best 39/41: target schedules fmr f31/stw r9 before mr r31,r6 (struct copy v=*arg1 in do/for loop); k1.c (no pv pointer, loop uses &v) is 39/41 too; 180 s focused permuter burst (about 5k iterations) and 12 decl/copy variants no help; next: hand-expand copy fields via a separate pointer to v, inline the NuVecSub args"
 
 [[parked]]
 function = "fn_800BA2E8"
@@ -3007,12 +3007,16 @@ reason = "best 42/55: target has mr r30,r11 copy of idx*16 (extra live pseudo) a
 
 [[parked]]
 function = "GunganAInit"
-reason = "best 84/88 (work/GunganAInit/try_r.c): memset arg/base copy (target addi r9; mr r29,r9; mr r3,r9; addi r30,r29,4 vs mine addi r29; mr r3,r29); next: permuter burst, struct-typed base"
+reason = "best 84/88 (work/GunganAInit/try_r.c): memset arg/base copy (target addi r9; mr r29,r9; mr r3,r9; addi r30,r29,4 vs mine addi r29; mr r3,r29); taking base once/memset(base)/p-first/cast/comma forms (10 variants) all compile to the same 84; target keeps r9 live with an extra mr; next: permuter burst, make base a struct-typed global"
 
 [[parked]]
 function = "fn_800B6BBC"
-reason = "best 117/118 (work/fn_800B6BBC/try.c): only addi r30,r24,0x18 scheduled before li r29 instead of after lis r22; 2000 variant_search variants no help; next: permuter burst"
+reason = "best 117/118 (work/fn_800B6BBC/try.c): only addi r30,r24,0x18 scheduled before li r29 instead of after lis r22; 2000 variant_search variants plus 180 s focused permuter burst (6k iterations, best 160) and pt as nuvec_s*/for-init/arg1+6 forms no help; next: change declaration order of pt/p/r or loop-hoist via a struct of arg1"
 
 [[parked]]
 function = "fn_800B8BD4"
 reason = "best 53/127 (work/fn_800B8BD4/try.c): regalloc/scheduling of the rand+div prologue and float rand block differ (target uses r0-r11 only, mine r12/r28+); next: model the dead mr r7,r8 / mr r5,r8 param copies (more params), permuter burst"
+
+[[parked]]
+function = "fn_800BBAE4"
+reason = "best 164/203 (work/fn_800BBAE4/best.c): switch(state) with goto-shared set/zero blocks, ok-flag ctr loop, t0=lbl_803EAEC4 for lis hoist; remaining: r10 vs r11 base reg, second loop base (target lis; addi @l; addi 0x18 vs mine +0x18 folded) and the final f11/f12 float block copies; next: variant_search on tail block, permuter burst"
