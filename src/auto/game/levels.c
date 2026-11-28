@@ -3438,6 +3438,91 @@ void fn_800D64B0(void) {
     }
 }
 
+extern f32 lbl_804094D0;
+extern f32 lbl_804094F0;
+extern f32 lbl_804094F4;
+extern f32 lbl_804094F8;
+extern f32 lbl_804094FC;
+s32 fn_8009CD4C(char *name, char *out);
+void fn_8007AC80(char *, f32, f32, f32, f32, f32, f32, s32, u8, u8, u8, u8);
+void fn_8007BE20(char *, f32, f32, f32, f32, f32, f32, s32, u8, u8, u8);
+void fn_8007B298(char *, f32, f32, f32, f32, f32, f32, s32, u8, u8, u8, f32, s32, void *, s32, s32);
+
+void fn_800D6C50(u8 show0, s32 top0, f32 alpha0, s32 mid0, s32 bot0, u8 show1, s32 top1, f32 alpha1, s32 mid1,
+                 s32 bot1) {
+    char buf[256];
+    s32 show[2];
+    s32 top[2];
+    s32 mid[2];
+    s32 bot[2];
+    f32 alpha[2];
+    s32 i;
+    s32 n;
+    s32 align;
+    f32 y;
+    f32 y2;
+    f32 iconX;
+    f32 textX;
+
+    if (lbl_80408F00 == -0.1f) {
+        show[0] = show0;
+        show[1] = show1;
+        top[0] = top0;
+        top[1] = top1;
+        mid[0] = mid0;
+        mid[1] = mid1;
+        bot[0] = bot0;
+        bot[1] = bot1;
+        alpha[0] = alpha0;
+        alpha[1] = alpha1;
+        for (i = 0; i < 2; i++) {
+            n = 0;
+            y = lbl_804094D0;
+            if (top[i] != -1) {
+                n = 1;
+            }
+            if (mid[i] != -1) {
+                n++;
+            }
+            if (bot[i] != -1) {
+                n++;
+            }
+            if (n == 3) {
+                y += lbl_804094F4 * 1.5f;
+            } else if (n == 2) {
+                y += lbl_804094F4 * 0.5f;
+            }
+            if (i == 0) {
+                align = 2;
+                iconX = -lbl_804094F0;
+                textX = -lbl_804094F8;
+            } else {
+                iconX = lbl_804094F0;
+                align = 8;
+                textX = lbl_804094F8;
+            }
+            if (show[i] != 0) {
+                y2 = y + lbl_804094F4;
+                if (top[i] != -1) {
+                    y2 -= lbl_804094F4;
+                    fn_8009CD4C("[X]", buf);
+                    fn_8007AC80(buf, iconX, y2, 1.0f, 0.425f, 0.425f, 0.425f, 0, 0, 0, 0,
+                                (s32)(alpha[i] * 128.0f));
+                    fn_8007B298((char *)lbl_803DED88[top[i]], textX, y2, 1.0f, 0.4f, 0.4f, 0.4f, align, 0, 0xFF, 0,
+                                lbl_804094FC, 1, 0, 0, (s32)(alpha[i] * 128.0f));
+                }
+                if (bot[i] != -1) {
+                    y2 -= lbl_804094F4;
+                    fn_8009CD4C("[T]", buf);
+                    fn_8007BE20(buf, iconX, y2, 1.0f, 0.425f, 0.425f, 0.425f, 0, 0, 0, 0);
+                    fn_8007B298((char *)lbl_803DED88[bot[i]], textX, y2, 1.0f, 0.4f, 0.4f, 0.4f, align, 0xFF, 0, 0,
+                                lbl_804094FC, 1, 0, 0, 0x80);
+                }
+            }
+        }
+    }
+}
+
 void fn_800BB3FC(s32, s32, f32);
 s32 fn_8011E9C4(s32);
 extern f32 lbl_801A2BA4[];
@@ -6221,7 +6306,7 @@ void Menu_Unknown12_BuildOptions(void) {
     fn_8014BD40();
 }
 
-s32 fn_800D6C50(u8, s32, f32, s32, s32, u8, s32, f32, s32, s32);
+void fn_800D6C50(u8, s32, f32, s32, s32, u8, s32, f32, s32, s32);
 extern f32 lbl_801A03BC[];
 extern f32 lbl_801A03C0[];
 
