@@ -3032,3 +3032,7 @@ reason = "best 252/337 (~6 candidates; box as 2 nuvec locals, u32 /500, sp38 str
 [[parked]]
 function = "DeflectPart"
 reason = "best 203/229 (~30 candidates): types/layout solved (m 0x40 copy, v, part; &m.w[12] as 2nd arg); remaining diff is scheduling of the two NuVecRotate arg computations (lhz 0x1068 should load before the second rand mulli, f31 double const shared) and prologue mr order; next: permuter burst / order_search on work/hc/DeflectPart.try_best.c"
+
+[[parked]]
+function = "fn_800B7F70"
+reason = "best 159/255 (~6 candidates): layout solved (mtx/scale vec/tmp at 8/0x48/0x58, switch order, slot 0x774/0x76C stride 0x10); target uses r23-r31 (next p, i+1, &mtx, &p->pos, a,b,ra,rb all live) while mine uses only r27-r31 plus mfcr; next: hold ra/rb as locals across both finds, pointer vars for mtx/pos, variant_search/permuter"
