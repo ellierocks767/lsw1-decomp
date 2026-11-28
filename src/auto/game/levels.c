@@ -11253,3 +11253,41 @@ void Menu_Unknown1_HandleSelection(struct levels_menu1_state *menu)
         }
     }
 }
+
+struct levels_state_preset {
+    u8 byte0;
+    u8 byte1;
+    u8 byte2;
+    u8 byte3;
+    u8 byte4;
+    u8 byte5;
+    u8 byte6;
+    u8 pad7;
+};
+
+struct levels_state_short {
+    u8 byte0;
+    u8 byte1;
+    s8 byte2;
+    u8 pad3[5];
+};
+
+extern struct levels_state_preset lbl_8040B048[];
+extern struct levels_state_short lbl_8040B024[];
+
+void fn_800AB9F4(void)
+{
+    u8 first = (u8)lbl_80409074[0];
+    u8 second = (u8)lbl_80409074[1];
+
+    lbl_8040B048->byte0 = first;
+    lbl_8040B048->byte1 = 1;
+    lbl_8040B048->byte2 = second;
+    lbl_8040B048->byte3 = 1;
+    lbl_8040B048->byte4 = 0x49;
+    lbl_8040B048->byte5 = 1;
+    lbl_8040B024->byte1 = second;
+    lbl_8040B048->byte6 = 0xFF;
+    lbl_8040B024->byte0 = first;
+    lbl_8040B024->byte2 = -1;
+}
