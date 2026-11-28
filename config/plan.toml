@@ -2924,7 +2924,3 @@ reason = "best 186/199 (slot check as base+0x76C, +8 offset; inline special-draw
 [[parked]]
 function = "fn_800D756C"
 reason = "best 215/382: same stream as target but float reg order (target var_f26=f26,temp_f27=f27 vs mine swapped), extra f25 spill ranges, mtx ptr hoisted to r27 vs not; ~8 candidates; next: variant_search on do-while wrappers, per-use reload of lbl_801A53D4, address-of sp210 forms; best in work/hc/fn_800D756C_best.c"
-
-[[parked]]
-function = "fn_800D9BB8"
-reason = "not scored (33% sweep): m2c draft needs a typed struct for lbl_801DCF5C (0x94 bytes: pad0 bytes 0-0x10, s32 at 0x18/0x1C/0x28, f32 at 0x2C/0x54/0x58/0x5C, u8 at 0x50/0x68, 0x6C/0x80 sub-structs) plus 0x68-stride entries in lbl_801DC074; 0 candidates; next: define struct from asm offsets, then compile draft"
