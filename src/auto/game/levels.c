@@ -475,7 +475,7 @@ void fn_800CE11C(void) {
     fn_800C3A24(lbl_801D6648);
 }
 
-s32 fn_800D7ED8(s32, s32, s32);
+void fn_800D7ED8(s32, s32, s32);
 extern f32 lbl_801A4EE4[];
 extern u8 lbl_8040B060[];
 extern f32 lbl_8040B168;
@@ -4285,7 +4285,7 @@ void fn_800D4E70(void *arg0) {
 }
 
 void VaderAStartCollapseStage(void);
-s32 fn_800D7ED8(s32, s32, s32);
+void fn_800D7ED8(s32, s32, s32);
 extern s32 lbl_802E0BBC[];
 void fn_800CEEF0(void) {
     s32 *p;
@@ -4991,6 +4991,48 @@ static inline void LevelsSetBit(s32 n) {
 
 static inline s32 LevelsGetBit(s32 n) {
     return ((u32)((LvBits *)lbl_803E0298)->bits[n / 32] >> (n & 0x1F)) & 1;
+}
+
+extern f32 lbl_801A541C[];
+extern f32 lbl_801A5420[];
+extern f32 lbl_801A5424[];
+extern f32 lbl_801A5428[];
+extern f32 lbl_801A542C[];
+extern char lbl_801A5418[];
+extern f32 lbl_80409554;
+extern f32 lbl_80409558;
+extern f32 lbl_8040955C;
+void fn_8007AC80(char *, f32, f32, f32, f32, f32, f32, s32, u8, u8, u8, u8);
+
+void fn_800D7ED8(s32 arg0, s32 arg1, s32 arg2) {
+    char buf[16];
+    f32 s;
+
+    if (arg2 != 0) {
+        lbl_80409558 = lbl_801A541C[0];
+        lbl_8040955C = lbl_801A5420[0];
+        return;
+    }
+    if (arg1 != 0) {
+        lbl_80409558 = lbl_801A5424[0];
+    }
+    fn_800BB6D8_approach(&lbl_80409558, lbl_801A541C[0]);
+    do {
+        if (lbl_80408F00 == lbl_801A5428[0]) {
+            do {
+                if (lbl_8040955C < lbl_801A541C[0]) {
+                    lbl_8040955C += 2.0f * lbl_80408E9C;
+                    if (lbl_8040955C > lbl_801A541C[0]) {
+                        lbl_8040955C = lbl_801A541C[0];
+                    }
+                }
+            } while (0);
+            sprintf(buf, lbl_801A5418, arg0);
+            s = lbl_80409554 * lbl_80409558;
+            fn_8007AC80(buf, lbl_801A5420[0], lbl_8040953C, lbl_801A541C[0], s, s, s, 0, 0xFF, 0, 0xFF,
+                        lbl_8040955C * lbl_801A542C[0]);
+        }
+    } while (0);
 }
 
 extern f32 lbl_801A54A0[];
