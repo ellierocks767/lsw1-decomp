@@ -4610,7 +4610,6 @@ f32 NuSinApprox(s32);
 void fn_800D6968(s32, f32, f32, f32, s32, f32, f32, f32, s32);
 s32 fn_800D6C50(u8, s32, f32, s32, s32, u8, s32, f32, s32, s32);
 void fn_800DF6A0(s32, f32);
-s32 fn_800E2398(s32, f32);
 extern f32 lbl_801A58D4[];
 extern f32 lbl_801A58D8[];
 extern f32 lbl_801A58DC[];
