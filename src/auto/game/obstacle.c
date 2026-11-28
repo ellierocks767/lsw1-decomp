@@ -3212,11 +3212,11 @@ void fn_801034C4(void *arg0, s32 arg1) {
     }
 }
 
-s32 PauseMenu_HandleEntry1(s32 *);
+s32 PauseMenu_HandleEntry1(const char *);
 
 void fn_800E6394(s32 *arg0, s32 arg1, f32 arg2, s32 arg3, f32 arg4) {
     if (arg1 == 1 && arg2 == 0.0f) {
-        fn_8006DE5C(PauseMenu_HandleEntry1(arg0), arg3);
+        fn_8006DE5C(PauseMenu_HandleEntry1((const char *)arg0), arg3);
         return;
     }
     if (arg2 > 0.0f) {
@@ -3224,7 +3224,7 @@ void fn_800E6394(s32 *arg0, s32 arg1, f32 arg2, s32 arg3, f32 arg4) {
     } else {
         lbl_802E18F4[lbl_8040A718].state = 2;
     }
-    lbl_802E18F4[lbl_8040A718].i4 = PauseMenu_HandleEntry1(arg0);
+    lbl_802E18F4[lbl_8040A718].i4 = PauseMenu_HandleEntry1((const char *)arg0);
     lbl_802E18F4[lbl_8040A718].t8 = arg2;
     lbl_802E18F4[lbl_8040A718].countC = arg1;
     lbl_802E18F4[lbl_8040A718].t10 = arg4;
@@ -4035,13 +4035,13 @@ struct ObstacleSfxList {
 
 extern struct ObstacleSfxPosition lbl_801B0ECC;
 
-void fn_800E3928(struct ObstacleSfxList *list, struct ObstacleSfxPosition *position, s32 *menu, s32 id)
+void fn_800E3928(struct ObstacleSfxList *list, struct ObstacleSfxPosition *position, const char *soundName, s32 id)
 {
     s32 i;
 
     if (id == -1) {
-        if (menu != NULL) {
-            id = PauseMenu_HandleEntry1(menu);
+        if (soundName != NULL) {
+            id = PauseMenu_HandleEntry1(soundName);
         }
         if (id == -1) {
             return;
@@ -4527,27 +4527,27 @@ void fn_800E25A0(s32 index, f32 fade)
     }
 }
 
-extern s32 lbl_801A5F74[];
-extern s32 lbl_801A5F80[];
-extern s32 lbl_801A5F8C[];
-extern s32 lbl_801A5F98[];
-extern s32 lbl_801A5FA4[];
-extern s32 lbl_801A5FB0[];
-extern s32 lbl_801A5FC0[];
-extern s32 lbl_801A5FD0[];
-extern s32 lbl_801A5FE0[];
-extern s32 lbl_801A5FF0[];
-extern s32 lbl_801A6004[];
-extern s32 lbl_801A6014[];
-extern s32 lbl_801A6020[];
-extern s32 lbl_801A602C[];
-extern s32 lbl_801A6038[];
-extern s32 lbl_801A6044[];
-extern s32 lbl_801A6054[];
-extern s32 lbl_801A6064[];
-extern s32 lbl_801A6074[];
-extern s32 lbl_801A6080[];
-extern s32 lbl_801A608C[];
+extern const char lbl_801A5F74[];
+extern const char lbl_801A5F80[];
+extern const char lbl_801A5F8C[];
+extern const char lbl_801A5F98[];
+extern const char lbl_801A5FA4[];
+extern const char lbl_801A5FB0[];
+extern const char lbl_801A5FC0[];
+extern const char lbl_801A5FD0[];
+extern const char lbl_801A5FE0[];
+extern const char lbl_801A5FF0[];
+extern const char lbl_801A6004[];
+extern const char lbl_801A6014[];
+extern const char lbl_801A6020[];
+extern const char lbl_801A602C[];
+extern const char lbl_801A6038[];
+extern const char lbl_801A6044[];
+extern const char lbl_801A6054[];
+extern const char lbl_801A6064[];
+extern const char lbl_801A6074[];
+extern const char lbl_801A6080[];
+extern const char lbl_801A608C[];
 
 void SetCharacterSfxBits(s32 *out, s32 *count, s32 id)
 {
@@ -4573,10 +4573,10 @@ void SetCharacterSfxBits(s32 *out, s32 *count, s32 id)
         out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5FD0);
         break;
     case 0x4A:
-        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5E2C);
-        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5DF8);
-        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5E14);
-        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5E6C);
+        out[(*count)++] = PauseMenu_HandleEntry1((const char *)lbl_801A5E2C);
+        out[(*count)++] = PauseMenu_HandleEntry1((const char *)lbl_801A5DF8);
+        out[(*count)++] = PauseMenu_HandleEntry1((const char *)lbl_801A5E14);
+        out[(*count)++] = PauseMenu_HandleEntry1((const char *)lbl_801A5E6C);
         out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5FE0);
         break;
     case 0x71:
