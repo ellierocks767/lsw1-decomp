@@ -5176,6 +5176,75 @@ void fn_800D875C(s32 arg0, s32 arg1) {
     }
 }
 
+extern s16 *lbl_80409574;
+extern s32 lbl_8040AFA8;
+void fn_80141DEC(void);
+
+void fn_800D88B8(void) {
+    s16 *p;
+    s16 *e;
+    s16 *cur;
+    f32 dt;
+    f32 target;
+    f32 dur;
+    s32 n;
+
+    if (lbl_80409570 == NULL && lbl_804091F8 != 0 && lbl_8040AFAC == 0 && lbl_8040AFA8 != 2 &&
+        lbl_80409410 != NULL && lbl_80409410->unk19C != -1) {
+        if (lbl_80409574 == NULL) {
+            lbl_80409574 = LevelsFindEntry(0x258);
+            if (lbl_80409574 == NULL) {
+                goto end;
+            }
+        }
+        n = ((s32)lbl_80409574 - (s32)lbl_801DCB5C) >> 4;
+        if (!LevelsGetBit(n)) {
+            fn_800D875C(0x258, 0);
+            e = LevelsFindEntry(0x258);
+            if (e != NULL) {
+                LevelsSetBit(((s32)e - (s32)lbl_801DCB5C) >> 4);
+            }
+        }
+    }
+end:
+    fn_80141DEC();
+    p = lbl_801DCB5C;
+    if (*p != -1) {
+        cur = lbl_80409570;
+        dt = lbl_80408E9C;
+        do {
+            if (cur != p && *(f32 *)(p + 6) > 0.0f) {
+                *(f32 *)(p + 6) -= dt;
+            }
+            p += 8;
+        } while (*p != -1);
+    }
+    if (lbl_8040A6C0 > 0.0f) {
+        target = 0.0f;
+    } else {
+        target = 1.0f;
+    }
+    if (lbl_80409578 > target) {
+        lbl_80409578 -= lbl_80408E9C * 3.0f;
+        if (lbl_80409578 < target) {
+            lbl_80409578 = target;
+        }
+    } else if (lbl_80409578 < target) {
+        lbl_80409578 += lbl_80408E9C * 3.0f;
+        if (lbl_80409578 > target) {
+            lbl_80409578 = target;
+        }
+    }
+    p = lbl_80409570;
+    if (p != NULL) {
+        dur = *(f32 *)(p + 2);
+        lbl_8040B1E4 += lbl_80408E9C;
+        if (dur > 0.0f && lbl_8040B1E4 >= dur) {
+            lbl_80409570 = NULL;
+        }
+    }
+}
+
 s32 fn_800D98F0(u32 arg0) {
     s16 *p;
     if (arg0 < 0x4E0 && lbl_803DED88[arg0] != 0) {
