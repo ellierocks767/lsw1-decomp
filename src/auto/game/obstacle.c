@@ -4206,3 +4206,27 @@ void fn_800E2220(s32 current, s32 total, f32 x, f32 fade)
     fn_800D93AC(x, lbl_80409380 + lbl_80409AD0 - lbl_80409AD8, 1.0f, scale, scale, scale,
                 tilt, angle, 0, lbl_80409410 + 0x160C, 2);
 }
+
+s32 NuStrLen(char *s);
+
+void fn_800E33CC(char *source, char *dest)
+{
+    char separator = ',';
+    s32 length = NuStrLen(source);
+    s32 write = 0;
+    s32 read;
+
+    for (read = 0; read < length; read++) {
+        s32 next;
+        s32 remaining;
+
+        dest[write] = source[read];
+        write++;
+        next = read + 1;
+        remaining = length - next;
+        if (remaining != 0 && remaining % 3 == 0) {
+            dest[write++] = separator;
+        }
+    }
+    dest[write] = '\0';
+}
