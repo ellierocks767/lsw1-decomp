@@ -11029,3 +11029,56 @@ s32 fn_800BB20C(s32 arg0, s32 arg1, s32 arg2, f32 farg0) {
         }
     }
 }
+
+extern f32 lbl_801A0068[];
+extern f32 lbl_801A006C[];
+extern struct nuvec_s lbl_803E83E4[2];
+
+struct levels_vector_pair {
+    s16 count;
+    s16 stride;
+    u8 pad4[4];
+    struct nuvec_s *vectors;
+};
+
+extern struct levels_vector_pair lbl_803E8414;
+
+void fn_800B01C4(void *start, void *end, f32 a, f32 b, f32 c, f32 d,
+                 s32 use_end, s32 mode)
+{
+    struct levels_vector_pair *pair = &lbl_803E8414;
+    struct nuvec_s *vectors = lbl_803E83E4;
+
+    pair->count = 2;
+    pair->stride = sizeof(*vectors);
+    pair->vectors = vectors;
+
+    if (start != NULL) {
+        vectors[0] = *(struct nuvec_s *)start;
+    }
+    if (end != NULL) {
+        vectors[1] = *(struct nuvec_s *)end;
+    }
+
+    if ((s32)pair != 0) {
+        lbl_8040B06C = (s32)pair;
+        lbl_8040B074 = b;
+        lbl_8040B078 = d;
+        lbl_80409088 = 0;
+        lbl_8040B07C = a;
+        lbl_8040B070 = lbl_801A0068[0];
+        lbl_8040B088 = c;
+        lbl_8040B08C = mode;
+        if (mode != 0 && a == lbl_801A0068[0] && c <= lbl_801A0068[0]) {
+            lbl_8040993C = lbl_801A006C[0];
+        }
+        if (lbl_8040B07C <= lbl_801A0068[0] && lbl_8040B088 <= lbl_801A0068[0]) {
+            s8 *header = (s8 *)MenuHeader;
+            *(s8 *)(header + 0x174) = -1;
+            *(f32 *)(header + 0x138) = *(f32 *)(header + 0x13C);
+        }
+    }
+    if (end != NULL && use_end != 0) {
+        lbl_80409088 = (s32)end;
+    }
+}
