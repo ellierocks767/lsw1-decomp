@@ -3116,3 +3116,11 @@ reason = "best 51/56: target lwz r0 then mr r10,r0; mine loads into r10; type/fo
 [[parked]]
 function = "fn_800C910C"
 reason = "best 44/75: crclr fixed via asm alias for loop memset plus struct table access; remaining i-reg r7 vs r6, schedule; next: permuter burst on work/fn_800C910C/t3.c"
+
+[[parked]]
+function = "fn_800C9238"
+reason = "best 136/150: lha result r0 vs r8, zero and player-pointer regs swapped; next: permuter burst on work/fn_800C9238/try.c"
+
+[[parked]]
+function = "NuHazeInit"
+reason = "best 162/165: mr r11,r0 vs addi r11,r3,0x50 plus oris scheduling; next: separate pseudo for v or permuter burst"
