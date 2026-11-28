@@ -3949,6 +3949,31 @@ extern f32 lbl_80409540;
 s32 NuSpecialFindMultiWC(struct nuhspecial_s *, struct numtx_s *);
 void *NuCameraGetViewMtx(void);
 void fn_8000D134(struct numtx_s *, struct numtx_s *, void *);
+void fn_8000DCE0(struct numtx_s *, struct nuvec_s *);
+extern f32 lbl_801A54F4[];
+extern f32 lbl_8040B094;
+extern f32 lbl_8040B098;
+s32 fn_800D93AC(f32 x, s32 arg0, f32 y, s32 arg1, f32 z, s32 arg2, f32 sx,
+                 struct nuhspecial_s *special, f32 sy, s32 arg4, f32 sz) {
+    struct numtx_s mtx;
+    struct nuvec_s scale;
+
+    if (special != NULL && fn_800130F4((s32 *)special) != 0
+        && (sx != lbl_801A54F4[0] || sy != lbl_801A54F4[0] || sz != lbl_801A54F4[0])) {
+        scale.x = sx;
+        scale.y = sy;
+        scale.z = sz;
+        fn_8000DCE0(&mtx, &scale);
+        fn_800D0374((s32)&mtx, arg4, arg0, arg1, arg2);
+        mtx._32 = z;
+        mtx._30 = x * lbl_8040B098;
+        mtx._31 = y * lbl_8040B094;
+        fn_8000D134(&mtx, &mtx, NuCameraGetViewMtx());
+        NuSpecialFindMultiWC(special, &mtx);
+    }
+    return 0;
+}
+
 s32 fn_800D94D0(struct nuhspecial_s *special, struct numtx_s *mtx) {
     struct numtx_s tmp;
     if ((u32)mtx & 0xF) {
