@@ -2920,3 +2920,7 @@ reason = "best 124/129: materialized selection boolean adds seven instructions; 
 [[parked]]
 function = "fn_800DF360"
 reason = "best 141/208: input scan uses one extra saved GPR and state stores are rescheduled; next: try a bounded pointer and index split for the two input flag loads before tuning the transition stores"
+
+[[parked]]
+function = "fn_800DFAB0"
+reason = "best 61/85: one missing init instruction and volatile-register scheduling around the indexed scan and shuffle; next: split the scanned halfword and postincrement output index into byte-offset locals, then vary the shuffled remainder and swap temporary lifetime"
