@@ -2936,3 +2936,19 @@ reason = "best 161/273: correct stack frame and Part template copy, but early ve
 [[parked]]
 function = "fn_800E0518"
 reason = "best 150/158: the remaining eight instructions exchange the saved FPRs for the weight argument and unit constant; next: alter their lifetimes while preserving the proven load schedule"
+
+[[parked]]
+function = "fn_800DC454"
+reason = "best 376/459: recovered the 0x128 frame and output table stores, but loop registers and literal loads differ; next: derive the three output bases from the active-flag table and reproduce the per-iteration water-angle loads"
+
+[[parked]]
+function = "fn_800DBDE0"
+reason = "best 319/413: typed 0x68-byte rows recover the frame, but the copy to stack 0x68 and argument scheduling differ; next: recover the extra vector copy while keeping the typed row address and loop counter live"
+
+[[parked]]
+function = "fn_800E0790"
+reason = "best 315/730: recovered the three-arm text-ID switch, but the frame and list-render dispatch differ; next: keep the indexed output array bases live and rebuild the mixed-width list copy and reads from the GameCube accesses"
+
+[[parked]]
+function = "fn_800DD1C8"
+reason = "best 700/1986: recovered case 12 and the two formatting buffers, but the frame and overlay dispatch differ; next: reconstruct the overlay dispatch and shared tails from the GameCube control flow"
