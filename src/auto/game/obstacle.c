@@ -4015,3 +4015,56 @@ void fn_800E283C(void) {
     lbl_8040A700[0] = 0;
     lbl_8040A700[1] = 0;
 }
+
+struct ObstacleSfxPosition {
+    f32 x, y, z;
+};
+
+struct ObstacleSfxEntry {
+    struct ObstacleSfxPosition position;
+    s16 id;
+    u8 count;
+    u8 pad;
+};
+
+struct ObstacleSfxList {
+    u8 pad0[0x1998];
+    struct ObstacleSfxEntry entries[64];
+    s32 size;
+};
+
+extern struct ObstacleSfxPosition lbl_801B0ECC;
+
+void fn_800E3928(struct ObstacleSfxList *list, struct ObstacleSfxPosition *position, s32 *menu, s32 id)
+{
+    s32 i;
+
+    if (id == -1) {
+        if (menu != NULL) {
+            id = PauseMenu_HandleEntry1(menu);
+        }
+        if (id == -1) {
+            return;
+        }
+    }
+
+    i = 0;
+    while (i < list->size && list->entries[i].id != id) {
+        i++;
+    }
+
+    if (i < list->size) {
+        if (list->entries[i].count < 255) {
+            list->entries[i].count++;
+        }
+    } else if (list->size < 64) {
+        if (position != NULL) {
+            list->entries[list->size].position = *position;
+        } else {
+            list->entries[list->size].position = lbl_801B0ECC;
+        }
+        list->entries[list->size].id = id;
+        list->entries[list->size].count = 1;
+        list->size++;
+    }
+}
