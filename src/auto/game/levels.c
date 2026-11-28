@@ -9,8 +9,17 @@ extern f32 lbl_8040A6B4;
 struct fn_800CF198_s {
     u8 pad0[0x52];
     u16 h52;
-    u8 pad54[4];
+    s16 h54;
+    s16 count;
     f32 f58;
+    u8 *partner;
+    u8 pad60[4];
+    void *caller;
+    u8 pad68[4];
+    s32 f6c;
+    s32 ids[4];
+    s32 vals[4];
+    s32 table[1];
 };
 extern struct fn_800CF198_s lbl_803ED35C[];
 extern f32 lbl_801A4F18[];
@@ -11290,4 +11299,42 @@ void fn_800AB9F4(void)
     lbl_8040B048->byte6 = 0xFF;
     lbl_8040B024->byte0 = first;
     lbl_8040B024->byte2 = -1;
+}
+
+char *NuStrIStr(char *, char *);
+s32 NuAToI(char *);
+extern s32 lbl_801A2F78[];
+s32 NuRand(s32);
+
+s32 GetTableLocator(void) {
+    s32 mask;
+    s32 i;
+    s32 n;
+    u8 *obj;
+    char *s;
+    s32 off;
+
+    mask = 0;
+    if (lbl_803ED35C[0].h54 != 0) {
+        obj = (u8 *)lbl_80409430;
+        for (i = 0; i < lbl_8040B058; i++, obj += 0x1098) {
+            if (*(s32 *)(obj + 0x20C) < 0 && *(s32 *)(obj + 0x39C) != 0) {
+                s = NuStrIStr(*(char **)(obj + 0x39C), (char *)lbl_801A2F78);
+                if (s != NULL) {
+                    n = NuAToI(s + 6);
+                    if (n >= 0 && n < lbl_803ED35C[0].h54) {
+                        mask |= 1 << n;
+                    }
+                }
+            }
+        }
+        off = NuRand(0) % lbl_803ED35C[0].h54;
+        for (i = 0; i < lbl_803ED35C[0].h54; i++) {
+            n = (i + off) % lbl_803ED35C[0].h54;
+            if (!((mask >> n) & 1)) {
+                return lbl_803ED35C[0].table[n];
+            }
+        }
+    }
+    return 0;
 }
