@@ -9713,3 +9713,60 @@ s32 PodCollision(void *arg0, void *arg1) {
     return 1;
 }
 #undef fn_800B9ED4
+
+extern struct fn_800D5420_mat_s lbl_801DCB24[];
+extern s32 lbl_80409434;
+
+struct fn_800D1174_cam_s {
+    u8 pad0[0x138];
+    f32 f138;
+    f32 f13C;
+};
+
+void fn_800D1174(s8 *p) {
+    struct fn_800D5420_mat_s *m;
+
+    if (*(u8 *)(p + 0x28F) == 0 && *(u8 *)(*(s8 **)(p + 0xEEC) + 0x7D5) == 0 &&
+        !(*(s32 *)(p + 0x20C) & 0x20000000)) {
+        *(struct nuvec_s *)(p + 0x1D0) = *(struct nuvec_s *)(p + 0x6C);
+        if ((*(u8 *)(p + 0x285) != 0 ||
+             ((*(s32 *)(*(s8 **)(p + 0x64) + 4) & 0x10000) && *(u8 *)(*(s8 **)(p + 0xEEC) + 0x7CB) == 1)) &&
+            *(f32 *)(p + 0x220) != 2000000.0f && *(s16 *)(p + 0x107A) == -1 && *(s16 *)(p + 0x282) == -1 &&
+            *(f32 *)(p + 0x1B0) > *(f32 *)(p + 0x220) - 0.1f && *(s8 *)(p + 0x289) != -1 &&
+            !((m = &lbl_801DCA34[*(s8 *)(p + 0x289)])->flags & 0x81) &&
+            (*(s8 *)(p + 0x287) == -1 || !((m = &lbl_801DCB24[*(s8 *)(p + 0x287)])->flags & 1))) {
+            *(struct nuvec_s *)(p + 0x1C4) = *(struct nuvec_s *)(p + 0x6C);
+            *(f32 *)(*(s8 **)(p + 0xEEC) + 0x750) = 0.0f;
+            if ((*(s32 *)(p + 0x3B8) & 0x8000) &&
+                (*(s32 *)(*(s8 **)(p + 0x3B0) + 4) | *(s32 *)(*(s8 **)(p + 0x3B0) + 8)) == 0) {
+                *(struct nuvec_s *)(p + 0x1DC) = *(struct nuvec_s *)(p + 0x6C);
+                *(s32 *)(p + 0x20C) |= 0x40000;
+                if (!(*(s32 *)(p + 0x20C) & 0x01000000)) {
+                    lbl_80409434++;
+                }
+            }
+            if (*(s8 *)(p + 0x284) <= 1 && *(f32 *)(*(s8 **)(p + 0xEEC) + 0x770) <= 0.0f &&
+                ((struct fn_800D1174_cam_s *)MenuHeader)->f138 >= ((struct fn_800D1174_cam_s *)MenuHeader)->f13C &&
+                *(s8 *)(p + 0x601) != -1) {
+                *(struct nuvec_s *)(*(s8 **)(p + 0xEEC) + 0x610) = *(struct nuvec_s *)(p + 0x1C4);
+            }
+        } else {
+            if ((*(s32 *)(p + 0x20C) & 0x01000000) && *(s8 *)(p + 0x287) != -1 &&
+                ((m = &lbl_801DCB24[*(s8 *)(p + 0x287)])->flags & 1)) {
+                if (*(f32 *)(*(s8 **)(p + 0xEEC) + 0x750) <= 0.0f) {
+                    *(f32 *)(*(s8 **)(p + 0xEEC) + 0x780) = *(f32 *)(p + 0x70);
+                }
+                *(f32 *)(*(s8 **)(p + 0xEEC) + 0x750) += lbl_80408E9C;
+            } else {
+                *(f32 *)(*(s8 **)(p + 0xEEC) + 0x750) = 0.0f;
+            }
+            if ((*(s32 *)((s8 *)lbl_804093A8 + 4) & 0x20) ||
+                ((lbl_804093C8 == 3 || lbl_804093AC == 0x4D) && *(f32 *)(p + 0x220) != 2000000.0f)) {
+                *(struct nuvec_s *)(p + 0x1C4) = *(struct nuvec_s *)(p + 0x6C);
+            }
+        }
+    }
+    if ((*(s32 *)(p + 0x20C) & 0x01040000) == 0x40000) {
+        *(struct nuvec_s *)(p + 0x1C4) = *(struct nuvec_s *)(p + 0x1DC);
+    }
+}
