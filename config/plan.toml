@@ -2904,3 +2904,7 @@ reason = "best 27/84 (~20 cands + 170s permuter, no zero): target needs 7 saved 
 [[parked]]
 function = "fn_800CC0F8"
 reason = "best 91/99 (~30 cands + 175s permuter, no zero): target has extra mr r11,r10 copy before lbl_80409410==lbl_803DB158 compare; next: source form creating that pointer copy"
+
+[[parked]]
+function = "fn_800D59F0"
+reason = "best 232/310 (raw m2c draft): prologue hoists lbl_803E0298 base (r28) and +0x114 (r25) as loop-invariant table pointers, draft indexes lbl_803E0298+0x450 directly; float constants as literals; next: declare lbl_803E0298 as struct array, keep base pointer locals, literal floats, then walk blocks (short-park: 45 min time limit, 1 candidate)"
