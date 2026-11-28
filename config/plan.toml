@@ -3052,3 +3052,23 @@ reason = "best 136/140: matches the signed RNG conversion and the remainder afte
 [[parked]]
 function = "Menu_Unknown5_BuildOptions"
 reason = "best 76/82: matches both initial stores, loop stride and bodies; conversion high word and opacity-base addresses use different invariant order/registers r24 through r26; next: compare loop-invariant RTL for integer-to-float conversion and the opacity selection"
+
+[[parked]]
+function = "LoadCharacterScene"
+reason = "best 46/47: supplying both name arguments from the retail path format and copying the 12-byte special handle leaves only the incoming limit load and ref pointer move in reverse order; next: inspect the first-block ProDG scheduling dependencies with the existing nuhspecial_s type"
+
+[[parked]]
+function = "NewRumbleAllPlayers"
+reason = "best 28/46 this pass (prior 38/46 in PR #231): the eight-slot loop, guard offsets and 255 scale are confirmed, but the scale load and call argument copies fold differently; next: rebuild the inlined pad helper with a prototype supported by the GameCube caller"
+
+[[parked]]
+function = "fn_800AFDC0"
+reason = "best 57/75: the two vectors and matrix fit the retail stack slots, but the candidate carries their addresses across calls and saves extra GPRs; next: recover the matrix call signatures and lifetime from adjacent callers"
+
+[[parked]]
+function = "fn_800AFF58"
+reason = "best 21/32: modeled the byte, halfword and floating fields and reproduced two -1 loads, but the byte stores use the wrong constant pseudos and the global reset stores schedule differently; next: recover the shared MenuHeader and level config field types from neighboring functions"
+
+[[parked]]
+function = "PauseMenu_HandleEntry2"
+reason = "best 58/60: the 12-byte record loop and inlined sentinel lookup match the instruction stream, with r8 and r11 swapped only on the raw and zero-extended copies of the same ID; next: compare the lookup input type and the byte-to-bitset conversion against the known fn_800AC304 pattern"
