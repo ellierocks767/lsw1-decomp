@@ -3052,3 +3052,7 @@ reason = "best 117/128: lhz/lwz load scheduling of pool->free (r0+mr r10) and fl
 [[parked]]
 function = "fn_80140E78"
 reason = "best 132/134: lfs f0 (1.0f/0.0f consts) hoisted after vertex1 copy in target, 2 insns late in mine; next: const-load source forms"
+
+[[parked]]
+function = "QuickBolt_Add"
+reason = "best 137/148: p (search ptr) merged with bolt in mine vs separate r31/r29 in target, 16B pos copy load order, arg-move order; next: other forms keeping p live across memset"
