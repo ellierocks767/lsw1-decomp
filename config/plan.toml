@@ -3004,3 +3004,7 @@ reason = "best 24/42: u16 seed local + e=base;e+=i matches prologue; target keep
 [[parked]]
 function = "fn_800B9F38"
 reason = "best 42/55: target has mr r30,r11 copy of idx*16 (extra live pseudo) and r27-r31 arg regs shifted by one; next: permuter, inline helper for slot"
+
+[[parked]]
+function = "GunganAInit"
+reason = "best 84/88 (work/GunganAInit/try_r.c): memset arg/base copy (target addi r9; mr r29,r9; mr r3,r9; addi r30,r29,4 vs mine addi r29; mr r3,r29); next: permuter burst, struct-typed base"
