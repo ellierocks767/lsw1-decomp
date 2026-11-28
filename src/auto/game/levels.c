@@ -10945,3 +10945,87 @@ void PartKill_ForceThrow(s32 arg0) {
     NewRumbleAllPlayers(lbl_801A19A8[0], lbl_801A19AC[0]);
     JudderGameCamera((AFFD8Obj *)MenuHeader, 2, 0, lbl_801A19B0[0]);
 }
+
+extern f32 lbl_801A1AB8[];
+void fn_801268CC(s32);
+
+static inline s32 ForceObjsReadyAt(s32 off, s32 count)
+{
+    s32 *p;
+    s32 o;
+
+    if (count > 0) {
+        p = &lbl_803EAEC4[off];
+        do {
+            o = *p++;
+            if (o == 0 || (*(u16 *)(o + 0x20) & 0x101) == 0) {
+                return 0;
+            }
+        } while (--count > 0);
+    }
+    return 1;
+}
+
+static inline s32 IntroUpdateAt(s32 arg0, s32 arg1, s32 arg2, f32 farg0) {
+    s32 i;
+
+    switch (arg0[lbl_8040B060]) {
+    case 0:
+        if (ForceObjsReadyAt(arg1, arg2)) {
+            for (i = 0; i < arg2; i++) {
+                fn_801268CC(lbl_803EAEC4[arg1 + i]);
+            }
+            if (farg0 <= lbl_801A1AB8[0]) {
+                goto done;
+            }
+            arg0[lbl_8040B060] = 1;
+        }
+        break;
+    case 1:
+        lbl_8040B0C8 += lbl_80408E9C;
+        if (lbl_8040B0C8 >= farg0) {
+        done:
+            arg0[lbl_8040B060] = 2;
+            return 1;
+        }
+        break;
+    }
+    return 0;
+}
+
+s32 fn_800BB20C(s32 arg0, s32 arg1, s32 arg2, f32 farg0) {
+    struct episode_s *area;
+    s32 i;
+    s32 n;
+
+    if (IntroUpdateAt(arg0, arg1, arg2, farg0)) {
+        lbl_80408F2C = 1;
+        lbl_804093B0 = 0x7B;
+        if (lbl_80408FE0 == 0) {
+            area = (struct episode_s *)lbl_80409410->unk1AC;
+            if (area != NULL) {
+                i = 0;
+                n = -1;
+                if (i < area->count) {
+                    do {
+                        n = area->levels[i];
+                        if (!(lbl_801D68E4[n * 0xA8 / 4] & 0x4000)) {
+                            n = -1;
+                            i++;
+                        }
+                    } while (i < area->count && n == -1);
+                }
+                if (n != -1) {
+                    lbl_804093B0 = n;
+                }
+            } else {
+                lbl_804093B0 = 0x7E;
+            }
+        } else {
+            lbl_804093B0 = 0x7E;
+        }
+        if (lbl_8040AF64 != -1) {
+            lbl_8040AF94 = 1;
+        }
+    }
+}
