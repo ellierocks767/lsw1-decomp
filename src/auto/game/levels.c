@@ -4860,9 +4860,7 @@ void fn_800D5530(void *arg0, f32 farg0) {
     }
 }
 
-s16 fn_800D99AC(void) { return lbl_80409570 ? *(s16 *)lbl_80409570 : -1; }
-
-static inline s16 *fn_800D99C8_find(s32 arg0) {
+static inline s16 *LevelsFindEntry(s32 arg0) {
     s16 *p;
     p = lbl_801DCB5C;
     while (*p != -1) {
@@ -4875,15 +4873,34 @@ static inline s16 *fn_800D99C8_find(s32 arg0) {
 }
 
 typedef struct LvBits { u8 pad[0x208]; s32 bits[1]; } LvBits;
-static inline void fn_800D99C8_set(s32 n) {
+static inline void LevelsSetBit(s32 n) {
     ((LvBits *)lbl_803E0298)->bits[n / 32] |= 1 << (n & 0x1F);
 }
 
+static inline s32 LevelsGetBit(s32 n) {
+    return ((u32)((LvBits *)lbl_803E0298)->bits[n / 32] >> (n & 0x1F)) & 1;
+}
+
+s32 fn_800D98F0(u32 arg0) {
+    s16 *p;
+    if (arg0 < 0x4E0 && lbl_803DED88[arg0] != 0) {
+        p = LevelsFindEntry(arg0);
+        if (p != NULL) {
+            if (LevelsGetBit(((s32)p - (s32)lbl_801DCB5C) >> 4)) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+s16 fn_800D99AC(void) { return lbl_80409570 ? *(s16 *)lbl_80409570 : -1; }
+
 void fn_800D99C8(s32 arg0) {
     s16 *p;
-    p = fn_800D99C8_find(arg0);
+    p = LevelsFindEntry(arg0);
     if (p != NULL) {
-        fn_800D99C8_set(((s32)p - (s32)lbl_801DCB5C) >> 4);
+        LevelsSetBit(((s32)p - (s32)lbl_801DCB5C) >> 4);
     }
 }
 
