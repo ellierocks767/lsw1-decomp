@@ -9228,3 +9228,38 @@ s32 fn_800D515C(s32 arg0, s32 arg1, s32 arg2) {
     }
     return 0;
 }
+
+extern u8 gExtrasFlags[];
+
+s32 fn_800D5378(void *arg0, s32 arg1) {
+    s32 amount;
+    u32 have;
+    void *p;
+
+    if (gExtrasFlags[0] != 0) {
+        return 0;
+    }
+    switch (arg1) {
+    case 1:
+        amount = 2000;
+        break;
+    case 2:
+        amount = 1000;
+        break;
+    default:
+        amount = 0;
+        break;
+    }
+    p = *(void **)((s8 *)arg0 + 0xEEC);
+    have = *(u32 *)((s8 *)p + 0x140);
+    if ((u32)amount > have) {
+        *(u32 *)((s8 *)p + 0x140) = 0;
+        amount = have;
+    } else {
+        *(u32 *)((s8 *)p + 0x140) = have - amount;
+    }
+    if (amount > 0) {
+        amount = (amount / 10) * 10;
+    }
+    return amount;
+}
