@@ -3048,3 +3048,7 @@ reason = "best 199/262 (~8 candidates): layout/control flow recovered (lo/hi flo
 [[parked]]
 function = "CheckResetBits"
 reason = "best 605/635: gPlayer1Pointer high-half scheduling and indexed-load operands, two reset switch registers, and final level-pointer reload; next: compare player array induction and branch-local operand lifetimes"
+
+[[parked]]
+function = "fn_800B3980"
+reason = "best 257/258: final clock counter addi is scheduled after the second NuFmod argument load instead of before it after 98 distinct compiler outputs; next: preserve the final clock and both NuFmod argument lifetimes in one inline update"
