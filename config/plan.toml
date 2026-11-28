@@ -2912,3 +2912,7 @@ reason = "best 150/174 (~22 candidates): bounds block f-register allocation and 
 [[parked]]
 function = "fn_800D6968"
 reason = "not attempted (0 candidates): out of time in batch; next: recover structure from target asm, sweep best 85/186"
+
+[[parked]]
+function = "fn_800D963C"
+reason = "best 79/82: loop-body scheduling only (lfs of lbl_801A5518 hoisted above cmpwi on flags[i]; extsh/li r4 order in fn_800D6968 arg setup); ~20 hand variants, 2000 variant_search, 5200 permuter iters; next: inline helper for the per-icon draw or different fn_800D6968 arg types"
