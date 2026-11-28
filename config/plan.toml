@@ -3028,7 +3028,3 @@ reason = "best 185/213 (struct DynSpawn at 802DA27C, s16 801D6400, u16 +0x108; ~
 [[parked]]
 function = "PartCollide"
 reason = "best 252/337 (~6 candidates; box as 2 nuvec locals, u32 /500, sp38 struct 0x40): frame 0xb8 vs 0xc0, 8 vs 7 saved gprs, lbl_801A1984 hi hoisted 3x vs 1x, arg0+0x30 hoisted; next: variant_search from work/hc/PartCollide.try_best.c"
-
-[[parked]]
-function = "DeflectPart"
-reason = "not attempted (time budget); next: recover struct from asm"
