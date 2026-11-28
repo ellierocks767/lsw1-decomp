@@ -2916,3 +2916,7 @@ reason = "not attempted (0 candidates): out of time in batch; next: recover stru
 [[parked]]
 function = "fn_800D963C"
 reason = "best 79/82: loop-body scheduling only (lfs of lbl_801A5518 hoisted above cmpwi on flags[i]; extsh/li r4 order in fn_800D6968 arg setup); ~20 hand variants, 2000 variant_search, 5200 permuter iters; next: inline helper for the per-icon draw or different fn_800D6968 arg types"
+
+[[parked]]
+function = "fn_800D6F58"
+reason = "best 186/199 (slot check as base+0x76C, +8 offset; inline special-draw helper as fn_800D9264): RA only, slot-check lwzx result r9 vs r11 so lbl_80409510@ha is not re-materialised and base/0.0f scheduling shifts; next: permuter burst from the 186 base (old 183 base reached 280 only via a dummy if(slots) around the lbl_80409518 store), or test the slot table as a typed struct array in lbl_80409410"
