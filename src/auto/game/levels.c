@@ -4897,6 +4897,27 @@ static inline s32 LevelsGetBit(s32 n) {
     return ((u32)((LvBits *)lbl_803E0298)->bits[n / 32] >> (n & 0x1F)) & 1;
 }
 
+extern f32 lbl_801A54A0[];
+s32 fn_800D8664(s32 arg0) {
+    s16 *p;
+    if (lbl_80409570 != NULL && *(s16 *)lbl_80409570 == arg0) {
+        return 0;
+    }
+    if ((u32)arg0 < 0x4E0 && lbl_803DED88[arg0] != 0) {
+        p = LevelsFindEntry(arg0);
+        if (p != NULL) {
+            if (LevelsGetBit(((s32)p - (s32)lbl_801DCB5C) >> 4)) {
+                return 0;
+            }
+            if (*(f32 *)(p + 6) > lbl_801A54A0[0]) {
+                return 0;
+            }
+            return 1;
+        }
+    }
+    return 0;
+}
+
 s32 fn_800D98F0(u32 arg0) {
     s16 *p;
     if (arg0 < 0x4E0 && lbl_803DED88[arg0] != 0) {
