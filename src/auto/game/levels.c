@@ -477,7 +477,7 @@ void fn_800CE064(void) {
     lbl_804093B8 = var_r9;
 }
 
-s32 fn_800C3A24(s32 *);
+void fn_800C3A24(s32 *);
 extern s32 lbl_801D6648[];
 
 void fn_800CE11C(void) {
@@ -11335,6 +11335,47 @@ s32 GetTableLocator(void) {
                 return lbl_803ED35C[0].table[n];
             }
         }
+    }
+    return 0;
+}
+
+extern s16 lbl_803E82A4[];
+
+s32 fn_800C8CE4(void) {
+    struct lbl_80409410_240_s *e;
+    struct nuvec_s sp8;
+    s32 i;
+    s32 *pa;
+    s16 *pb;
+    s32 a;
+    s32 b;
+    s32 n;
+
+    lbl_804093D8 = 0;
+    if (lbl_801DC964[0] != 0) {
+        e = lbl_80409410->unk240;
+        if (e != NULL) {
+            for (i = 0; i < lbl_80409410->unk244; i++, e++) {
+                if (e->spl != NULL && NuStrICmp((s8 *)e, (s8 *)lbl_801DC964) == 0) {
+                    for (i = 0; i < 8; i++) {
+                        s32 a2 = 2 * i + 4;
+                        s32 a1 = a2 + 1;
+                        if (*(s16 *)e->spl > a1) {
+                            lbl_803E8284[i] = (s32)&e->spl->pts[a2 * e->spl->ptsize];
+                            NuVecSub(&sp8, (struct nuvec_s *)&e->spl->pts[(a1) * e->spl->ptsize], (struct nuvec_s *)lbl_803E8284[i]);
+                            lbl_803E82A4[i] = fn_8000ABDC(sp8.x, sp8.z);
+                        } else {
+                            lbl_803E8284[i] = lbl_803E8284[i - 1];
+                            lbl_803E82A4[i] = lbl_803E82A4[i - 1];
+                        }
+                    }
+                    n = 1;
+                    lbl_804093D8 = n;
+                    return n;
+                }
+            }
+        }
+        lbl_801DC964[0] = 0;
     }
     return 0;
 }
