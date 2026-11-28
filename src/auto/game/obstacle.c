@@ -4230,3 +4230,56 @@ void fn_800E33CC(char *source, char *dest)
     }
     dest[write] = '\0';
 }
+
+s32 NuStrCpy(char *, char *);
+void NuRndrGrassGobj(s32, s32, f32, f32, f32, f32);
+
+extern char lbl_801A59EC[];
+extern f32 lbl_801A59F4[];
+extern f32 lbl_801A59F8[];
+extern f32 lbl_801A59FC[];
+extern f32 lbl_801A5A00[];
+extern f32 lbl_80409384;
+extern f32 lbl_80409388;
+extern f32 lbl_8040938C;
+extern u8 lbl_80409393;
+extern u8 lbl_80409397;
+extern u8 lbl_8040939B;
+extern f32 lbl_80409690;
+
+void fn_800E2398(s32 index, f32 fade)
+{
+    char buffer[128];
+    struct Fn800E27CCB *config = &lbl_801DC074[index];
+    f32 alpha = fade * lbl_801A59F4[0];
+    char **strings = (char **)&lbl_803DED88;
+
+    fn_8007AC80(strings[config->x2C], lbl_801A59F8[0], lbl_80409388, lbl_801A59FC[0],
+                lbl_8040938C, lbl_8040938C, lbl_8040938C, 0, lbl_80409393, lbl_80409397,
+                lbl_8040939B, (u8)(s32)alpha);
+    if (lbl_803E0298.e[index][0]) {
+        if (lbl_803E0298.e[index][1]) {
+            f32 y = lbl_80409380;
+            f32 wave = NuSinApprox((s32)(fade * lbl_801A5A00[0]));
+            NuRndrGrassGobj(100, 100, lbl_801A59F8[0], y, wave, lbl_801A59FC[0]);
+        }
+        if (config->pad33[0]) {
+            f32 x;
+            if (lbl_803E0298.e[index][1]) {
+                x = -lbl_80409690;
+            } else {
+                x = lbl_801A59F8[0];
+            }
+            fn_800E2220(lbl_803E0298.e[index][3], lbl_801DC074[index].pad33[0], x, fade);
+        }
+    } else {
+        if (index == 20) {
+            NuStrCpy(buffer, strings[0x8EC / 4]);
+        } else {
+            sprintf(buffer, lbl_801A59EC, strings[0x4B0 / 4], (s8)(u8)config->x3C + 1);
+        }
+        fn_8007AC80(buffer, lbl_801A59F8[0], lbl_80409380, lbl_801A59FC[0],
+                    lbl_80409384, lbl_80409384, lbl_80409384, 0, lbl_80409393, lbl_80409397,
+                    lbl_8040939B, (u8)(s32)alpha);
+    }
+}
