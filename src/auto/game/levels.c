@@ -3946,6 +3946,22 @@ extern f32 lbl_80409538;
 extern f32 lbl_8040953C;
 extern f32 lbl_80409540;
 
+s32 NuSpecialFindMultiWC(struct nuhspecial_s *, struct numtx_s *);
+void *NuCameraGetViewMtx(void);
+void fn_8000D134(struct numtx_s *, struct numtx_s *, void *);
+s32 fn_800D94D0(struct nuhspecial_s *special, struct numtx_s *mtx) {
+    struct numtx_s tmp;
+    if ((u32)mtx & 0xF) {
+        tmp = *mtx;
+        mtx = &tmp;
+    }
+    if (special != NULL && fn_800130F4((s32 *)special) != 0) {
+        fn_8000D134(mtx, mtx, NuCameraGetViewMtx());
+        return NuSpecialFindMultiWC(special, mtx);
+    }
+    return 0;
+}
+
 s32 fn_800D95B8(void *arg0) {
     if (lbl_80408F00 == lbl_801A54FC[0]) {
         fn_800D6968(*(s16 *)((s8 *)arg0 + 0x1074), lbl_801A5500[0], lbl_8040953C, lbl_801A5500[0], 0xCA, lbl_80409540, lbl_801A5504[0], lbl_801A5504[0], 1);
