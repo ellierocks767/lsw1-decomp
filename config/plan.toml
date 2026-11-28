@@ -3044,3 +3044,11 @@ reason = "best 199/262 (~8 candidates): layout/control flow recovered (lo/hi flo
 [[parked]]
 function = "fn_80142168"
 reason = "best 121/134 (work/fn_80142168/vQ.c): only callee-saved reg order differs; &step for NuVecScale is CSE'd with the NuVecAddPS operand pseudo (target recomputes addi r3,r1,0x28 and gives &step r24); next: find a form that keeps the call arg separate from the asm operand (different BB/expression), or longer permuter run"
+
+[[parked]]
+function = "fn_80141158"
+reason = "best 117/128: lhz/lwz load scheduling of pool->free (r0+mr r10) and float store/lfs order; next: other struct-access forms for pool head"
+
+[[parked]]
+function = "fn_80140E78"
+reason = "best 132/134: lfs f0 (1.0f/0.0f consts) hoisted after vertex1 copy in target, 2 insns late in mine; next: const-load source forms"
