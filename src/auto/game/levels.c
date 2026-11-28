@@ -9930,6 +9930,133 @@ f32 NuSinApprox(s32);
 f32 NuCosApprox(s32);
 s32 fn_800D9264(f32, f32, f32, f32, f32, f32, s32, s32, s32, void *, s32, f32);
 extern f32 lbl_803E8650[];
+
+s32 fn_800A39A8(s32, s32, s32, s32);
+void fn_800E6338(void);
+void fn_800E82B8(void);
+void fn_80103D18(void);
+void fn_80103F64(void);
+void fn_8010403C(void);
+
+struct LevelsMenuSeedEntry {
+    u8 reserved[0x20];
+    u16 value;
+    u8 reserved22[0x12];
+};
+
+extern f32 lbl_801A05F0[];
+extern f32 lbl_801A05F4[];
+extern struct LevelsMenuSeedEntry lbl_801E15E8[];
+extern f32 lbl_803E0108[];
+extern f32 lbl_803E8420[];
+extern s32 lbl_80409138;
+extern s32 lbl_80409148;
+extern s32 lbl_8040B104;
+
+void Menu_NavigateForward(void)
+{
+    f32 remainder;
+    f32 waterLevel;
+    s32 *players;
+    s32 *seedPlayers;
+    s32 seed;
+    s32 index;
+    u8 *menuTable;
+    struct LevelsMenuSeedEntry *seedTable;
+    u16 *entryValue;
+    s32 player;
+    s32 seedPlayer;
+    s32 playerCount;
+    s32 objectCount;
+    u8 menuFlag;
+    u8 *object;
+
+    waterLevel = lbl_801A05F0[0];
+    NuRndrHackWaterLevel[0] = waterLevel;
+    NuRndrHackWaterLevel[1] = waterLevel;
+    NuRndrHackWaterLevel[2] = NuFmod(waterLevel, lbl_801A05F4[0]);
+    *(s32 *)&NuRndrHackWaterLevel[3] = 0;
+    lbl_803E8420[0] = waterLevel;
+    lbl_803E8420[1] = waterLevel;
+    lbl_803E8420[2] = NuFmod(waterLevel, lbl_801A05F4[0]);
+    *(s32 *)&lbl_803E8420[3] = 0;
+    lbl_803E0108[0] = waterLevel;
+    lbl_8040AFA0 = waterLevel;
+    lbl_80409138 = 0;
+    lbl_803E0108[1] = waterLevel;
+    remainder = NuFmod(waterLevel, lbl_801A05F4[0]);
+    *(volatile s32 *)&lbl_803E0108[3] = 0;
+    *(volatile f32 *)&lbl_803E0108[2] = remainder;
+    if (lbl_80409148 != -1) {
+        Menu_Open(lbl_80409148, -1, -1);
+        lbl_80409148 = -1;
+    } else if (lbl_80409410->unk1A8->flags & 2) {
+        Menu_Open(-1, -1, -1);
+    }
+    players = gPlayer1Pointer;
+    do {
+        player = *players++;
+        if (player != 0) {
+            fn_800A39A8(player, 1, 0, 1);
+        }
+    } while ((s32)players < (s32)(gPlayer1Pointer + 8));
+
+    fn_80103D18();
+    fn_800ABCC8();
+    fn_800D97BC();
+    if (lbl_80409410->unk1AC != NULL) {
+        s32 offset = lbl_80409410->unk19C;
+
+        /* Keep the table base relocation separate from the displacement. */
+        __asm__ volatile("" : "+r"(offset) : : "memory");
+        menuTable = (u8 *)lbl_803E0298;
+        __asm__("" : "+r"(menuTable), "+r"(offset));
+        menuTable += 0x114;
+        menuFlag = menuTable[offset * 8];
+    } else {
+        menuFlag = 0;
+    }
+    lbl_804093B0 = -1;
+    lbl_8040913C = -1;
+    lbl_8040B104 = menuFlag;
+    fn_800D875C(-1, 0);
+
+    fn_80103F64();
+    fn_800D98B4();
+    fn_8010403C();
+    lbl_803E8650[0] = lbl_801A05F0[0];
+    lbl_803E8650[1] = lbl_801A05F0[0];
+    lbl_803E8650[2] = NuFmod(lbl_801A05F0[0], lbl_801A05F4[0]);
+    *(s32 *)&lbl_803E8650[3] = 0;
+    fn_800E82B8();
+
+    playerCount = 8;
+    seedPlayers = gPlayer1Pointer;
+    seedTable = lbl_801E15E8;
+    do {
+        seedPlayer = *seedPlayers++;
+        if (seedPlayer != 0) {
+            entryValue = (u16 *)(*(u8 **)(seedPlayer + 0xEEC) + 0x148);
+            seed = (lbl_80409134 * 0x24CD + 1) & 0xFFFF;
+            index = seed / 21846;
+            lbl_80409134 = seed;
+            *entryValue = ((struct LevelsMenuSeedEntry *)((u8 *)seedTable + index * 0x34))->value;
+        }
+    } while (--playerCount != 0);
+
+    fn_800E6338();
+    object = lbl_80409430;
+    if (lbl_8040B058 > 0) {
+        objectCount = lbl_8040B058;
+        do {
+            if ((*(u32 *)(object + 0x20C) & 0x80080000) == 0x80080000) {
+                *(s32 *)(object + 0xF28) |= 0x100000;
+            }
+            object += 0x1098;
+        } while (--objectCount != 0);
+    }
+}
+
 extern f32 lbl_8040947C;
 
 void fn_800D5580(void) {
