@@ -4389,3 +4389,139 @@ decrement_timer:
         }
     }
 }
+
+u8 *fn_800ECC68(u8 *actor, s32 flags, f32 distanceLimit);
+extern f32 lbl_801A9098[];
+extern f32 lbl_8040A730;
+extern f32 lbl_8040A734;
+
+s32 fn_800ECE68(u8 *actor, f32 distanceLimit, s32 updateAngle, s32 mode)
+{
+    f32 delta[3];
+    f32 distance;
+    f32 alternateDistance;
+    f32 zero;
+    f32 alternateZero;
+    f32 bestDistance;
+    s16 rowId;
+    s16 alternateRowId;
+    s32 result;
+    s32 index;
+    s32 alternateIndex;
+    u8 **adjacent;
+    u8 *activeState;
+    u8 *resultSlot;
+    u8 *bestRow;
+    u8 *alternateBestRow;
+    u8 *row;
+    u8 *alternateRow;
+
+    result = 0;
+    *(u8 **)(*(u8 **)(actor + 0xEEC) + 0x678) = NULL;
+    *(u8 **)(*(u8 **)(actor + 0xEEC) + 0x640) = NULL;
+    if ((*(s32 *)(actor + 0x20C) & 0x01000000) && mode == 0 &&
+         *(f32 *)(*(u8 **)(*(u8 **)(actor + 0xEEC) + 0x61C) + 0x28) > lbl_801A9098[0]) {
+        *(u8 **)(*(u8 **)(actor + 0xEEC) + 0x678) = fn_800ECAE8(actor, distanceLimit);
+        if (*(u8 **)(*(u8 **)(actor + 0xEEC) + 0x678) != NULL) {
+            result = 2;
+            goto check_current;
+        }
+        goto check_adjacent;
+    }
+check_current:
+    if (*(u8 **)(*(u8 **)(actor + 0xEEC) + 0x678) == NULL) {
+check_adjacent:
+        adjacent = *(u8 ***)(actor + 0x2F4);
+        if (adjacent != NULL && *(f32 *)(actor + 0x2F8) < distanceLimit) {
+            result = 1;
+            *(u8 **)(*(u8 **)(actor + 0xEEC) + 0x678) = *adjacent;
+            lbl_8040A72C = *(f32 *)(actor + 0x2F8);
+        } else {
+            goto scan_rows;
+        }
+    } else {
+scan_rows:
+        if (*(s32 *)(actor + 0x20C) & 0x01000000) {
+            bestRow = NULL;
+            bestDistance = distanceLimit * distanceLimit;
+            index = 0;
+            row = *(u8 **)(lbl_80409410 + 0x58C);
+            if (index < *(s32 *)(lbl_80409410 + 0x590)) {
+                zero = lbl_801A9098[0];
+                do {
+                    if (!(*(u16 *)(row + 0x20) & 2) &&
+                        (*(s32 *)(*(u8 **)(row + 0x4C) + 0x34) & 0x40000000) &&
+                        (!(*(s32 *)(actor + 0x20C) & 0x01000000) || row[0xC0] != 0) &&
+                        ((rowId = *(s16 *)(row + 0x22), rowId == -1) ||
+                         rowId != *(s16 *)(actor + 0x282))) {
+                        distance = fn_8000CD08(actor + 0x90, row + 0x78, delta);
+                        if (distance < bestDistance &&
+                            (mode == 2 || (NuVecRotateY(delta, delta, -(s32)*(u16 *)(actor + 0x1068)),
+                                           delta[2] < zero))) {
+                            bestDistance = distance;
+                            bestRow = row;
+                        }
+                    }
+                    index += 1;
+                    row += 0xF4;
+                } while (index < *(s32 *)(lbl_80409410 + 0x590));
+            }
+            resultSlot = *(u8 **)(actor + 0xEEC) + 0x640;
+            lbl_8040A734 = bestDistance;
+            *(u8 **)resultSlot = bestRow;
+            if (*(u8 **)(*(u8 **)(actor + 0xEEC) + 0x640) == NULL) {
+                *(u8 **)(*(u8 **)(actor + 0xEEC) + 0x678) = fn_800ECC68(actor, 0x2000, distanceLimit);
+                if (*(u8 **)(*(u8 **)(actor + 0xEEC) + 0x678) != NULL) {
+                    result = 2;
+                    lbl_8040A72C = lbl_8040A730;
+                }
+            } else {
+                goto set_row_result;
+            }
+        } else {
+            if (*(s32 *)(actor + 0xF24) & 0x02000000) {
+                alternateBestRow = NULL;
+                bestDistance = distanceLimit * distanceLimit;
+                alternateIndex = 0;
+                alternateRow = *(u8 **)(lbl_80409410 + 0x58C);
+                if (alternateIndex < *(s32 *)(lbl_80409410 + 0x590)) {
+                    alternateZero = lbl_801A9098[0];
+                    do {
+                        if (!(*(u16 *)(alternateRow + 0x20) & 2) &&
+                            (*(s32 *)(*(u8 **)(alternateRow + 0x4C) + 0x34) & 0x40000000) &&
+                            (!(*(s32 *)(actor + 0x20C) & 0x01000000) || alternateRow[0xC0] != 0) &&
+                            ((alternateRowId = *(s16 *)(alternateRow + 0x22), alternateRowId == -1) ||
+                             alternateRowId != *(s16 *)(actor + 0x282))) {
+                            alternateDistance = fn_8000CD08(actor + 0x90, alternateRow + 0x78, delta);
+                            if (alternateDistance < bestDistance &&
+                                (mode == 2 || (NuVecRotateY(delta, delta, -(s32)*(u16 *)(actor + 0x1068)),
+                                               delta[2] < alternateZero))) {
+                                bestDistance = alternateDistance;
+                                alternateBestRow = alternateRow;
+                            }
+                        }
+                        alternateIndex += 1;
+                        alternateRow += 0xF4;
+                    } while (alternateIndex < *(s32 *)(lbl_80409410 + 0x590));
+                }
+                resultSlot = *(u8 **)(actor + 0xEEC) + 0x640;
+                lbl_8040A734 = bestDistance;
+                *(u8 **)resultSlot = alternateBestRow;
+                if (*(u8 **)(*(u8 **)(actor + 0xEEC) + 0x640) != NULL) {
+set_row_result:
+                    lbl_8040A72C = bestDistance;
+                    result = 3;
+                }
+            }
+        }
+    }
+    if (updateAngle != 0) {
+        activeState = *(u8 **)(actor + 0xEEC);
+        if (*(u8 **)(activeState + 0x678) == NULL &&
+            *(f32 *)(*(u8 **)(activeState + 0x61C) + 0x28) > lbl_801A9098[0] &&
+             (*(u8 *)(activeState + 0x7C4) != 0)) {
+            *(u16 *)(actor + 0x1068) = *(u16 *)(activeState + 0x792);
+        }
+    }
+    return result;
+}
