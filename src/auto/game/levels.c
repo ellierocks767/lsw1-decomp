@@ -9515,7 +9515,7 @@ void fn_800D2C5C(void *arg0, s32 arg1, f32 farg0) {
 void fn_80090FB0(s32, void **, struct nuvec_s *, struct nuvec_s *, void *);
 s32 fn_8009098C(void *, void *);
 void fn_800902C0(void);
-void PodCollision(void);
+s32 PodCollision(void *, void *);
 
 void fn_800D2AF0(void) {
     void *objs[64];
@@ -9594,3 +9594,54 @@ void fn_800D5EC8(void) {
         }
     }
 }
+
+void fn_80104144(void *, s32, s32);
+extern f32 lbl_801A50D4[];
+extern f32 lbl_801A50E0[];
+extern f32 lbl_801A50E4[];
+#define fn_800B9ED4 ((s32 (*)(void))fn_800B9ED4)
+
+s32 PodCollision(void *arg0, void *arg1) {
+    s8 *a;
+    s8 *b;
+    s32 hit;
+
+    hit = 0;
+    a = *(s8 **)arg0;
+    b = *(s8 **)arg1;
+    if ((*(u64 *)((s8 *)arg0 + 0x200) & *(u64 *)((s8 *)arg1 + 0x1F8)) ||
+        (*(u64 *)((s8 *)arg1 + 0x200) & *(u64 *)((s8 *)arg0 + 0x1F8))) {
+        hit = 1;
+    }
+    *(u64 *)((s8 *)arg0 + 0x200) |= *(u64 *)((s8 *)arg1 + 0x1F8);
+    *(u64 *)((s8 *)arg1 + 0x200) |= *(u64 *)((s8 *)arg0 + 0x1F8);
+    if (hit == 0) {
+        if (*(s32 *)(a + 0x20C) & 0x01000000) {
+            fn_800AC020(**(s32 **)(*(s8 **)(a + 0xEEC) + 0x61C), lbl_801A50D4[0]);
+            if (*(s32 *)(b + 0xF28) & 0x400) {
+                fn_80104144(a, 1, 1);
+                fn_800D3054((s32)b, 2);
+            } else {
+                fn_80104144(a, 0, 1);
+            }
+        }
+        if (*(s32 *)(b + 0x20C) & 0x01000000) {
+            fn_800AC020(**(s32 **)(*(s8 **)(b + 0xEEC) + 0x61C), lbl_801A50D4[0]);
+            if (*(s32 *)(a + 0xF28) & 0x400) {
+                fn_80104144(b, 1, 1);
+                fn_800D3054((s32)a, 2);
+            } else {
+                fn_80104144(b, 0, 1);
+            }
+        }
+        return 2;
+    }
+    if (*(s32 *)(a + 0x20C) & 0x01000000) {
+        NewRumble(**(s32 **)(*(s8 **)(a + 0xEEC) + 0x61C), (f32)fn_800B9ED4() * lbl_801A50E0[0] * lbl_801A50E4[0]);
+    }
+    if (*(s32 *)(b + 0x20C) & 0x01000000) {
+        NewRumble(**(s32 **)(*(s8 **)(b + 0xEEC) + 0x61C), (f32)fn_800B9ED4() * lbl_801A50E0[0] * lbl_801A50E4[0]);
+    }
+    return 1;
+}
+#undef fn_800B9ED4
