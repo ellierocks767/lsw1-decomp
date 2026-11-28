@@ -8077,7 +8077,7 @@ struct aimessage_s {
 };
 
 f32 *fn_80013380(struct nuhspecial_s *);
-void fn_800D3054(s32, s32);
+s32 fn_800D3054(s32, s32);
 extern s32 lbl_801A2B58[];
 extern f32 lbl_801A2B6C[];
 extern f32 lbl_801A2B78[];
@@ -9162,4 +9162,16 @@ void fn_800D4DAC(void) {
             }
         }
     }
+}
+
+s32 fn_800D4F70(void *arg0, s32 arg1, s32 arg2) {
+    if (*(u8 *)((s8 *)arg0 + 0x28F) != 0) {
+        return 0;
+    }
+    if (arg2 != 0) {
+        *(f32 *)((s8 *)arg0 + 0x102C) = 0.0f;
+    } else if (*(f32 *)((s8 *)arg0 + 0x102C) > 0.0f) {
+        return 0;
+    }
+    return fn_800D3054((s32)arg0, arg1);
 }
