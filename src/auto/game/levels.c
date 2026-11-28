@@ -9263,3 +9263,35 @@ s32 fn_800D5378(void *arg0, s32 arg1) {
     }
     return amount;
 }
+
+extern f32 lbl_804099A4;
+
+static inline s8 *fn_800D50B8_find(s32 id) {
+    s32 i;
+    s8 *p;
+
+    for (i = 0; i < 8; i++) {
+        p = (s8 *)gPlayer1Pointer[i];
+        if (p != NULL && (*(s32 *)(p + 0x20C) & 0x80080000) == 0x80080000 && *(s16 *)(p + 0x1074) == id) {
+            return p;
+        }
+    }
+    return NULL;
+}
+
+void fn_800D50B8(s32 arg0, s8 arg1) {
+    s8 *found;
+
+    found = fn_800D50B8_find(arg0);
+    if (found != NULL) {
+        *(s8 *)(*(s8 **)(found + 0xEEC) + 0x7B4) = arg1;
+        if (arg1 != 0) {
+            *(f32 *)(*(s8 **)(found + 0xEEC) + 0x6BC) = 1.0f;
+            if (!(*(s32 *)(found + 0x20C) & 0x01000000)) {
+                *(f32 *)(found + 0xF08) = lbl_804099A4;
+            }
+        } else {
+            *(f32 *)(*(s8 **)(found + 0xEEC) + 0x6BC) = 0.0f;
+        }
+    }
+}
