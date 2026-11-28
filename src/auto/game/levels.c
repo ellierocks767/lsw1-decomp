@@ -9511,3 +9511,49 @@ void fn_800D2C5C(void *arg0, s32 arg1, f32 farg0) {
         *(u8 *)(p + 0x107F) = 3;
     }
 }
+
+void fn_80090FB0(s32, void **, struct nuvec_s *, struct nuvec_s *, void *);
+s32 fn_8009098C(void *, void *);
+void fn_800902C0(void);
+void PodCollision(void);
+
+void fn_800D2AF0(void) {
+    void *objs[64];
+    struct nuvec_s a[64];
+    struct nuvec_s b[64];
+    s32 n;
+    s32 i;
+    s8 *p;
+    s8 *q;
+    struct nuvec_s *pa;
+    struct nuvec_s *pb;
+    void **po;
+
+    n = 0;
+    if (lbl_80409410->unk19C == 10) {
+        return;
+    }
+    pa = a;
+    pb = b;
+    po = objs;
+    p = lbl_80409430;
+    for (i = 0; i < lbl_8040B058; i++, p += 0x1098) {
+        if ((*(u32 *)(p + 0x20C) & 0x80080000) == 0x80080000 && *(u8 *)(p + 0x28C) != 0 && *(u8 *)(p + 0x28F) == 0 &&
+            *(u8 *)(p + 0x107D) > 1) {
+            q = *(s8 **)(p + 0xEEC);
+            if ((*(u8 *)(q + 0x7DF) != 0x24 || *(u8 *)(q + 0x7DB) != 1) && !(*(s32 *)(q + 0x7B0) & 0x04000000)) {
+                n++;
+                *pa++ = *(struct nuvec_s *)(p + 0x188);
+                *pb++ = *(struct nuvec_s *)(p + 0x194);
+                *po++ = p;
+            }
+        }
+    }
+    if (lbl_80409410->unk19C == 3) {
+        fn_80090FB0(n, objs, a, b, PodCollision);
+    } else if (*(s32 *)((s8 *)lbl_80409410->unk1A8 + 4) & 0x20) {
+        fn_80090FB0(n, objs, a, b, fn_800902C0);
+    } else {
+        fn_80090FB0(n, objs, a, b, fn_8009098C);
+    }
+}
