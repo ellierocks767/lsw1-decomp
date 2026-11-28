@@ -2992,3 +2992,15 @@ reason = "best 315/730: recovered the three-arm text-ID switch, but the frame an
 [[parked]]
 function = "fn_800DD1C8"
 reason = "best 700/1986: recovered case 12 and the two formatting buffers, but the frame and overlay dispatch differ; next: reconstruct the overlay dispatch and shared tails from the GameCube control flow"
+
+[[parked]]
+function = "fn_800BA584"
+reason = "best 39/41: target schedules fmr f31/stw r9 before mr r31,r6 (struct copy v=*arg1 in do/for loop); next: permuter burst, param/local ordering"
+
+[[parked]]
+function = "fn_800BA2E8"
+reason = "best 24/42: u16 seed local + e=base;e+=i matches prologue; target keeps two separate zero regs (li r11/li r12) and mulli r9 before pos loads; next: permuter, type of unk0/unk4"
+
+[[parked]]
+function = "fn_800B9F38"
+reason = "best 42/55: target has mr r30,r11 copy of idx*16 (extra live pseudo) and r27-r31 arg regs shifted by one; next: permuter, inline helper for slot"
