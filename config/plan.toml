@@ -2726,6 +2726,10 @@ function = "ProcessSpaceLevel"
 reason = "best 100/174: extra floating-point save and different fighter-slot traversal; next: isolate zero comparison load and keep indexed enabled-field and base-fighter cursors independent"
 
 [[parked]]
+function = "fn_80141E64"
+reason = "best 174/193: matrix copy and input arithmetic match; f31 save and SeekRot scheduling differ after 83 distinct compiler outputs; next: compare angle and damping lifetimes with sibling player-motion routines"
+
+[[parked]]
 function = "fn_801451A4"
 reason = "best 136/163: threshold branches and fighter initialization schedule differ; next: recover scale constant lifetimes and isolate the indexed wing and counted inner loops"
 
