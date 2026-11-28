@@ -10810,3 +10810,41 @@ bounds:
         *(f32 *)(p + 0x3A4) = *(f32 *)(p + 0x220);
     }
 }
+
+extern f32 lbl_801A1A10[];
+extern f32 lbl_801A1A14[];
+
+void *fn_800BA480(void *arg0) {
+    f32 a;
+    f32 b;
+    f32 radius;
+    f32 scale;
+    f32 best;
+    u8 *p;
+    void *found;
+    s32 i;
+
+    a = *(f32 *)((u8 *)arg0 + 0x1EC);
+    b = *(f32 *)((u8 *)arg0 + 0x1F0);
+    radius = (b > a) ? b : a;
+    best = lbl_801A1A10[0];
+    scale = lbl_801A1A14[0];
+    p = (u8 *)lbl_803E8690;
+    radius = radius * radius;
+    found = NULL;
+    i = 0x20;
+    do {
+        if (*(u8 *)(p + 0xE3) != 0) {
+            struct nuvec_s *pos = (struct nuvec_s *)(p + 0x84);
+            struct nuvec_s *target = (struct nuvec_s *)((u8 *)arg0 + 0x90);
+            f32 r = *(f32 *)(p + 0xC4) * scale;
+            f32 d = fn_8000CD08(pos, (s32)target, (r *= r, NULL));
+            if (d < r && fn_800D02E4(pos, (struct nuvec_s *)(p + 0xA8), target, radius) != 0 && d < best) {
+                best = d;
+                found = p;
+            }
+        }
+        p += 0x110;
+    } while (--i != 0);
+    return found;
+}
