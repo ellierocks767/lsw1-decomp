@@ -4068,3 +4068,108 @@ void fn_800E3928(struct ObstacleSfxList *list, struct ObstacleSfxPosition *posit
         list->size++;
     }
 }
+
+s32 fn_800E4DF4(void);
+s32 fn_800E5454(void);
+void fn_8006C9E0(s32);
+void fn_8006D4F0(s32);
+s32 fn_8006E2C0(void);
+s32 fn_8006E2CC(void);
+void fn_8006E328(void);
+void fn_8006E370(f32);
+
+struct Fn800E5714Target {
+    u8 pad0[0x28F];
+    u8 flags28F;
+};
+
+struct Fn800E5714Player {
+    u8 pad0[0x2F4];
+    struct Fn800E5714Target *target;
+    f32 f2F8;
+    u8 pad2FC[8];
+    s32 flags304;
+};
+
+struct ObstacleAudioCue {
+    s16 id0, id2;
+    s32 count;
+    f32 times[5];
+};
+
+extern void *gPlayerPointers[];
+extern struct ObstacleAudioCue lbl_801DD10C[];
+extern s32 lbl_804096F4;
+extern s32 lbl_8040B208;
+extern s32 lbl_8040B210;
+extern s32 lbl_8040B214;
+extern s32 lbl_8040B218;
+extern s32 lbl_8040B21C;
+extern s32 lbl_8040B220;
+extern f32 lbl_8040B224;
+extern s32 lbl_8040B234;
+
+void fn_800E5714(void)
+{
+    struct Fn800E5714Player *player;
+    struct Fn800E5714Target *target;
+    s32 mode;
+
+    if (fn_800E4DF4()) {
+        if (lbl_8040B208 < 0) {
+            return;
+        }
+    } else {
+        if (fn_800E5454() || lbl_8040B208 == -1) {
+            return;
+        }
+
+        player = gPlayer1Pointer[0];
+        if (player != NULL &&
+            (player->flags304 || ((target = player->target) != NULL &&
+                                  !target->flags28F && player->f2F8 < 3.0f))) {
+            lbl_8040B214 = 1;
+        } else {
+            player = gPlayerPointers[0];
+            if (player != NULL &&
+                (player->flags304 || ((target = player->target) != NULL &&
+                                      !target->flags28F && player->f2F8 < 3.0f))) {
+                lbl_8040B214 = 1;
+            } else {
+                lbl_8040B214 = 0;
+            }
+        }
+    }
+
+    if (!lbl_8040B214 && lbl_8040B234) {
+        lbl_8040B214 = 1;
+    } else {
+        lbl_8040B234 = 0;
+    }
+
+    if (lbl_804096F4) {
+        if (lbl_8040B224 > 0.0f) {
+            lbl_8040B224 -= lbl_80408E9C;
+            return;
+        }
+
+        if (lbl_8040B220 != lbl_8040B214 && fn_8006E2CC() == 0) {
+            mode = 2;
+            if (lbl_8040B214) {
+                mode = 3;
+            }
+            fn_8006D4F0(mode);
+            lbl_8040B220 = lbl_8040B214;
+            if (lbl_8040B214) {
+                lbl_8040B210 = 0;
+                lbl_8040B224 = 6.0f;
+            }
+        } else if (!lbl_8040B220 && fn_8006E2C0() == 4 && !fn_8006E2CC() && !lbl_8040B210) {
+            lbl_8040B210 = 1;
+            fn_8006E328();
+            fn_8006E370(lbl_801DD10C[lbl_8040B218].times[lbl_8040B21C]);
+            fn_8006C9E0(lbl_8040B208);
+            lbl_8040B21C = (lbl_8040B21C + 1) % lbl_801DD10C[lbl_8040B218].count;
+        }
+    }
+}
