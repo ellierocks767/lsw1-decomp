@@ -3523,6 +3523,79 @@ void fn_800D6C50(u8 show0, s32 top0, f32 alpha0, s32 mid0, s32 bot0, u8 show1, s
     }
 }
 
+void *NuCameraGetViewMtx(void);
+void fn_8000D134(struct numtx_s *, struct numtx_s *, void *);
+void fn_8000DCE0(struct numtx_s *, struct nuvec_s *);
+s32 fn_800272A0(s32 *, s32, f32);
+void fn_800D0374(s32, s32, s32, s32, s32);
+extern f32 lbl_8040B094;
+extern f32 lbl_8040B098;
+
+static inline void LevelsDrawSpecial(f32 x, f32 y, f32 z, f32 sx, f32 sy, f32 sz, s32 arg0, s32 arg1,
+                                     s32 arg2, void *special, s32 arg4, f32 alpha) {
+    struct numtx_s mtx;
+    struct nuvec_s scale;
+    f32 zero = 0.0f;
+
+    if (alpha > zero && special != NULL && fn_800130F4((s32 *)special) != 0
+        && (sx != zero || sy != zero || sz != zero)) {
+        scale.x = sx;
+        scale.y = sy;
+        scale.z = sz;
+        fn_8000DCE0(&mtx, &scale);
+        fn_800D0374((s32)&mtx, arg4, arg0, arg1, arg2);
+        mtx._30 = x * lbl_8040B098;
+        mtx._31 = y * lbl_8040B094;
+        mtx._32 = z;
+        fn_8000D134(&mtx, &mtx, NuCameraGetViewMtx());
+        fn_800272A0((s32 *)special, (s32)&mtx, alpha);
+    }
+}
+
+f32 NuFmod(f32, f32);
+extern f32 lbl_803E839C[];
+extern s32 lbl_80409520;
+extern f32 lbl_80409524;
+extern f32 lbl_80409528;
+extern f32 lbl_8040952C;
+
+void NuRndrGrassGobj(s32 cur, s32 max, f32 x, f32 y, f32 size, f32 scale) {
+    f32 ratio;
+    f32 step;
+    s32 full;
+    s32 idx;
+    s32 i;
+    s32 next;
+    f32 px;
+    f32 s;
+
+    ratio = (f32)(cur * lbl_80409520) / (f32)max;
+    full = (s32)ratio;
+    ratio = NuFmod(ratio, 1.0f);
+    step = lbl_80409524 * lbl_8040952C * scale;
+    idx = 0xFD - (s32)(lbl_803E839C[0] * 10.0f);
+    px = x - step * (f32)(lbl_80409520 - 1) * 0.5f;
+    for (i = 0; i < lbl_80409520; i++) {
+        if (cur == max) {
+            idx++;
+            if (idx > 0xFD) {
+                idx = 0xF4;
+            }
+        } else if (i < full) {
+            idx = 0xFD;
+        } else if (i == full) {
+            idx = (s32)(ratio * 9.0f + 244.0f);
+        } else {
+            idx = 0xF4;
+        }
+        s = lbl_80409528 * lbl_8040952C * size * scale;
+        LevelsDrawSpecial(px, y, (f32)(-(i + 1) + lbl_80409520) * 0.001f + 1.0f,
+                          s, s, s, 0, 0, 0,
+                          (s8 *)lbl_80409410 + idx * 16 + 0x76C, 0, 1.0f);
+        px += step;
+    }
+}
+
 void fn_800BB3FC(s32, s32, f32);
 s32 fn_8011E9C4(s32);
 extern f32 lbl_801A2BA4[];
