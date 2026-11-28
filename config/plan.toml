@@ -3072,3 +3072,19 @@ reason = "best 21/32: modeled the byte, halfword and floating fields and reprodu
 [[parked]]
 function = "PauseMenu_HandleEntry2"
 reason = "best 58/60: the 12-byte record loop and inlined sentinel lookup match the instruction stream, with r8 and r11 swapped only on the raw and zero-extended copies of the same ID; next: compare the lookup input type and the byte-to-bitset conversion against the known fn_800AC304 pattern"
+
+[[parked]]
+function = "NuHGobjRndrMtxDwa"
+reason = "best 170/183: two 256-byte buffers and separate terminal draw calls recover the full instruction count, but f28 and f29 are swapped and the entry copies are late; next: use the pre-reload RTL to find why y is live 132 instructions and the line scale 133 and test source forms that move the y copy ahead of the multiply"
+
+[[parked]]
+function = "Menu_Unknown4_HandleSelection"
+reason = "best 165/195: byte option fields and the 12-byte saved-settings copy improve the body. Direct copy emits a 0x10 frame, while an intermediate MenuResetWords restores the 0x20 frame but creates spills; next: check a source-level aggregate temporary that collapses into the direct copy and reconstruct the empty case-3 control flow"
+
+[[parked]]
+function = "fn_800ACCC8"
+reason = "best 166/349: recovered four pairs of vectors, centroid expressions and cross/normalize order. The 0xe8 frame saves r15 onward versus 0xd8 and r19 in retail; next: check explicit component pointer lifetimes across the loop and six face blocks, especially which local addresses survive calls"
+
+[[parked]]
+function = "fn_800AD4C4"
+reason = "compile blocked: the sweep body uses void calls as values and omits live stack members. The 800AEDA4 call to fn_800CF3D8 puts the interpolation input in f1 and stack arguments in r4/r5; next: recover contiguous vector and probe records around spA8 and spC8 and validate call prototypes against GameCube blocks"
