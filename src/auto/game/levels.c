@@ -10848,3 +10848,43 @@ void *fn_800BA480(void *arg0) {
     } while (--i != 0);
     return found;
 }
+
+extern s32 fn_80103988[];
+extern s32 lbl_801D2CE4[];
+extern s32 lbl_801D2DD0[];
+extern s32 lbl_801D63A4[];
+
+s32 fn_800BA74C(s32 arg0) {
+    s32 list[0x85];
+    s32 *p = lbl_801D2DD0;
+    s32 count = 0;
+    s32 i = 0;
+    s32 skip;
+
+    do {
+        if (p[8] != (s32)lbl_801D2CE4 && p[5] != (s32)fn_80103988 && (p[1] & arg0) == arg0 && fn_800AC304(i) != 0) {
+            if (arg0 == lbl_801D63A4[1] && i == 0x4A) {
+                skip = 1;
+            } else {
+                s32 t = lbl_801D63A4[0];
+                skip = 0;
+                if (arg0 == t) {
+                    skip = (i ^ 0x4A) == 0;
+                }
+            }
+            if (skip == 0) {
+                list[count] = i;
+                count++;
+            }
+        }
+        i++;
+        p += 0x12;
+    } while (i <= 0x84);
+    if (count > 0) {
+        if (count > 1) {
+            return list[fn_800B9ED4() / (0xFFFF / count + 1)];
+        }
+        return list[0];
+    }
+    return -1;
+}
