@@ -7308,6 +7308,62 @@ void Menu_Unknown11_BuildOptions(void *menu)
     } while (difficulty <= 10);
 }
 
+extern char lbl_801A04A4[];
+extern char lbl_801A04B8[];
+extern char lbl_801A04C8[];
+extern char lbl_801A04D8[];
+extern char lbl_801A04E0[];
+extern char lbl_801A04E8[];
+extern f32 lbl_801A04EC[];
+extern f32 lbl_801A04F0[];
+extern f32 lbl_801A04F4[];
+extern f32 lbl_801A04F8[];
+extern f32 lbl_801A04FC[];
+
+void MakeTime(s32 showHours, s32 showMinutes, s32 showFraction, char *buffer, f32 time)
+{
+    s32 hours;
+    s32 minutes;
+    s32 seconds;
+    s32 fraction;
+
+    if (time < lbl_801A04EC[0]) {
+        time = lbl_801A04EC[0];
+    }
+    if (showHours != 0) {
+        hours = (s32)(time / lbl_801A04F0[0]);
+        minutes = (s32)NuFmod(time / lbl_801A04F4[0], lbl_801A04F4[0]);
+    } else {
+        hours = 0;
+        minutes = (s32)(time / lbl_801A04F4[0]);
+    }
+    if (showHours == 0 && showMinutes == 0) {
+        seconds = (s32)time;
+    } else {
+        seconds = (s32)NuFmod(time, lbl_801A04F4[0]);
+    }
+    fraction = (s32)(NuFmod(time, lbl_801A04F8[0]) * lbl_801A04FC[0]);
+    if (buffer != NULL) {
+        if (showHours != 0) {
+            if (showFraction != 0) {
+                sprintf(buffer, lbl_801A04A4, hours, minutes, seconds, fraction);
+            } else {
+                sprintf(buffer, lbl_801A04B8, hours, minutes, seconds);
+            }
+        } else if (showMinutes != 0) {
+            if (showFraction != 0) {
+                sprintf(buffer, lbl_801A04C8, minutes, seconds, fraction);
+            } else {
+                sprintf(buffer, lbl_801A04D8, minutes, seconds);
+            }
+        } else if (showFraction != 0) {
+            sprintf(buffer, lbl_801A04E0, seconds, fraction);
+        } else {
+            sprintf(buffer, lbl_801A04E8, seconds);
+        }
+    }
+}
+
 extern f32 lbl_801A018C[];
 extern f32 lbl_801A0190[];
 extern s32 lbl_8040AFA8;
