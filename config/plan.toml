@@ -3008,3 +3008,7 @@ reason = "best 42/55: target has mr r30,r11 copy of idx*16 (extra live pseudo) a
 [[parked]]
 function = "GunganAInit"
 reason = "best 84/88 (work/GunganAInit/try_r.c): memset arg/base copy (target addi r9; mr r29,r9; mr r3,r9; addi r30,r29,4 vs mine addi r29; mr r3,r29); next: permuter burst, struct-typed base"
+
+[[parked]]
+function = "fn_800B6BBC"
+reason = "best 117/118 (work/fn_800B6BBC/try.c): only addi r30,r24,0x18 scheduled before li r29 instead of after lis r22; 2000 variant_search variants no help; next: permuter burst"
