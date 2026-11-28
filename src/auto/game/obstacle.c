@@ -4473,3 +4473,56 @@ void Map_FixUpMiniKits(struct NUMINIKITMAP_s *map, u8 **cursor)
         levelIndex++;
     } while (levelIndex < 22);
 }
+
+#include "game/gamemenu.h"
+
+extern char lbl_801A5A04[];
+extern f32 lbl_801A5A0C[];
+extern f32 lbl_801A5A10[];
+extern f32 lbl_801A5A14[];
+extern f32 lbl_801A5A18[];
+
+void fn_800E25A0(s32 index, f32 fade)
+{
+    char buffer[128];
+    char *text;
+    f32 intensity;
+    struct Fn800E27CCB *config = &lbl_801DC074[index];
+    f32 alpha = fade * lbl_801A5A0C[0];
+    s32 count;
+
+    if (lbl_803E0298.e[index][2]) {
+        s16 extraText = *(s16 *)config->pad2E;
+        intensity = lbl_80409384;
+        if (extraText != -1) {
+            s32 opacity = (s32)alpha;
+            char *extra = ((char **)&lbl_803DED88)[extraText];
+            f32 brightness = lbl_8040938C;
+            f32 x = lbl_801A5A10[0];
+            f32 y = lbl_80409380;
+            f32 scale = lbl_801A5A14[0];
+            f32 trail = lbl_801A5A18[0];
+            u8 red = lbl_80409393;
+            u8 green = lbl_80409397;
+            u8 blue = lbl_8040939B;
+            fn_8007B298(extra, x, y, scale,
+                        brightness, brightness, brightness, 0, red,
+                        green, blue, trail, 1, NULL, 0, opacity);
+        }
+        sprintf(buffer, lbl_801A5A04, ((char **)&lbl_803DED88)[config->x2C]);
+        text = buffer;
+    } else if ((count = lbl_803E0298.e[index][3]) != 0) {
+        intensity = lbl_8040938C;
+        fn_800E2220(count, config->pad33[0], lbl_801A5A10[0], fade);
+        text = ((char **)&lbl_803DED88)[config->x2C];
+    } else {
+        text = NULL;
+        intensity = lbl_801A5A10[0];
+    }
+
+    if (intensity > lbl_801A5A10[0] && text != NULL) {
+        fn_8007B298(text, lbl_801A5A10[0], lbl_80409388, 1.0f,
+                    intensity, intensity, intensity, 0, lbl_80409393,
+                    lbl_80409397, lbl_8040939B, 1.7f, 1, NULL, 0, (s32)alpha);
+    }
+}
