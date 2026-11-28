@@ -3922,7 +3922,7 @@ void PartKill(void *arg0, s32 arg1) {
 
 f32 NuCosApprox(s32);
 f32 fn_8000CD08(void *, s32, struct nuvec_s *);
-extern s32 PartKill_ForceThrow[];
+void PartKill_ForceThrow(s32 arg0);
 void fn_800C5640(void *);
 extern const f32 lbl_801A19D4[];
 extern const f32 lbl_801A19D8[];
@@ -10887,4 +10887,61 @@ s32 fn_800BA74C(s32 arg0) {
         return list[0];
     }
     return -1;
+}
+
+s32 fn_80013890(s32, s32);
+extern f32 lbl_801A19A8[];
+extern f32 lbl_801A19AC[];
+extern f32 lbl_801A19B0[];
+
+void PartKill_ForceThrow(s32 arg0) {
+    s32 p;
+    s32 base;
+    s32 a;
+    s32 b;
+
+    a = -1;
+    b = -1;
+    switch (lbl_80409410->unk198) {
+    case 0x2D:
+        a = 0x2E;
+        b = 1;
+        break;
+    case 0x31:
+        base = (s32)lbl_803EAD24;
+        p = base;
+        do {
+            if (fn_800130F4(p) != 0 && fn_80013890(arg0 + 0x12C, p) != 0) {
+                if (p == base) {
+                    b = 3;
+                } else if (p == base + 0xC) {
+                    b = 4;
+                } else {
+                    b = 5;
+                }
+            }
+            p += 0xC;
+            if (b == -1) {
+                if (p > base + 0x18) {
+                    b = 3;
+                } else {
+                    continue;
+                }
+            }
+            break;
+        } while (1);
+        break;
+    case 0x51:
+        a = 0x35;
+        b = 2;
+        break;
+    }
+    if (a != -1) {
+        fn_800958F8(lbl_80409410->unk1B8, a, arg0 + 0x30);
+    }
+    if (b != -1) {
+        fn_8010B780(lbl_80409410->unk1BC, b, arg0 + 0x30);
+    }
+    NewRumbleAllPlayers(lbl_801A19A8[0], lbl_801A19AC[0]);
+    JudderGameCamera((AFFD8Obj *)MenuHeader, 2, 0, lbl_801A19B0[0]);
 }
