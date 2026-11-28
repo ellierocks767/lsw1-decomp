@@ -872,3 +872,61 @@ void InitMiniKit(struct CHRISMINIKIT_s *kit, u32 *cursor, u32 *limit)
         kit->level = -1;
     }
 }
+
+struct CHRISNODE_s {
+    u8 pad[0x78];
+    struct CHRISNODE_s *next;
+    struct CHRISNODE_s *prev;
+};
+
+struct CHRISPOOL_s {
+    u16 count;
+    s16 used;
+    struct CHRISNODE_s *nodes;
+    struct CHRISNODE_s *free;
+    s32 unkC;
+    s32 unk10;
+};
+
+extern void *lbl_80409A60;
+
+void fn_801409B4(struct CHRISPOOL_s **pool, u32 *buf, s32 unused, s32 count)
+{
+    struct CHRISPOOL_s *p;
+    struct CHRISNODE_s *nodes;
+    s32 n;
+    s32 i;
+    u32 ptrs;
+
+    p = (struct CHRISPOOL_s *)((*buf + 3) & ~3);
+    *buf = (u32)p + sizeof(struct CHRISPOOL_s);
+    *pool = p;
+    if (count < 0) {
+        count = 0;
+    }
+    if (count > 0x40) {
+        count = 0x40;
+    }
+    p->count = count;
+    (*pool)->used = 0;
+    n = (*pool)->count;
+    nodes = (struct CHRISNODE_s *)((*buf + 0x7F) & ~0x7F);
+    *buf = (u32)nodes + n * sizeof(struct CHRISNODE_s);
+    if (nodes != NULL) {
+        for (i = 1; i < n - 1; i++) {
+            nodes[i].next = &nodes[i + 1];
+            nodes[i].prev = &nodes[i - 1];
+        }
+        nodes[0].next = &nodes[1];
+        nodes[0].prev = &nodes[n - 1];
+        nodes[n - 1].prev = &nodes[n - 2];
+        nodes[n - 1].next = &nodes[0];
+    }
+    ptrs = (*buf + 3) & ~3;
+    *buf = ptrs + n * 4;
+    lbl_80409A60 = (void *)ptrs;
+    (*pool)->nodes = nodes;
+    (*pool)->free = (*pool)->nodes;
+    (*pool)->unkC = 0;
+    (*pool)->unk10 = 0;
+}
