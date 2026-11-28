@@ -9358,3 +9358,49 @@ void fn_800D5264(void) {
         }
     }
 }
+
+/* lbl_80409410->unk2E0: u64 bitmasks indexed by a player's 0x291 byte, after an 8-byte header. */
+struct fn_800D4A50_mask_s {
+    u8 pad0[8];
+    u64 mask[1];
+};
+
+void *fn_800D4A50(void *arg0, s32 arg1, struct nuvec_s *arg2, f32 farg0) {
+    struct nuvec_s sp8;
+    s32 ang;
+    f32 d;
+    f32 dot;
+    f32 best;
+    s32 i;
+    void *found;
+    s8 *o;
+
+    found = NULL;
+    best = 100000000.0f;
+    o = lbl_80409430;
+    for (i = 0; i < lbl_8040B058; i++, o += 0x1098) {
+        if (o != arg0 && (*(s32 *)(o + 0x20C) & 0x80000) && *(u8 *)(o + 0x28F) == 0 && *(u8 *)(o + 0x28C) != 0 &&
+            (*(s32 *)((s8 *)arg0 + 0x208) & 1) != (*(s32 *)(o + 0x208) & 1) &&
+            ((u32)((*(struct fn_800D4A50_mask_s **)((s8 *)lbl_80409410 + 0x2E0))->mask[*(u8 *)((s8 *)arg0 + 0x291)] >> *(u8 *)(o + 0x291)) & 1)) {
+            d = fn_8000CD08(o + 0x90, arg1, &sp8);
+            if (d < farg0) {
+                NuVecNorm(&sp8, &sp8);
+                dot = NuVecDot(&sp8, arg2);
+                if (*(u8 *)(*(s8 **)(*(s8 **)((s8 *)arg0 + 0x64) + 0x20) + 0xE5) == 8) {
+                    ang = 0x4000;
+                } else if (d < 0.25f) {
+                    ang = 0x38E3;
+                } else if (d < 1.0f) {
+                    ang = 0x238E;
+                } else {
+                    ang = 0xE38;
+                }
+                if (dot > NuCosApprox(ang) && d < best) {
+                    best = d;
+                    found = o;
+                }
+            }
+        }
+    }
+    return found;
+}
