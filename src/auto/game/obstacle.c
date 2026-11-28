@@ -4283,3 +4283,100 @@ void fn_800E2398(s32 index, f32 fade)
                     lbl_8040939B, (u8)(s32)alpha);
     }
 }
+
+#include "nucore/nufpar.h"
+
+struct numem_req_s;
+void NuMemAllocFn(struct numem_req_s *);
+s32 fn_80006398(struct nufpar_s *);
+s32 NuAToI(char *);
+
+extern char lbl_801A5AB0[];
+extern char lbl_801A5AC4[];
+extern char lbl_801A5AD8[];
+extern char lbl_801A5AEC[];
+extern char lbl_801A5B00[];
+extern char lbl_801A5B14[];
+extern char lbl_801A5B28[];
+extern char lbl_801A5B38[];
+extern char *lbl_80408F6C;
+extern char *lbl_8040B200;
+
+struct NULOCALIZEDSTRING_s {
+    char **dest;
+    s32 id;
+};
+struct NULOCALIZEDSTRINGS_s {
+    struct NULOCALIZEDSTRING_s entries[60];
+};
+extern struct NULOCALIZEDSTRINGS_s lbl_801A5B4C;
+
+void fn_800E2944(void)
+{
+    char filename[256];
+    struct NULOCALIZEDSTRINGS_s local;
+    struct nufpar_s *parser;
+    s32 i;
+
+    lbl_8040B200 = lbl_80408F6C;
+    switch (lbl_8040B100) {
+    default:
+        NuStrCpy(filename, lbl_801A5AB0);
+        break;
+    case 1:
+        NuStrCpy(filename, lbl_801A5AC4);
+        break;
+    case 2:
+        NuStrCpy(filename, lbl_801A5AD8);
+        break;
+    case 3:
+        NuStrCpy(filename, lbl_801A5AEC);
+        break;
+    case 4:
+        NuStrCpy(filename, lbl_801A5B00);
+        break;
+    case 5:
+        NuStrCpy(filename, lbl_801A5B14);
+        break;
+    case 6:
+        NuStrCpy(filename, lbl_801A5B28);
+        break;
+    case 7:
+        NuStrCpy(filename, lbl_801A5B38);
+        break;
+    }
+
+    parser = NuFParCreate(filename);
+    if (parser != NULL) {
+        while (fn_80006398(parser)) {
+            NuFParGetWord(parser);
+            if (parser->word.b[0]) {
+                char *word = (char *)parser->word.b;
+                s32 id = NuAToI(word);
+                if ((u32)id - 1 <= 0x4DE) {
+                    s32 length;
+                    NuFParGetWord(parser);
+                    length = NuStrLen(word);
+                    if (((Fn800E2BA4Strs *)&lbl_803DED88)->s[id] == NULL) {
+                        char **nextString = &lbl_80408F6C;
+                        ((Fn800E2BA4Strs *)&lbl_803DED88)->s[id] = *nextString;
+                        NuStrCpy(*nextString, word);
+                        *nextString += length + 1;
+                    }
+                }
+            }
+        }
+        NuMemAllocFn((struct numem_req_s *)parser);
+    }
+
+    local = lbl_801A5B4C;
+    for (i = 0; local.entries[i].dest != NULL; i++) {
+        s32 id = local.entries[i].id;
+        if (id != -1) {
+            char *text = ((char **)&lbl_803DED88)[id];
+            if (text != NULL) {
+                *local.entries[i].dest = text;
+            }
+        }
+    }
+}
