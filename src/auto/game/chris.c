@@ -930,3 +930,36 @@ void fn_801409B4(struct CHRISPOOL_s **pool, u32 *buf, s32 unused, s32 count)
     (*pool)->unkC = 0;
     (*pool)->unk10 = 0;
 }
+
+struct CHRISSPLINE_s {
+    u8 points[0x400];
+    s32 count;
+    u8 pad404[0x10];
+    f32 lengths[1];
+};
+
+void CalcSplinePoint(struct CHRISSPLINE_s *spline, struct nuvec4_s *out, f32 t);
+f32 fn_8000CB50(struct nuvec4_s *v);
+
+f32 fn_80142A10(struct CHRISSPLINE_s *spline)
+{
+    struct nuvec4_s cur;
+    struct nuvec4_s prev;
+    struct nuvec4_s delta;
+    f32 total;
+    s32 i;
+
+    total = 0.0f;
+    for (i = 0; i < spline->count; i++) {
+        s32 j;
+        CalcSplinePoint(spline, &prev, (f32)i / (f32)spline->count);
+        for (j = 0; j < 10; j++) {
+            CalcSplinePoint(spline, &cur, ((f32)i + (f32)(j + 1) / 10.0f) / (f32)spline->count);
+            NuVecSubPS(&delta, &cur, &prev);
+            total += fn_8000CB50(&delta);
+            prev = cur;
+        }
+        spline->lengths[i] = total;
+    }
+    return total;
+}
