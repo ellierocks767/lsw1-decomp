@@ -9295,3 +9295,32 @@ void fn_800D50B8(s32 arg0, s8 arg1) {
         }
     }
 }
+
+s32 FindGameDebris(void *, char *);
+s32 PARTLookupType(char *);
+void fn_80074D14(s32, void *, s32);
+extern void *lbl_80408F74;
+extern char lbl_801A5028[];
+extern char lbl_801A5034[];
+extern char lbl_801A5040[];
+
+void CreatureCrate_Stop(void *arg0) {
+    s8 *crate;
+    s16 debris;
+    s32 type;
+
+    crate = *(s8 **)((s8 *)arg0 + 0xD4);
+    if (crate != NULL) {
+        debris = FindGameDebris(lbl_80408F74, lbl_801A5028);
+        if (debris != -1) {
+            fn_800958F8(lbl_80409410->unk1B8, debris, (s32)((s8 *)arg0 + 0x30));
+        }
+        type = PARTLookupType(lbl_801A5034);
+        if (type != -1) {
+            fn_80074D14(type, (s8 *)arg0 + 0x30, 1);
+        }
+        *(u8 *)(crate + 0x40C) = 2;
+        *(s32 *)(crate + 0x20C) |= 0x80000;
+        fn_8006DCD4(lbl_801A5040, (s32)((s8 *)arg0 + 0x30));
+    }
+}
