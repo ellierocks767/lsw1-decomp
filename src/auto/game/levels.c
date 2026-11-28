@@ -9175,3 +9175,15 @@ s32 fn_800D4F70(void *arg0, s32 arg1, s32 arg2) {
     }
     return fn_800D3054((s32)arg0, arg1);
 }
+
+void fn_800D4D64(void *arg0) {
+    f32 scale;
+    f32 w;
+
+    scale = *(f32 *)((s8 *)arg0 + 0xB8);
+    w = *(f32 *)((s8 *)arg0 + 0x1028) * scale;
+    *(f32 *)((s8 *)arg0 + 0xB4) = *(f32 *)((s8 *)(*(void **)((s8 *)arg0 + 0x64)) + 0x28) * scale;
+    *(f32 *)((s8 *)arg0 + 0xBC) = w;
+    *(f32 *)((s8 *)arg0 + 0xC0) = w * *(f32 *)((s8 *)arg0 + 0x1030);
+    *(f32 *)((s8 *)arg0 + 0xC4) = (*(f32 *)((s8 *)arg0 + 0x1018) - *(f32 *)((s8 *)arg0 + 0x1014)) * *(f32 *)((s8 *)arg0 + 0x1024);
+}
