@@ -2912,3 +2912,11 @@ reason = "best 150/174 (~22 candidates): bounds block f-register allocation and 
 [[parked]]
 function = "fn_800D6968"
 reason = "not attempted (0 candidates): out of time in batch; next: recover structure from target asm, sweep best 85/186"
+
+[[parked]]
+function = "fn_800DCFC4"
+reason = "best 124/129: materialized selection boolean adds seven instructions; next: preserve the raw selection comparison in CR4 while keeping the two ID slots at stack 0x10"
+
+[[parked]]
+function = "fn_800DF360"
+reason = "best 141/208: input scan uses one extra saved GPR and state stores are rescheduled; next: try a bounded pointer and index split for the two input flag loads before tuning the transition stores"
