@@ -9404,3 +9404,39 @@ void *fn_800D4A50(void *arg0, s32 arg1, struct nuvec_s *arg2, f32 farg0) {
     }
     return found;
 }
+
+s32 fn_800AFF58(s32 *);
+s32 fn_801040CC(void *);
+extern u8 lbl_8040AFBC[];
+
+void Player_UpdateState(s32 arg0, s32 arg1) {
+    struct nuvec_s sp8;
+    s8 *p;
+
+    p = (s8 *)gPlayer1Pointer[arg0];
+    *(s32 *)(p + 0x20C) &= ~0x01000000;
+    fn_800AB98C(p);
+    if (lbl_8040AFB8 != 0) {
+        fn_801040CC(p);
+    }
+    if (*(u8 *)(p + 0x28F) != 0) {
+        lbl_8040AFBC[arg0] = *(u8 *)(p + 0x1084);
+    } else {
+        lbl_8040AFBC[arg0] = *(u8 *)(p + 0x1085);
+    }
+    if (lbl_8040AFB8 == 0) {
+        fn_800B00B8((struct levels_fade_s *)MenuHeader, 1.0f, 0.0f);
+    } else {
+        fn_800B00B8((struct levels_fade_s *)MenuHeader, 0.5f, 0.0f);
+    }
+    if (arg1 != 0) {
+        Menu_CleanupAndReset();
+    }
+    p = (s8 *)gPlayer1Pointer[arg0 == 0];
+    if (p != NULL) {
+        NuVecSub(&sp8, (struct nuvec_s *)(p + 0x90), gCameraState);
+        if (fn_80059C44(gCameraState, &sp8, 0.0f, NULL) != 0) {
+            fn_800AFF58(MenuHeader);
+        }
+    }
+}
