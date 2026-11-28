@@ -4000,3 +4000,18 @@ void fn_800FEBEC(s32 arg0) {
     }
     FallLandCode((void *) arg0);
 }
+
+extern s32 lbl_8040A700[2];
+void fn_800DFAB0(s32, s32);
+extern s32 lbl_8040A6E8;
+extern f32 lbl_8040A6EC;
+extern f32 lbl_8040A6F0;
+
+void fn_800E283C(void) {
+    fn_800DFAB0(-1, -1);
+    lbl_8040A6EC = 0.0f;
+    lbl_8040A6F0 = 1.0f;
+    lbl_8040A6E8 = 0;
+    lbl_8040A700[0] = 0;
+    lbl_8040A700[1] = 0;
+}
