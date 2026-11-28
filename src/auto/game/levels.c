@@ -9557,3 +9557,40 @@ void fn_800D2AF0(void) {
         fn_80090FB0(n, objs, a, b, fn_8009098C);
     }
 }
+
+void NuCameraTransformClip(struct nuvec_s *, struct nuvec_s *, s32, struct numtx_s *);
+extern f32 lbl_804094A0;
+
+void fn_800D5EC8(void) {
+    struct nuvec_s pt[2];
+    s32 i;
+    s8 *e;
+    s8 *cam;
+    u8 st;
+
+    e = (s8 *)lbl_803FD4E0;
+    for (i = 0; i < 0x40; i++, e += 0x9C) {
+        if (*(u8 *)(e + 0x8B) != 0 && (st = *(u8 *)(e + 0x8C)) == 0) {
+            NuCameraTransformClip((struct nuvec_s *)(e + 0x48), (struct nuvec_s *)(e + 0x3C), 1, NULL);
+            cam = (s8 *)MenuHeader;
+            if ((*(f32 *)(e + 0x3C) - *(f32 *)(cam + 0xDC)) * *(f32 *)(cam + 0xD0) +
+                    (*(f32 *)(e + 0x40) - *(f32 *)(cam + 0xE0)) * *(f32 *)(cam + 0xD4) +
+                    (*(f32 *)(e + 0x44) - *(f32 *)(cam + 0xE4)) * *(f32 *)(cam + 0xD8) <= 0.0f) {
+                *(u8 *)(e + 0x8E) = 1;
+            } else {
+                *(u8 *)(e + 0x8E) = st;
+                if (*(u16 *)(e + 0x7C) & 4) {
+                    pt[0].x = *(f32 *)(cam + 0xB8) * *(f32 *)(e + 0x5C) + *(f32 *)(e + 0x3C);
+                    pt[0].y = *(f32 *)(cam + 0xBC) * *(f32 *)(e + 0x5C) + *(f32 *)(e + 0x40);
+                    pt[0].z = *(f32 *)(cam + 0xC0) * *(f32 *)(e + 0x5C) + *(f32 *)(e + 0x44);
+                    NuCameraTransformClip(&pt[1], &pt[0], 1, NULL);
+                    *(f32 *)(e + 0x60) = fn_8000ED40(*(f32 *)(e + 0x48) - pt[1].x) * lbl_804094A0;
+                }
+            }
+            if (!(*(u16 *)(e + 0x7C) & 2)) {
+                *(u8 *)(e + 0x8C) = 1;
+            }
+            *(f32 *)(e + 0x50) = 1.0f;
+        }
+    }
+}
