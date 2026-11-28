@@ -1,4 +1,5 @@
 #include "types.h"
+#include "game/gamemenu.h"
 
 extern s32 lbl_80409700;
 extern s32 lbl_8040B204;
@@ -4005,7 +4006,7 @@ f32 NuCosApprox(s32);
 f32 NuSinApprox(s32);
 void fn_800D6968(s32, f32, f32, f32, s32, f32, f32, f32, s32);
 s32 fn_800D6C50(u8, s32, f32, s32, s32, u8, s32, f32, s32, s32);
-s32 fn_800DF6A0(s32, f32);
+void fn_800DF6A0(s32, f32);
 s32 fn_800E2398(s32, f32);
 extern f32 lbl_801A58D4[];
 extern f32 lbl_801A58D8[];
@@ -4071,5 +4072,97 @@ void fn_800DF8A8(void)
                 fn_800D6C50(lbl_8040B0DC[0], 0x2D6, lbl_801A58DC[0], -1, 0x2D7, lbl_8040B0DD, 0x2D6, lbl_801A58DC[0], -1, 0x2D7);
             }
         }
+    }
+}
+
+extern const f32 lbl_801A58B8[];
+extern const f32 lbl_801A58BC[];
+extern u8 lbl_80408A88;
+extern u8 lbl_80408A89;
+extern u8 lbl_80408A8A;
+extern u8 lbl_80408A8B;
+extern u8 lbl_80408A8C;
+extern u8 lbl_80408A8D;
+extern u8 lbl_80408A8E;
+extern u8 lbl_80408A8F;
+extern u8 lbl_80408A90;
+extern f32 lbl_80409664;
+extern s32 lbl_8040AF10;
+
+void fn_800DF6A0(s32 highlight, f32 weight)
+{
+    s32 opacity[2];
+    s32 textIds[2];
+    f32 lineY;
+    f32 lineStep;
+    f32 y;
+    f32 baseOpacity;
+    s32 alpha;
+    u8 flags;
+    struct Fn800E27CCA *level;
+    s32 idx;
+    s32 available;
+    char *text;
+    s32 textId;
+    s32 secondOpacity;
+    s32 lineCount;
+    s32 line;
+    s32 firstTextId;
+    u8 red;
+    u8 green;
+    u8 blue;
+
+    firstTextId = 0x337;
+    level = &lbl_801D68E0[lbl_8040B1B0];
+    idx = level->idx;
+    available = lbl_803E0298.e[idx][0];
+    if (available != 0) {
+        firstTextId = 0x33F;
+    }
+    textIds[0] = firstTextId;
+    opacity[0] = 0x80;
+    secondOpacity = 0x20;
+    if (available != 0) {
+        secondOpacity = 0x80;
+    }
+    opacity[1] = secondOpacity;
+    textIds[1] = 0x338;
+    flags = lbl_801DC074[idx].flags;
+    lineStep = lbl_801A58B8[0];
+    if (flags & 1) {
+        y = lbl_80409664;
+        lineCount = 1;
+    } else {
+        lineCount = 2;
+        y = lbl_80409664 - (lineStep * lbl_801A58BC[0]);
+    }
+    line = 0;
+    if (line < lineCount) {
+        do {
+            if ((highlight != 0) && (lbl_8040B1FC == line)) {
+                if (lbl_8040AF10 != 0) {
+                    red = lbl_80408A8B;
+                    green = lbl_80408A8C;
+                    blue = lbl_80408A8D;
+                } else {
+                    red = lbl_80408A8E;
+                    green = lbl_80408A8F;
+                    blue = lbl_80408A90;
+                }
+            } else {
+                red = lbl_80408A88;
+                green = lbl_80408A89;
+                blue = lbl_80408A8A;
+            }
+            baseOpacity = opacity[line];
+            alpha = (s32)(baseOpacity * weight);
+            textId = textIds[line];
+            text = ((Fn800E2BA4Strs *)&lbl_803DED88)->s[textId];
+            lineY = y;
+            line += 1;
+            y += lineStep;
+            fn_8007AC80(text, 0.0f, lineY, 1.0f, 0.7f, 0.7f, 0.7f,
+                        0, red, green, blue, (u8)alpha);
+        } while (line < lineCount);
     }
 }
