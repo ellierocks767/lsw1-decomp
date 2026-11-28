@@ -2858,18 +2858,6 @@ function = "fn_80140ACC"
 reason = "best 161/235: integer colour interpolation uses different temporaries and the recycle path is three instructions shorter; next: split input colours from their promoted channel deltas and isolate the unlink branch"
 
 [[parked]]
-function = "fn_80140E78"
-reason = "best 92/134: corner rotation and vertex writes schedule differently despite equal instruction counts; next: use the retail stack offsets to separate rotation state from the strip vertices"
-
-[[parked]]
-function = "fn_80142168"
-reason = "best 103/134: loop setup allocates one extra GPR and addresses duration from the bolt base; next: share the checked bolt layout and model duration relative to the position cursor"
-
-[[parked]]
-function = "fn_80142A10"
-reason = "best 72/102: frame and length match but the GCC integer-to-float bias and per-loop pointer setup schedule differently; next: keep the byte offset and the saved sample index live across the first spline call"
-
-[[parked]]
 function = "fn_80144A88"
 reason = "best 131/183: transform copy and scaling have different register assignments with the same instruction count; next: isolate the two matrix-copy paths and match their temporary lifetimes"
 
@@ -2882,9 +2870,253 @@ function = "fn_80145BCC"
 reason = "best 133/211: group loops and matrix setup keep an extra nonvolatile register live; next: isolate the group cursor and use the retail dual handle cursor for the final matrix loop"
 
 [[parked]]
-function = "fn_80143828"
-reason = "best 111/139: frame and length match with the spline type and signed model ID; next: stage the initial point copy around the paired-single subtraction"
-
-[[parked]]
 function = "UpdatePulses"
 reason = "best 186/230: target stores the 0x80/0x78 zeros through a GPR (mine uses an FPR) and else-branch loads schedule differently; 32 candidates; next: check the 180 s permuter output (score 1080, work/permute/UpdatePulses) for semantic validity, signature is void UpdatePulses(s32 *)"
+
+[[parked]]
+function = "fn_800CC284"
+reason = "best 21/30: compiler hoists lbl_801D63A4 lis and merges [0]/[1] access; target reloads lis for [0] and sets var=1/0 on separate paths; next: permuter on tbl access form"
+
+[[parked]]
+function = "fn_800CC628"
+reason = "best 33/39: insns identical, r31 vs r30 (target stmw r30 saves an extra unused r31); next: find second callee-saved pseudo"
+
+[[parked]]
+function = "fn_800CC31C"
+reason = "best 48/56: only reg alloc in first vec copy (r8/r7/r10/r6 vs r10/r8/r6/r7); next: permuter on copy form"
+
+[[parked]]
+function = "fn_800CC8BC"
+reason = "best 27/45: ctr loop with hoisted flag in cr7 and separate ids pointer vs count pointer; next: separate inline helper sharing fn_800CC764 shape, or longer permuter"
+
+[[parked]]
+function = "fn_800CFD80"
+reason = "best 33/34: neg r5 scheduled before beq and a lands in r0 vs r3 unless a separate neg local is used; permuter 'unused s32 local' result was a false positive (strict 30/34); next: longer permuter run or fn_8000ABDC u16 return prototype"
+
+[[parked]]
+function = "fn_800CE9DC"
+reason = "best 42/48: register allocation order (r26-r28 table pointers) differs; next: longer permuter run"
+
+[[parked]]
+function = "VaderAInit"
+reason = "best 42/44: store of AIPathFindLocator result scheduled before lis for f32 load (target after); next: permuter run"
+
+[[parked]]
+function = "InitSplinePosition"
+reason = "best 48/50: same store-after-call scheduling (stfs length before lis; target after) plus param copy order; next: permuter run"
+
+[[parked]]
+function = "fn_800CA388"
+reason = "best 57/73: base+4 / base+0x10 table offset not folded into reloc in target; ~18 candidates; next: find source form leaving base+4 separate"
+
+[[parked]]
+function = "fn_800D04BC"
+reason = "best 52/73 (~28 cands, permuter 200s no zero): target do-while has no ctr/lwzu, mine does; next: loop form blocking doloop"
+
+[[parked]]
+function = "fn_800CFBFC"
+reason = "best 27/84 (~20 cands + 170s permuter, no zero): target needs 7 saved FPRs (frame 0x60 vs 0x58), sp locals loaded early; next: different expression grouping"
+
+[[parked]]
+function = "fn_800CC0F8"
+reason = "best 91/99 (~30 cands + 175s permuter, no zero): target has extra mr r11,r10 copy before lbl_80409410==lbl_803DB158 compare; next: source form creating that pointer copy"
+
+[[parked]]
+function = "fn_800D3814"
+reason = "best 150/174 (~22 candidates): bounds block f-register allocation and store scheduling (target CSEs py-ey/py+ey, computes 101C*B8+70 first); next: permuter with lineswap focus on bounds stores, or split box min/max into a nuvec pair"
+
+[[parked]]
+function = "fn_800D6968"
+reason = "not attempted (0 candidates): out of time in batch; next: recover structure from target asm, sweep best 85/186"
+
+[[parked]]
+function = "fn_800D963C"
+reason = "best 79/82: loop-body scheduling only (lfs of lbl_801A5518 hoisted above cmpwi on flags[i]; extsh/li r4 order in fn_800D6968 arg setup); ~20 hand variants, 2000 variant_search, 5200 permuter iters; next: inline helper for the per-icon draw or different fn_800D6968 arg types"
+
+[[parked]]
+function = "fn_800D6F58"
+reason = "best 186/199 (slot check as base+0x76C, +8 offset; inline special-draw helper as fn_800D9264): RA only, slot-check lwzx result r9 vs r11 so lbl_80409510@ha is not re-materialised and base/0.0f scheduling shifts; next: permuter burst from the 186 base (old 183 base reached 280 only via a dummy if(slots) around the lbl_80409518 store), or test the slot table as a typed struct array in lbl_80409410"
+
+[[parked]]
+function = "fn_800D756C"
+reason = "best 215/382: same stream as target but float reg order (target var_f26=f26,temp_f27=f27 vs mine swapped), extra f25 spill ranges, mtx ptr hoisted to r27 vs not; ~8 candidates; next: variant_search on do-while wrappers, per-use reload of lbl_801A53D4, address-of sp210 forms; best in work/hc/fn_800D756C_best.c"
+
+[[parked]]
+function = "fn_800E595C"
+reason = "best 133/174: cue offset and pair base change register allocation; next: isolate the indexed signed-halfword loads and make the pair base and offset live across the mode query"
+
+[[parked]]
+function = "fn_800E5C14"
+reason = "best 332/381: mode switch reaches the retail instruction count but player tests and audio calls share different tails; next: isolate the common tails for cases 0x42, 0x36 and 0x7B and retain the two player-test success blocks"
+
+[[parked]]
+function = "fn_800E1564"
+reason = "best 144/187: whole-struct position and transform copies align but base setup and indexed RNG stores differ; next: bind each table base and the preincrement index as separate locals to recover the retail loop schedule"
+
+[[parked]]
+function = "fn_800E5454"
+reason = "best 169/176: exact length and late audio path match; next: split the entry pointer load from the first signed key test and reproduce the high-only address hoist in the sentinel cue loop"
+
+[[parked]]
+function = "fn_800E1D0C"
+reason = "best 132/159: matrix copy and rotation call order align at exact length, but angle table bases and translation scheduling differ; next: isolate the Y component base and constant low-half loads so the three angle tables can stay live across the outer loop"
+
+[[parked]]
+function = "fn_800E1F88"
+reason = "best 99/166: typed call forwarding and the three loop strides align but the first loop hoists the special-table high part and folds the inverse flag to xori; next: isolate the first loop with distinct available and locked lifetimes and defer the special base to its conditional block"
+
+[[parked]]
+function = "fn_800E1850"
+reason = "best 242/303: fixed-stride minikit models and signed angle updates fit the retail length, but loop allocation and matrix-copy scheduling differ; next: separate the outer index, inner countdown and model byte offset live ranges and compare the resulting matrix-copy registers"
+
+[[parked]]
+function = "fn_800DCFC4"
+reason = "best 124/129: materialized selection boolean adds seven instructions; next: preserve the raw selection comparison in CR4 while keeping the two ID slots at stack 0x10"
+
+[[parked]]
+function = "fn_800DF360"
+reason = "best 141/208: input scan uses one extra saved GPR and state stores are rescheduled; next: try a bounded pointer and index split for the two input flag loads before tuning the transition stores"
+
+[[parked]]
+function = "fn_800DFAB0"
+reason = "best 61/85: one missing init instruction and volatile-register scheduling around the indexed scan and shuffle; next: split the scanned halfword and postincrement output index into byte-offset locals, then vary the shuffled remainder and swap temporary lifetime"
+
+[[parked]]
+function = "fn_800DFC04"
+reason = "best 285/581: one extra saved FPR, byte-stride scheduler and switch branch layout differ; next: keep the old selection index across input wrap paths and reuse the first-loop frame delta and shared zero in the state cases"
+
+[[parked]]
+function = "fn_800DCB80"
+reason = "best 161/273: correct stack frame and Part template copy, but early vector-copy scheduling, volatile register choices and inner loop count differ; next: preserve the typed source-vector pointers through separate aggregate copy groups and force the incrementing inner loop counter"
+
+[[parked]]
+function = "fn_800E0518"
+reason = "best 150/158: the remaining eight instructions exchange the saved FPRs for the weight argument and unit constant; next: alter their lifetimes while preserving the proven load schedule"
+
+[[parked]]
+function = "fn_800DC454"
+reason = "best 376/459: recovered the 0x128 frame and output table stores, but loop registers and literal loads differ; next: derive the three output bases from the active-flag table and reproduce the per-iteration water-angle loads"
+
+[[parked]]
+function = "fn_800DBDE0"
+reason = "best 319/413: typed 0x68-byte rows recover the frame, but the copy to stack 0x68 and argument scheduling differ; next: recover the extra vector copy while keeping the typed row address and loop counter live"
+
+[[parked]]
+function = "fn_800E0790"
+reason = "best 315/730: recovered the three-arm text-ID switch, but the frame and list-render dispatch differ; next: keep the indexed output array bases live and rebuild the mixed-width list copy and reads from the GameCube accesses"
+
+[[parked]]
+function = "fn_800DD1C8"
+reason = "best 700/1986: recovered case 12 and the two formatting buffers, but the frame and overlay dispatch differ; next: reconstruct the overlay dispatch and shared tails from the GameCube control flow"
+
+[[parked]]
+function = "fn_800BA584"
+reason = "best 39/41: target schedules fmr f31/stw r9 before mr r31,r6 (struct copy v=*arg1 in do/for loop); k1.c (no pv pointer, loop uses &v) is 39/41 too; 180 s focused permuter burst (about 5k iterations) and 12 decl/copy variants no help; next: hand-expand copy fields via a separate pointer to v, inline the NuVecSub args"
+
+[[parked]]
+function = "fn_800BA2E8"
+reason = "best 24/42: u16 seed local + e=base;e+=i matches prologue; target keeps two separate zero regs (li r11/li r12) and mulli r9 before pos loads; next: permuter, type of unk0/unk4"
+
+[[parked]]
+function = "fn_800B9F38"
+reason = "best 42/55: target has mr r30,r11 copy of idx*16 (extra live pseudo) and r27-r31 arg regs shifted by one; next: permuter, inline helper for slot"
+
+[[parked]]
+function = "GunganAInit"
+reason = "best 84/88 (work/GunganAInit/try_r.c): memset arg/base copy (target addi r9; mr r29,r9; mr r3,r9; addi r30,r29,4 vs mine addi r29; mr r3,r29); taking base once/memset(base)/p-first/cast/comma forms (10 variants) all compile to the same 84; target keeps r9 live with an extra mr; next: permuter burst, make base a struct-typed global"
+
+[[parked]]
+function = "fn_800B6BBC"
+reason = "best 117/118 (work/fn_800B6BBC/try.c): only addi r30,r24,0x18 scheduled before li r29 instead of after lis r22; 2000 variant_search variants plus 180 s focused permuter burst (6k iterations, best 160) and pt as nuvec_s*/for-init/arg1+6 forms no help; next: change declaration order of pt/p/r or loop-hoist via a struct of arg1"
+
+[[parked]]
+function = "fn_800B8BD4"
+reason = "best 53/127 (work/fn_800B8BD4/try.c): regalloc/scheduling of the rand+div prologue and float rand block differ (target uses r0-r11 only, mine r12/r28+); next: model the dead mr r7,r8 / mr r5,r8 param copies (more params), permuter burst"
+
+[[parked]]
+function = "fn_800BBAE4"
+reason = "best 164/203 (work/fn_800BBAE4/best.c): switch(state) with goto-shared set/zero blocks, ok-flag ctr loop, t0=lbl_803EAEC4 for lis hoist; remaining: r10 vs r11 base reg, second loop base (target lis; addi @l; addi 0x18 vs mine +0x18 folded) and the final f11/f12 float block copies; next: variant_search on tail block, permuter burst"
+
+[[parked]]
+function = "fn_800BC1A8"
+reason = "best 185/213 (struct DynSpawn at 802DA27C, s16 801D6400, u16 +0x108; ~8 candidates): loop i/off regs swapped, (d+4)+r base not formed, tail 0x84 reload; next: permuter on work/hc/fn_800BC1A8.try_best.c"
+
+[[parked]]
+function = "PartCollide"
+reason = "best 252/337 (~6 candidates; box as 2 nuvec locals, u32 /500, sp38 struct 0x40): frame 0xb8 vs 0xc0, 8 vs 7 saved gprs, lbl_801A1984 hi hoisted 3x vs 1x, arg0+0x30 hoisted; next: variant_search from work/hc/PartCollide.try_best.c"
+
+[[parked]]
+function = "DeflectPart"
+reason = "best 203/229 (~30 candidates): types/layout solved (m 0x40 copy, v, part; &m.w[12] as 2nd arg); remaining diff is scheduling of the two NuVecRotate arg computations (lhz 0x1068 should load before the second rand mulli, f31 double const shared) and prologue mr order; next: permuter burst / order_search on work/hc/DeflectPart.try_best.c"
+
+[[parked]]
+function = "fn_800B7F70"
+reason = "best 159/255 (~6 candidates): layout solved (mtx/scale vec/tmp at 8/0x48/0x58, switch order, slot 0x774/0x76C stride 0x10); target uses r23-r31 (next p, i+1, &mtx, &p->pos, a,b,ra,rb all live) while mine uses only r27-r31 plus mfcr; next: hold ra/rb as locals across both finds, pointer vars for mtx/pos, variant_search/permuter"
+
+[[parked]]
+function = "fn_800B87BC"
+reason = "best 199/262 (~8 candidates): layout/control flow recovered (lo/hi float boxes at 8/0x18, hoisted c1-c3 consts, u64 mask via ashldi3); mine 264 insns vs 262, loop entry compare (cmpw vs cmpwi) and a stray lbl_801A1930 constant load differ; next: try signed loop-count local, lbl_801A192C zero held in a local, order_search on work/hc/fn_800B87BC.try_best.c"
+
+[[parked]]
+function = "fn_80142168"
+reason = "best 121/134 (work/fn_80142168/vQ.c): only callee-saved reg order differs; &step for NuVecScale is CSE'd with the NuVecAddPS operand pseudo (target recomputes addi r3,r1,0x28 and gives &step r24); next: find a form that keeps the call arg separate from the asm operand (different BB/expression), or longer permuter run. An earlier pass recorded best 103/134: loop setup allocates one extra GPR and addresses duration from the bolt base; next: share the checked bolt layout and model duration relative to the position cursor."
+
+[[parked]]
+function = "fn_80141158"
+reason = "best 117/128: lhz/lwz load scheduling of pool->free (r0+mr r10) and float store/lfs order; next: other struct-access forms for pool head"
+
+[[parked]]
+function = "fn_80140E78"
+reason = "best 132/134: lfs f0 (1.0f/0.0f consts) hoisted after vertex1 copy in target, 2 insns late in mine; next: const-load source forms. An earlier pass recorded best 92/134: corner rotation and vertex writes schedule differently despite equal instruction counts; next: use the retail stack offsets to separate rotation state from the strip vertices."
+
+[[parked]]
+function = "QuickBolt_Add"
+reason = "best 137/148: p (search ptr) merged with bolt in mine vs separate r31/r29 in target, 16B pos copy load order, arg-move order; next: other forms keeping p live across memset"
+
+[[parked]]
+function = "fn_800ABE30"
+reason = "best 26/32: both 12-byte stack vectors and renderer arguments recovered; final size load and output address are scheduled too early; next: compare the ProDG argument RTL for explicit copies versus by-value parameter lowering"
+
+[[parked]]
+function = "fn_800AC8C8"
+reason = "best 136/140: matches the signed RNG conversion and the remainder after the prologue; incoming f1 and the branch result are coalesced, losing two fmr instructions; next: inspect RTL copy coalescing for the fallback target with the known caller signature"
+
+[[parked]]
+function = "Menu_Unknown5_BuildOptions"
+reason = "best 76/82: matches both initial stores, loop stride and bodies; conversion high word and opacity-base addresses use different invariant order/registers r24 through r26; next: compare loop-invariant RTL for integer-to-float conversion and the opacity selection"
+
+[[parked]]
+function = "LoadCharacterScene"
+reason = "best 46/47: supplying both name arguments from the retail path format and copying the 12-byte special handle leaves only the incoming limit load and ref pointer move in reverse order; next: inspect the first-block ProDG scheduling dependencies with the existing nuhspecial_s type"
+
+[[parked]]
+function = "NewRumbleAllPlayers"
+reason = "best 28/46 this pass (prior 38/46 in PR #231): the eight-slot loop, guard offsets and 255 scale are confirmed, but the scale load and call argument copies fold differently; next: rebuild the inlined pad helper with a prototype supported by the GameCube caller"
+
+[[parked]]
+function = "fn_800AFDC0"
+reason = "best 57/75: the two vectors and matrix fit the retail stack slots, but the candidate carries their addresses across calls and saves extra GPRs; next: recover the matrix call signatures and lifetime from adjacent callers"
+
+[[parked]]
+function = "fn_800AFF58"
+reason = "best 21/32: modeled the byte, halfword and floating fields and reproduced two -1 loads, but the byte stores use the wrong constant pseudos and the global reset stores schedule differently; next: recover the shared MenuHeader and level config field types from neighboring functions"
+
+[[parked]]
+function = "PauseMenu_HandleEntry2"
+reason = "best 58/60: the 12-byte record loop and inlined sentinel lookup match the instruction stream, with r8 and r11 swapped only on the raw and zero-extended copies of the same ID; next: compare the lookup input type and the byte-to-bitset conversion against the known fn_800AC304 pattern"
+
+[[parked]]
+function = "NuHGobjRndrMtxDwa"
+reason = "best 170/183: two 256-byte buffers and separate terminal draw calls recover the full instruction count, but f28 and f29 are swapped and the entry copies are late; next: use the pre-reload RTL to find why y is live 132 instructions and the line scale 133 and test source forms that move the y copy ahead of the multiply"
+
+[[parked]]
+function = "Menu_Unknown4_HandleSelection"
+reason = "best 165/195: byte option fields and the 12-byte saved-settings copy improve the body. Direct copy emits a 0x10 frame, while an intermediate MenuResetWords restores the 0x20 frame but creates spills; next: check a source-level aggregate temporary that collapses into the direct copy and reconstruct the empty case-3 control flow"
+
+[[parked]]
+function = "fn_800ACCC8"
+reason = "best 166/349: recovered four pairs of vectors, centroid expressions and cross/normalize order. The 0xe8 frame saves r15 onward versus 0xd8 and r19 in retail; next: check explicit component pointer lifetimes across the loop and six face blocks, especially which local addresses survive calls"
+
+[[parked]]
+function = "fn_800AD4C4"
+reason = "compile blocked: the sweep body uses void calls as values and omits live stack members. The 800AEDA4 call to fn_800CF3D8 puts the interpolation input in f1 and stack arguments in r4/r5; next: recover contiguous vector and probe records around spA8 and spC8 and validate call prototypes against GameCube blocks"
