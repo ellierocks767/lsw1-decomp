@@ -3953,6 +3953,53 @@ void fn_8000DCE0(struct numtx_s *, struct nuvec_s *);
 extern f32 lbl_801A54F4[];
 extern f32 lbl_8040B094;
 extern f32 lbl_8040B098;
+s32 NuStrLen(char *);
+s32 fn_8009CD4C(char *name, char *out);
+
+void fn_800D9100(char *src, char *dst) {
+    char tok[256];
+    char val[64];
+    s32 len;
+    s32 i;
+    char *p;
+
+    *dst = 0;
+    while (*src != 0) {
+        if (*src == '[') {
+            i = 0;
+            tok[i] = src[i];
+            i++;
+            while ((s8)src[i] != 0 && (s8)src[i] != ']') {
+                tok[i] = src[i];
+                i++;
+            }
+            if (src[i] != 0) {
+                tok[i++] = ']';
+                tok[i] = 0;
+                len = NuStrLen(tok);
+            } else {
+                len = 0;
+            }
+            if (len > 0 && fn_8009CD4C(tok, val) != 0) {
+                p = val;
+                while (*p != 0) {
+                    *dst = *p++;
+                    *++dst = 0;
+                }
+                NuStrCat((s32 *)dst, (s32 *)val);
+                src += len;
+            } else {
+                *dst = *src++;
+                *++dst = 0;
+            }
+        } else {
+            *dst = *src++;
+            *++dst = 0;
+        }
+    }
+    *dst = 0;
+}
+
 s32 fn_800272A0(s32 *, s32, f32);
 extern f32 lbl_801A54F0[];
 s32 fn_800D9264(f32 x, f32 y, f32 z, f32 sx, f32 sy, f32 sz, s32 arg0, s32 arg1,
