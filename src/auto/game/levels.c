@@ -9919,3 +9919,92 @@ void fn_800D59F0(void) {
         }
     }
 }
+
+/* 64-byte entries at +0x1C4 of the player's +0xEEC context, position first. */
+struct fn_800D3814_ent_s {
+    struct nuvec_s pos;
+    u8 padC[0x34];
+};
+struct fn_800D3814_ctx_s {
+    u8 pad0[0x1C4];
+    struct fn_800D3814_ent_s ent[1];
+};
+struct fn_800D3814_list_s {
+    u8 pad0[0x14];
+    s32 ptr[1];
+};
+
+void fn_800D3814(void *arg0) {
+    s8 *p = (s8 *)arg0;
+    s8 *ctx;
+    struct fn_800D3814_ctx_s *c;
+    s8 i;
+    f32 d1;
+    f32 d2;
+    f32 d3;
+    f32 x;
+    f32 y;
+    f32 z;
+    f32 pz;
+    f32 ex;
+    f32 px;
+    f32 py;
+    f32 ey;
+
+    *(s32 *)(p + 0x208) |= 0x100;
+    if (*(u8 *)(p + 0x107D) != 0) {
+        i = *(s8 *)(p + 0x1087);
+        if (i != -1 && *(s8 **)(p + 0x60) != NULL && (*(struct fn_800D3814_list_s **)(p + 0x60))->ptr[i] != 0
+            && *(u8 *)(p + 0x290) != 0 && *(u8 *)(p + 0x28C) != 0) {
+            c = *(struct fn_800D3814_ctx_s **)(p + 0xEEC);
+            d1 = lbl_80408E9C;
+            *(f32 *)(p + 0x90) = *(f32 *)(p + 0x84) * d1 + c->ent[i].pos.x;
+            *(f32 *)(p + 0x94) = *(f32 *)(p + 0x88) * d1 + c->ent[i].pos.y
+                + (*(f32 *)(p + 0x101C) + *(f32 *)(p + 0x1020)) * *(f32 *)(p + 0xB8) * 0.5f;
+            *(f32 *)(p + 0x98) = *(f32 *)(p + 0x8C) * d1 + c->ent[i].pos.z;
+            goto bounds;
+        }
+        if (*(u8 *)(p + 0x107D) != 0 && (ctx = *(s8 **)(p + 0xEEC)) != NULL && *(f32 *)(ctx + 0x6AC) == 1.0f
+            && (i = *(s8 *)(*(s8 **)(*(s8 **)(p + 0x64) + 0x20) + 0xDC)) != -1
+            && (*(struct fn_800D3814_list_s **)(p + 0x60))->ptr[i] != 0 && *(u8 *)(p + 0x290) != 0) {
+            *(struct nuvec_s *)(p + 0x90) = ((struct fn_800D3814_ent_s *)(ctx + 0x1C4))[i].pos;
+            goto bounds;
+        }
+    }
+    d2 = lbl_80408E9C;
+    *(s32 *)(p + 0x208) ^= 0x100;
+    *(f32 *)(p + 0x90) = *(f32 *)(p + 0x84) * d2 + *(f32 *)(p + 0x6C);
+    *(f32 *)(p + 0x94) = *(f32 *)(p + 0x88) * d2 + *(f32 *)(p + 0x70)
+        + (*(f32 *)(p + 0x101C) + *(f32 *)(p + 0x1020)) * *(f32 *)(p + 0xB8) * 0.5f;
+    *(f32 *)(p + 0x98) = *(f32 *)(p + 0x8C) * d2 + *(f32 *)(p + 0x74);
+bounds:
+    d3 = lbl_80408E9C;
+    x = *(f32 *)(p + 0x84) * d3 + *(f32 *)(p + 0x6C);
+    y = *(f32 *)(p + 0x88) * d3 + (*(f32 *)(p + 0x101C) * *(f32 *)(p + 0xB8) + *(f32 *)(p + 0x70));
+    z = *(f32 *)(p + 0x8C) * d3 + *(f32 *)(p + 0x74);
+    ex = *(f32 *)(p + 0x1EC);
+    px = *(f32 *)(p + 0x90);
+    pz = *(f32 *)(p + 0x98);
+    py = *(f32 *)(p + 0x94);
+    ey = *(f32 *)(p + 0x1F0);
+    *(f32 *)(p + 0x1B8) = x;
+    *(f32 *)(p + 0x188) = px - ex;
+    *(f32 *)(p + 0x1B0) = py - ey;
+    *(f32 *)(p + 0x1BC) = y;
+    *(f32 *)(p + 0x18C) = py - ey;
+    *(f32 *)(p + 0x194) = px + ex;
+    *(f32 *)(p + 0x190) = pz - ex;
+    *(f32 *)(p + 0x19C) = pz + ex;
+    *(f32 *)(p + 0x1A4) = py + ey;
+    *(f32 *)(p + 0x1C0) = z;
+    *(f32 *)(p + 0x198) = py + ey;
+    *(f32 *)(p + 0x1A0) = x;
+    *(f32 *)(p + 0x1A8) = z;
+    *(f32 *)(p + 0x1AC) = x;
+    *(f32 *)(p + 0x1B4) = z;
+    *(struct nuvec_s *)(p + 0x3A0) = *(struct nuvec_s *)(p + 0x1B8);
+    *(f32 *)(p + 0x3A4) -= *(f32 *)(*(s8 **)(p + 0xEEC) + 0x738);
+    if (*(f32 *)(p + 0x3A4) < *(f32 *)(p + 0x220) && *(f32 *)(p + 0x220) < *(f32 *)(p + 0x1BC) + *(f32 *)(p + 0xC4)) {
+        *(f32 *)(p + 0x3A4) = *(f32 *)(p + 0x220);
+    }
+}
