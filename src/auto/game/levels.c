@@ -9770,3 +9770,152 @@ void fn_800D1174(s8 *p) {
         *(struct nuvec_s *)(p + 0x1C4) = *(struct nuvec_s *)(p + 0x1DC);
     }
 }
+
+s32 fn_800DF1AC(s32, s32, f32, f32);
+extern s32 lbl_801A52F0[];
+extern s32 lbl_801A52F8[];
+extern s32 lbl_80409510[];
+extern f32 lbl_80409A0C;
+extern s32 lbl_8040B104;
+
+/* lbl_803E0298 as seen by the counter/minikit panel update: 30 8-byte
+   entries from +0x114 whose first byte caps lbl_8040B104, then a total at +0x204. */
+struct fn_800D59F0_ent_s {
+    u8 max;
+    u8 pad1[7];
+};
+struct fn_800D59F0_tbl_s {
+    u8 pad0[0x114];
+    struct fn_800D59F0_ent_s ent[30];
+    s32 total;
+};
+
+void fn_800D59F0(void) {
+    s32 i;
+    s8 *e;
+    s8 idx;
+    s16 id;
+    u16 uid;
+    f32 t;
+    f32 v;
+    s32 p;
+    void (*cb)(void *);
+
+    e = (s8 *)lbl_803FD4E0;
+    for (i = 0x40; i != 0; i--, e += 0x9C) {
+        if (*(u8 *)(e + 0x8B) == 0) {
+            continue;
+        }
+        if (*(u8 *)(e + 0x8D) != 0) {
+            idx = *(s8 *)(e + 0x91);
+            if (idx == -2) {
+                fn_800CC450();
+            } else if (idx != -1) {
+                fn_8011E9C4(idx);
+            }
+            cb = *(void (**)(void *))(e + 0x98);
+            *(u8 *)(e + 0x8B) = 0;
+            if (cb != NULL) {
+                cb(e);
+            }
+            continue;
+        }
+        if (*(u16 *)(e + 0x7C) & 0x80) {
+            *(f32 *)(e + 0x68) = 1.0f;
+            *(u8 *)(e + 0x8D) = 1;
+            *(f32 *)(e + 0x64) = 1.0f;
+        }
+        if (*(f32 *)(e + 0x78) > 0.0f) {
+            *(f32 *)(e + 0x78) -= lbl_80408E9C;
+            if (*(f32 *)(e + 0x78) <= 0.0f) {
+                if (lbl_8040AFB8 != 0) {
+                    lbl_8040B1C4 = lbl_80409A0C + 1.0f;
+                } else if ((lbl_80409410->unk1A8->flags & 0x4000) && *(s16 *)(e + 0x86) == 0xE4) {
+                    fn_800958F8(lbl_80409410->unk1B8, 0x39, (s32)(e + 0x24));
+                }
+            }
+            continue;
+        }
+        if (!(*(f32 *)(e + 0x64) < *(f32 *)(e + 0x68))) {
+            continue;
+        }
+        *(f32 *)(e + 0x64) += lbl_80408E9C;
+        if (*(f32 *)(e + 0x64) >= *(f32 *)(e + 0x68)) {
+            *(f32 *)(e + 0x64) = *(f32 *)(e + 0x68);
+            *(u8 *)(e + 0x8D) = 1;
+            if (*(u16 *)(e + 0x84) != 0 && *(s8 *)(e + 0x92) != -1) {
+                if (lbl_80409410->unk19C == 0x15 || (lbl_80409410->unk1A8->flags & 0x4000)) {
+                    if (*(s16 *)(e + 0x86) != -1 && *(s8 *)(e + 0x92) <= 1) {
+                        id = *(s16 *)(e + 0x86);
+                        if (id == 0xDC) {
+                            id = 0xD9;
+                        } else if (id == 0xE0) {
+                            id = 0xDA;
+                        } else if (id == 0xE4) {
+                            id = 0xDB;
+                        }
+                        lbl_80409510[*(s8 *)(e + 0x92)] = id;
+                    }
+                    ((struct fn_800D59F0_tbl_s *)lbl_803E0298)->total += *(u16 *)(e + 0x84);
+                    lbl_8040B1D8 = 1.5f;
+                    if (lbl_80409410->unk1A8->flags & 0x4000) {
+                        fn_800DF1AC(-1, 1, 0.0f, 0.0f);
+                    }
+                } else {
+                    uid = *(u16 *)(e + 0x86);
+                    p = gPlayer1Pointer[*(s8 *)(e + 0x92)];
+                    if ((s16)uid != -1) {
+                        *(u16 *)(*(s8 **)(p + 0xEEC) + 0x148) = uid;
+                    }
+                    *(s32 *)(*(s8 **)(p + 0xEEC) + 0x140) += *(u16 *)(e + 0x84);
+                    *(f32 *)(*(s8 **)(p + 0xEEC) + 0x144) = 1.5f;
+                    lbl_8040B1C0 = 1.5f;
+                }
+                fn_8006DCD4(lbl_801A52F0, 0);
+            } else if (*(s16 *)(e + 0x86) == 0xEA) {
+                lbl_8040B1DC = 2.0f;
+                if (lbl_80409410->unk1AC != NULL) {
+                    lbl_8040B104++;
+                    if (lbl_8040B104 > ((struct fn_800D59F0_tbl_s *)lbl_803E0298)->ent[lbl_80409410->unk19C].max) {
+                        lbl_8040B104 = ((struct fn_800D59F0_tbl_s *)lbl_803E0298)->ent[lbl_80409410->unk19C].max;
+                    }
+                }
+                fn_8006DCD4(lbl_801A52F8, 0);
+                NewRumbleAllPlayers(0.6f, 0.0f);
+                JudderGameCamera((AFFD8Obj *)MenuHeader, 0, 0, -0.2f);
+            }
+        }
+        if ((s32)(*(u16 *)(e + 0x7C) & 0x50) != 0) {
+            t = *(f32 *)(e + 0x64) / *(f32 *)(e + 0x68);
+            if (*(u16 *)(e + 0x7C) & 0x100) {
+                t = 1.0f - NuCosApprox((s32)(t * 16384.0f));
+            } else if (*(u16 *)(e + 0x7C) & 0x200) {
+                t = NuSinApprox((s32)(t * 16384.0f));
+            } else if (*(u16 *)(e + 0x7C) & 0x400) {
+                t = NuSinApprox((s32)(t * 32768.0f));
+            } else if (*(u16 *)(e + 0x7C) & 0x800) {
+                t = 1.0f - NuSinApprox((s32)(t * 32768.0f));
+            }
+            if (*(u16 *)(e + 0x7C) & 0x10) {
+                *(f32 *)(e + 0x3C) = (*(f32 *)(e + 0x30) - *(f32 *)(e + 0x24)) * t + *(f32 *)(e + 0x24);
+                *(f32 *)(e + 0x40) = (*(f32 *)(e + 0x34) - *(f32 *)(e + 0x28)) * t + *(f32 *)(e + 0x28);
+                *(f32 *)(e + 0x44) = (*(f32 *)(e + 0x38) - *(f32 *)(e + 0x2C)) * t + *(f32 *)(e + 0x2C);
+            }
+            if (*(u16 *)(e + 0x7C) & 0x40) {
+                *(f32 *)(e + 0x5C) = (*(f32 *)(e + 0x58) - *(f32 *)(e + 0x54)) * t + *(f32 *)(e + 0x54);
+            }
+        }
+        if (*(u16 *)(e + 0x7C) & 0x4000) {
+            t = *(f32 *)(e + 0x64) / *(f32 *)(e + 0x68);
+            if (t < 0.5f) {
+                v = 0.0f;
+            } else {
+                v = t - 0.5f;
+            }
+            *(s8 *)(e + 0x90) = (1.0f - 2.0f * v) * 128.0f;
+        }
+        if (*(void (**)(void *))(e + 0x94) != NULL) {
+            (*(void (**)(void *))(e + 0x94))(e);
+        }
+    }
+}
