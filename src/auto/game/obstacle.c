@@ -4526,3 +4526,80 @@ void fn_800E25A0(s32 index, f32 fade)
                     lbl_80409397, lbl_8040939B, 1.7f, 1, NULL, 0, (s32)alpha);
     }
 }
+
+extern s32 lbl_801A5F74[];
+extern s32 lbl_801A5F80[];
+extern s32 lbl_801A5F8C[];
+extern s32 lbl_801A5F98[];
+extern s32 lbl_801A5FA4[];
+extern s32 lbl_801A5FB0[];
+extern s32 lbl_801A5FC0[];
+extern s32 lbl_801A5FD0[];
+extern s32 lbl_801A5FE0[];
+extern s32 lbl_801A5FF0[];
+extern s32 lbl_801A6004[];
+extern s32 lbl_801A6014[];
+extern s32 lbl_801A6020[];
+extern s32 lbl_801A602C[];
+extern s32 lbl_801A6038[];
+extern s32 lbl_801A6044[];
+extern s32 lbl_801A6054[];
+extern s32 lbl_801A6064[];
+extern s32 lbl_801A6074[];
+extern s32 lbl_801A6080[];
+extern s32 lbl_801A608C[];
+
+void SetCharacterSfxBits(s32 *out, s32 *count, s32 id)
+{
+
+    if ((*(s16 **)(lbl_80408DF0 + 0x1C))[id] == -1) {
+        return;
+    }
+    switch (id) {
+    case 0x3F:
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5F74);
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5F80);
+        break;
+    case 0x3E:
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5F8C);
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5F98);
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5FA4);
+        break;
+    case 0x5E:
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5FB0);
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5FC0);
+        break;
+    case 0x4E:
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5FD0);
+        break;
+    case 0x4A:
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5E2C);
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5DF8);
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5E14);
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5E6C);
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5FE0);
+        break;
+    case 0x71:
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5FE0);
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A5FF0);
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A6004);
+        break;
+    case 0x48:
+    case 0x63:
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A6014);
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A6020);
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A602C);
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A6038);
+        break;
+    case 0xF:
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A6044);
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A6054);
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A6064);
+        break;
+    case 0x43:
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A6074);
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A6080);
+        out[(*count)++] = PauseMenu_HandleEntry1(lbl_801A608C);
+        break;
+    }
+}
