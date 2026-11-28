@@ -3012,3 +3012,7 @@ reason = "best 84/88 (work/GunganAInit/try_r.c): memset arg/base copy (target ad
 [[parked]]
 function = "fn_800B6BBC"
 reason = "best 117/118 (work/fn_800B6BBC/try.c): only addi r30,r24,0x18 scheduled before li r29 instead of after lis r22; 2000 variant_search variants no help; next: permuter burst"
+
+[[parked]]
+function = "fn_800B8BD4"
+reason = "best 53/127 (work/fn_800B8BD4/try.c): regalloc/scheduling of the rand+div prologue and float rand block differ (target uses r0-r11 only, mine r12/r28+); next: model the dead mr r7,r8 / mr r5,r8 param copies (more params), permuter burst"
