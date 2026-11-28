@@ -3953,6 +3953,30 @@ void fn_8000DCE0(struct numtx_s *, struct nuvec_s *);
 extern f32 lbl_801A54F4[];
 extern f32 lbl_8040B094;
 extern f32 lbl_8040B098;
+s32 fn_800272A0(s32 *, s32, f32);
+extern f32 lbl_801A54F0[];
+s32 fn_800D9264(f32 x, f32 y, f32 z, f32 sx, f32 sy, f32 sz, s32 arg0, s32 arg1,
+                 s32 arg2, void *special, s32 arg4, f32 alpha) {
+    struct numtx_s mtx;
+    struct nuvec_s scale;
+    f32 zero = lbl_801A54F0[0];
+
+    if (alpha > zero && special != NULL && fn_800130F4((s32 *)special) != 0
+        && (sx != zero || sy != zero || sz != zero)) {
+        scale.x = sx;
+        scale.y = sy;
+        scale.z = sz;
+        fn_8000DCE0(&mtx, &scale);
+        fn_800D0374((s32)&mtx, arg4, arg0, arg1, arg2);
+        mtx._32 = z;
+        mtx._30 = x * lbl_8040B098;
+        mtx._31 = y * lbl_8040B094;
+        fn_8000D134(&mtx, &mtx, NuCameraGetViewMtx());
+        fn_800272A0((s32 *)special, (s32)&mtx, alpha);
+    }
+    return 0;
+}
+
 s32 fn_800D93AC(f32 x, s32 arg0, f32 y, s32 arg1, f32 z, s32 arg2, f32 sx,
                  struct nuhspecial_s *special, f32 sy, s32 arg4, f32 sz) {
     struct numtx_s mtx;
@@ -4941,6 +4965,41 @@ s32 fn_800D8664(s32 arg0) {
         }
     }
     return 0;
+}
+
+extern f32 lbl_801A54A4[];
+extern f32 lbl_80409578;
+
+void fn_800D875C(s32 arg0, s32 arg1) {
+    s16 *p;
+    s32 n;
+    if (lbl_80409570 != NULL && *(s16 *)lbl_80409570 == arg0) {
+        return;
+    }
+    if ((u32)arg0 < 0x4E0 && lbl_803DED88[arg0] != 0) {
+        p = LevelsFindEntry(arg0);
+        if (p == NULL) {
+            return;
+        }
+        n = ((s32)p - (s32)lbl_801DCB5C) >> 4;
+        if (arg1 == 0) {
+            if (LevelsGetBit(n)) {
+                return;
+            }
+            if (*(f32 *)(p + 6) > lbl_801A54A4[0]) {
+                return;
+            }
+        }
+        lbl_80409570 = p;
+        lbl_8040B1E4 = lbl_801A54A4[0];
+        lbl_80409578 = lbl_801A54A4[0];
+        if (arg1 == 0 && (*(u16 *)(p + 1) & 1)) {
+            LevelsSetBit(n);
+        }
+        *(f32 *)((s8 *)lbl_80409570 + 0xC) = *(f32 *)((s8 *)lbl_80409570 + 8);
+    } else {
+        lbl_80409570 = NULL;
+    }
 }
 
 s32 fn_800D98F0(u32 arg0) {
@@ -9230,7 +9289,7 @@ void PlayerTakeHit(void *arg0) {
 f32 NuFmod(f32, f32);
 f32 NuSinApprox(s32);
 f32 NuCosApprox(s32);
-void fn_800D9264(f32, f32, f32, f32, f32, f32, s32, s32, s32, void *, s32, f32);
+s32 fn_800D9264(f32, f32, f32, f32, f32, f32, s32, s32, s32, void *, s32, f32);
 extern f32 lbl_803E8650[];
 extern f32 lbl_8040947C;
 
