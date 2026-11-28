@@ -9595,6 +9595,74 @@ void fn_800D5EC8(void) {
     }
 }
 
+void fn_8012CD28(void *, void *);
+extern s32 lbl_801A5160[];
+extern s32 lbl_801A5170[];
+extern s32 lbl_801A51F4[];
+extern s32 lbl_801A5204[];
+extern f32 lbl_8040972C;
+
+void ObjHitShield(void *obj, void *pl, s32 dmg) {
+    s8 *p;
+    f32 k;
+    s32 hp;
+    f32 a;
+    f32 b;
+
+    if (obj != NULL && *(s32 *)((s8 *)obj + 0x20C) >= 0) {
+        obj = NULL;
+    }
+    p = *(s8 **)((s8 *)pl + 0xEEC);
+    if (*(f32 *)(p + 0x6AC) == 1.0f && *(f32 *)(p + 0x6B0) > 0.0f && obj != NULL &&
+        !(*(s32 *)((s8 *)obj + 0x20C) & 0x01000000)) {
+        dmg = 0;
+    }
+    if (obj != NULL) {
+        if (*(s32 *)((s8 *)obj + 0x20C) & 0x01000000) {
+            fn_8012CD28(obj, (s8 *)obj + 0x90);
+        }
+    }
+    if (obj != NULL && *(s16 *)((s8 *)obj + 0x1074) == 0x71) {
+        fn_8006DCD4(lbl_801A5160, (s32)((s8 *)pl + 0x90));
+    } else {
+        fn_8006DCD4(lbl_801A5170, (s32)((s8 *)pl + 0x90));
+    }
+    if (lbl_8040AFA8 != 0 && (*(s32 *)((s8 *)pl + 0x20C) & 0x01000000)) {
+        dmg = 0;
+    }
+    if (*(u8 *)(*(s8 **)((s8 *)pl + 0xEEC) + 0x7D6) != 0 && dmg > 0) {
+        if ((*(s32 *)((s8 *)pl + 0x20C) & 0x01000000) && gExtrasFlags[0] != 0) {
+            dmg = 0;
+        }
+        hp = *(u8 *)(*(s8 **)((s8 *)pl + 0xEEC) + 0x7D6) - dmg;
+        if (hp <= 0) {
+            fn_8006DCD4(lbl_801A51F4, (s32)((s8 *)pl + 0x90));
+            *(f32 *)(*(s8 **)((s8 *)pl + 0xEEC) + 0x6B0) = 0.5f;
+            *(u8 *)(*(s8 **)((s8 *)pl + 0xEEC) + 0x7D6) = 0;
+            a = 0.8f;
+            *(f32 *)(*(s8 **)((s8 *)pl + 0xEEC) + 0x6AC) = 0.0f;
+            b = 0.3f;
+        } else {
+            fn_8006DCD4(lbl_801A5204, (s32)((s8 *)pl + 0x90));
+            a = 0.5f;
+            b = 0.0f;
+            *(u8 *)(*(s8 **)((s8 *)pl + 0xEEC) + 0x7D6) = hp;
+            *(f32 *)(*(s8 **)((s8 *)pl + 0xEEC) + 0x6B0) = lbl_8040972C;
+        }
+        if (obj != NULL) {
+            k = 0.0f;
+            if (a > k) {
+                NewRumble(**(s32 **)(*(s8 **)((s8 *)obj + 0xEEC) + 0x61C), a);
+            }
+            if (b > k) {
+                NewRumble(**(s32 **)(*(s8 **)((s8 *)obj + 0xEEC) + 0x61C), b);
+            }
+        }
+    } else if (obj != NULL) {
+        fn_800AC020(**(s32 **)(*(s8 **)((s8 *)obj + 0xEEC) + 0x61C), 0.1f);
+    }
+}
+
 void fn_80104144(void *, s32, s32);
 extern f32 lbl_801A50D4[];
 extern f32 lbl_801A50E0[];
