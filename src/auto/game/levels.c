@@ -4094,7 +4094,7 @@ void fn_800CE8FC(void) {
 }
 
 void fn_800D6968(s32, f32, f32, f32, s32, f32, f32, f32, s32);
-s32 fn_800D7B64(void *, s32, f32, f32, f32);
+void fn_800D7B64(u8 *, s32, f32, f32, f32);
 extern f32 lbl_801A54FC[];
 extern f32 lbl_801A5500[];
 extern f32 lbl_801A5504[];
@@ -5149,6 +5149,84 @@ static inline void LevelsSetBit(s32 n) {
 
 static inline s32 LevelsGetBit(s32 n) {
     return ((u32)((LvBits *)lbl_803E0298)->bits[n / 32] >> (n & 0x1F)) & 1;
+}
+
+extern f32 lbl_804094CC;
+extern f32 lbl_803E8394[];
+void NuMtxTranslate(struct numtx_s *, struct nuvec_s *);
+
+void fn_800D7B64(u8 *obj, s32 mode, f32 x, f32 y, f32 size) {
+    struct numtx_s mtx;
+    struct nuvec_s pos;
+    struct nuvec_s scale;
+    struct numtx_s aligned;
+    struct numtx_s *mp;
+    s32 *special;
+    s32 count;
+    s32 lit;
+    s32 partial;
+    s32 i;
+    f32 t;
+    f32 step;
+    f32 alpha;
+    f32 fade;
+
+    if (*(s32 *)((u8 *)lbl_80409410 + 0x1604) == 0) {
+        return;
+    }
+    lit = (s8)obj[0x1085];
+    count = obj[0x1084];
+    if (obj[0x284] <= 1 && count > 1 && obj[0x28F] != 0 && (t = *(f32 *)(obj + 0x103C)) > 0.0f && t < 1.0f) {
+        partial = 1;
+        lit = (s32)(count * (1.0f - t));
+    } else {
+        partial = 0;
+    }
+    step = lbl_804094CC * size;
+    if (mode == 0) {
+        x -= step * (count - 1) * 0.5f;
+    } else if (mode == 8) {
+        step = -step;
+    }
+    scale.z = size;
+    pos.y = y * lbl_8040B094;
+    for (i = 0; i < count; i++) {
+        pos.z = 1.001f;
+        scale.y = size;
+        scale.x = size;
+        if (i < lit) {
+            alpha = 1.0f;
+            if (!partial && lit > 0 && i == lit - 1) {
+                if (i == 0 && lit == 1) {
+                    fade = 0.5f;
+                } else {
+                    fade = 0.2f;
+                }
+                fade = fade - fade * (2.0f * NuFmod(lbl_803E8394[0], 0.5f)) + 1.0f;
+                pos.z = 0.999f;
+                scale.x *= fade;
+                scale.y *= fade;
+            }
+        } else {
+            alpha = 0.5f;
+        }
+        fn_8000DCE0(&mtx, &scale);
+        pos.x = x * lbl_8040B098;
+        NuMtxTranslate(&mtx, &pos);
+        mp = &mtx;
+        special = (s32 *)((u8 *)lbl_80409410 + 0x15FC);
+        if (!(alpha <= 0.0f)) {
+            if ((u32)mp & 8) {
+                aligned = mtx;
+                mp = &aligned;
+            }
+            if (special != NULL && fn_800130F4(special) != 0) {
+                fn_8000D134(mp, mp, NuCameraGetViewMtx());
+                fn_800272A0(special, (s32)mp, alpha);
+            }
+        }
+        x += step;
+    }
 }
 
 extern f32 lbl_801A541C[];
