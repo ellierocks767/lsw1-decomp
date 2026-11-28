@@ -9324,3 +9324,37 @@ void CreatureCrate_Stop(void *arg0) {
         fn_8006DCD4(lbl_801A5040, (s32)((s8 *)arg0 + 0x30));
     }
 }
+
+struct fn_800D5264_vec_s {
+    f32 x;
+    f32 y;
+    f32 z;
+};
+
+struct fn_800D5264_cam_s {
+    u8 pad0[0xDC];
+    struct fn_800D5264_vec_s pos;
+};
+
+void fn_800D5264(void) {
+    struct fn_800D5264_vec_s pos;
+    s32 i;
+    s8 *p;
+    f32 dx;
+    f32 dy;
+    f32 dz;
+    f32 d2;
+
+    pos = ((struct fn_800D5264_cam_s *)MenuHeader)->pos;
+    p = lbl_80409430;
+    for (i = 0; i < lbl_8040B058; i++, p += 0x1098) {
+        if ((*(s32 *)(p + 0x20C) & 0x80080000) == 0x80080000) {
+            dx = pos.x - *(f32 *)(p + 0x6C);
+            dy = pos.y - *(f32 *)(p + 0x70);
+            dz = pos.z - *(f32 *)(p + 0x74);
+            d2 = dx * dx + dy * dy + dz * dz;
+            *(f32 *)(p + 0x104C) = d2;
+            *(f32 *)(p + 0x1048) = NuFsqrt(d2);
+        }
+    }
+}
