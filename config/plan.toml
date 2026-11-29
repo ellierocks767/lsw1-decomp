@@ -3152,3 +3152,7 @@ reason = "best 264/314 with diagnostic reloads (251/314 without): motion and ani
 [[parked]]
 function = "fn_800FC98C"
 reason = "best 133/157: the two animation-index states merge at the same halfword load and GCC keeps the motion pointer in r9; next: reconstruct the selector with a typed motion record and distinct value scopes for the second state dispatch"
+
+[[parked]]
+function = "Move_YODA"
+reason = "best 179/245: the signed state gate and retail timer constants compile, but its predicate lives in a GPR instead of preserved CR4 and branch scheduling differs; next: recover the predicate lifetime across ResetCode and split the gravity and tail blocks before tuning masks; final batch time cap"
