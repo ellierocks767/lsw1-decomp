@@ -7,7 +7,8 @@ typedef struct NUFORCEOBJECT_s {
     u8 unk10[0xc];
     f32 rate;
     u16 flags;
-    u8 unk22[0x2a];
+    u8 unk22[6];
+    u8 unk28[0x24];
     struct NUFORCEOBJECTPARAMS_s {
         u8 unk0[2];
         u16 unk2;
@@ -67,7 +68,10 @@ typedef struct NUFORCESCENE_s {
     NUFORCEOBJECT *objects;
     s32 objectCount;
     NUFORCELEVELGROUP *groups;
-    u8 unk598[0x3c];
+    u8 unk598[4];
+    NUFORCEOBJECT **specials;
+    s32 specialCount;
+    u8 unk5A4[0x30];
     NUFORCEENTRY *entries;
     s32 entryCount;
 } NUFORCESCENE;
@@ -378,4 +382,37 @@ void fn_80126EC8(NUFORCEPOSOBJ *obj, struct nuvec_s *src, s32 mode, f32 amount) 
         obj->pos.z -= amount;
         break;
     }
+}
+
+extern s32 fn_800131B8(void *);
+extern void NuSpecialFindMultiWC(void *, void *);
+
+#define SCENE_G ((NUFORCESCENE *)lbl_80409410)
+void fn_80126C6C(void) {
+    NUFORCESCENE *scene;
+    s32 i;
+
+    scene = SCENE_G;
+    i = 0;
+
+    if (scene->unk57C == 0 && i < scene->specialCount) {
+        do {
+            if (fn_800131B8(&scene->specials[i]->special) == 0) {
+                NUFORCEOBJECT *object = SCENE_G->specials[i];
+
+                if (object->flags & 0x100) {
+                    NuSpecialFindMultiWC(object->unk28, (void *)fn_80013550((s32)&object->special));
+                }
+            }
+            i++;
+            scene = SCENE_G;
+        } while (i < scene->specialCount);
+    }
+}
+#undef SCENE_G
+
+s32 fn_801259EC(void) {
+    char pad[0x80];
+
+    return 0;
 }
