@@ -5242,3 +5242,85 @@ void ZipUpCode(u8 *actor, s32 attach) {
         }
     }
 }
+
+void NuVecScale(void *, void *, f32);
+void NuVecSub(void *, void *, void *);
+s32 fn_800BA2E8(void *, void *, s8, void *, s32, f32, f32);
+extern s32 fn_800B836C[];
+
+void BigJumpCode(u8 *actor) {
+    u8 *p = ZIP_P(actor);
+
+    if (p[0x7DF] == 0x24) {
+        u8 phase;
+        *(f32 *)(actor + 0x1E8) = 0.0f;
+        phase = p[0x7DB];
+        if (phase == 2) {
+            u8 *q;
+            *(f32 *)(p + 0x714) += lbl_80408E9C;
+            q = ZIP_P(actor);
+            if (*(f32 *)(q + 0x714) >= *(f32 *)(q + 0x718)) {
+                *(s8 *)(q + 0x7DF) = -1;
+            }
+        } else if (phase == 1) {
+            *(f32 *)(p + 0x714) = *(f32 *)(p + 0x714) + lbl_80408E9C;
+            p = ZIP_P(actor);
+            if (*(f32 *)(p + 0x714) >= *(f32 *)(p + 0x718)) {
+                if (*(s16 *)(p + 0x7A6) == 6) {
+                    *(s8 *)(p + 0x7DF) = -1;
+                } else {
+                    u8 *anim;
+                    fn_80095558(actor + 8, -1);
+                    if (*(s16 *)(ZIP_P(actor) + 0x7A0) == 0x14) {
+                        *(u16 *)(actor + 0x1066) += 0x8000;
+                        *(u16 *)(actor + 0x1068) += 0x8000;
+                        *(u16 *)(actor + 0x27E) += 0x8000;
+                    }
+                    ZIP_P(actor)[0x7DB] = 2;
+                    anim = *(u8 **)(*(u8 **)(actor + 0x60) + 0xC);
+                    if (*(s32 *)(anim + 0x54) != 0) {
+                        *(s16 *)(ZIP_P(actor) + 0x7A6) = 0x15;
+                    } else if (*(s32 *)(anim + 0x30) != 0) {
+                        *(s16 *)(ZIP_P(actor) + 0x7A6) = 0xC;
+                    } else {
+                        *(s16 *)(ZIP_P(actor) + 0x7A6) = 8;
+                    }
+                    *(f32 *)(ZIP_P(actor) + 0x718) = AnimDuration(*(s16 *)(actor + 0x1074), *(s16 *)(ZIP_P(actor) + 0x7A6), 0.0f, 0.0f, 1);
+                    p = ZIP_P(actor);
+                    if (*(f32 *)(p + 0x718) == 0.0f) {
+                        *(f32 *)(p + 0x718) = 1.0f;
+                    }
+                    *(f32 *)(ZIP_P(actor) + 0x714) = 0.0f;
+                    if ((*(s32 *)(actor + 0xF24) & 2) || (*(s32 *)(actor + 0xF28) & 0x4000)) {
+                        JudderGameCamera(MenuHeader, 0, 0, -0.3f);
+                        PlayLandSfx(actor, 3);
+                    } else {
+                        PlayLandSfx(actor, 0);
+                    }
+                    NewRumbleAllPlayers(0.6f, 0.0f);
+                    *(f32 *)(actor + 0x80) = 0.0f;
+                    *(f32 *)(actor + 0x7C) = 0.0f;
+                    *(f32 *)(actor + 0x78) = 0.0f;
+                    *(Fn800ED36CVec *)(ZIP_P(actor) + 0x5EC) = *(Fn800ED36CVec *)(actor + 0x6C);
+                    if (*(s32 *)(actor + 0xF28) & 0x4000) {
+                        Fn800ED36CVec pos;
+                        fn_800ED36C(actor, &pos, NULL);
+                        fn_800BA2E8(&pos, actor, ZIP_P(actor)[0x7E1], fn_800B836C, 0, 2.0f, 0.4f);
+                    }
+                }
+            } else {
+                f32 t = *(f32 *)(p + 0x714) / *(f32 *)(p + 0x718);
+                f32 *vel = (f32 *)(actor + 0x78);
+                *(f32 *)(actor + 0x6C) = (*(f32 *)(p + 0x5F8) - *(f32 *)(p + 0x5EC)) * t + *(f32 *)(p + 0x5EC);
+                *(f32 *)(actor + 0x70) = (*(f32 *)(p + 0x5FC) - *(f32 *)(p + 0x5F0)) * t + *(f32 *)(p + 0x5F0);
+                *(f32 *)(actor + 0x74) = (*(f32 *)(p + 0x600) - *(f32 *)(p + 0x5F4)) * t + *(f32 *)(p + 0x5F4);
+                *(f32 *)(actor + 0x70) = 2.0f * (NuSinApprox((s32)(t * 32768.0f)) * *(f32 *)(*(u8 **)(*(u8 **)(actor + 0x64) + 0x20) + 0x48)) * *(f32 *)(actor + 0xF30) + *(f32 *)(actor + 0x70);
+                NuVecSub(vel, actor + 0x6C, actor + 0x9C);
+                NuVecScale(vel, vel, 1.0f / lbl_80408E9C);
+            }
+        }
+        if (*(s8 *)(ZIP_P(actor) + 0x7DF) != -1) {
+            *(s32 *)(actor + 0x440) |= 0x20;
+        }
+    }
+}
