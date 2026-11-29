@@ -30,7 +30,11 @@ typedef struct NUFORCEOBJECT_s {
     } *actor;
     u8 unkAC[4];
     struct NUFORCEOBJECT_s *next;
-    u8 unkB4[0xc];
+    u8 unkB4[4];
+    f32 savedTimer;
+    u8 unkBC;
+    u8 savedCount;
+    u8 unkBE[2];
     u8 unkC0;
     u8 unkC1[0x1f];
     s32 slotIds[3];
@@ -454,10 +458,7 @@ typedef struct NUFORCESLOT_s {
     u8 unk2;
     u8 flag;
     f32 timer;
-    struct NUFORCESLOTSRC_s {
-        u8 unk0[0xb0];
-        s32 next;
-    } *src;
+    NUFORCEOBJECT *src;
     u8 unkC[8];
 } NUFORCESLOT;
 
@@ -489,8 +490,8 @@ void fn_80126B44(NUFORCEOBJECT *object, NUFORCESLOT *slots, s32 index, s32 mode)
         v = (u8)(slot->count - 1);
         slot->timer -= step;
         slot->count = slot->count - 1;
-        if (v != 0) v = slot->src->next;
-        slot->src = (void *)v;
+        if (v != 0) v = (s32)slot->src->next;
+        slot->src = (NUFORCEOBJECT *)v;
         slots->state = 2;
     }
 }
@@ -510,5 +511,40 @@ void fn_801269AC(void) {
             lbl_803FFE9C[lbl_8040B23C] = (s32)object;
             lbl_8040B23C++;
         }
+    }
+}
+
+extern f32 lbl_801ACD88[];
+
+void fn_80126A84(NUFORCEOBJECT *object, NUFORCESLOT *slots, s32 index, s32 mode) {
+    f32 step = lbl_801ACD88[0];
+    NUFORCESLOT *slot;
+
+    if (slots[index].flag == 0) {
+        switch (mode) {
+        case 20:
+        case 21:
+            step = object->stepA;
+            break;
+        case 10:
+        case 22:
+            step = object->stepB;
+            break;
+        case 23:
+        case 24:
+            step = object->stepC;
+            break;
+        }
+        slot = (NUFORCESLOT *)(index * 0x14 + (s32)slots);
+        object->savedCount = slot->count;
+        slot->count++;
+        if (slot->count == slot->unk2) {
+            slot->flag = 1;
+        }
+        object->next = slot->src;
+        slot->src = object;
+        object->savedTimer = slot->timer;
+        slot->timer += step;
+        slots->state = 1;
     }
 }
