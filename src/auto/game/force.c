@@ -27,7 +27,9 @@ typedef struct NUFORCEOBJECT_s {
     struct NUFORCEOBJECT_s *next;
     u8 unkB4[0xc];
     u8 unkC0;
-    u8 unkC1[0x33];
+    u8 unkC1[0x1f];
+    s32 slotIds[3];
+    u8 unkEC[8];
 } NUFORCEOBJECT;
 
 typedef struct NUFORCEENTRY_s {
@@ -325,4 +327,26 @@ u16 fn_8012708C(struct nuvec_s *arg0, s32 arg1) {
         pos = (struct nuvec_s *)((u8 *)fn_80013550((s32)special) + 0x30);
     }
     return fn_8000ABDC(pos->x - arg0->x, pos->z - arg0->z);
+}
+
+extern void SetupForceGlobalArray(void);
+extern s32 lbl_804005EC[];
+extern s32 lbl_80400BEC[];
+extern s32 lbl_804011EC[];
+
+void fn_80126FDC(void *arg0) {
+    NUFORCESCENE *scene = arg0;
+    s32 i;
+
+    if (scene->unk57C == 0) {
+        for (i = 0; i < 0x180; i++) {
+            scene->objects[i].slotIds[0] = -1;
+            scene->objects[i].slotIds[1] = -1;
+            scene->objects[i].slotIds[2] = -1;
+        }
+        SetupForceGlobalArray();
+        memset(lbl_804005EC, 0, 0x600);
+        memset(lbl_80400BEC, 0, 0x600);
+        memset(lbl_804011EC, 0, 0x600);
+    }
 }
