@@ -6007,3 +6007,122 @@ updateTimer:
     }
     *(f32 *)(timerMotion + 0x778) = lbl_801A9934[0];
 }
+
+extern s32 lbl_801A976C[];
+extern s32 lbl_801A9784[];
+extern f32 lbl_801A9794[];
+extern f32 lbl_801A9798[];
+extern f32 lbl_801A979C[];
+extern f32 lbl_801A97A0[];
+extern f32 lbl_801A97A4[];
+extern f32 lbl_801A97A8[];
+extern s32 lbl_8040B068;
+
+void Move_JEDISTARFIGHTER(u8 *actor)
+{
+    u8 *motion;
+    u8 *clamp_motion;
+    u8 *state_motion;
+    u8 *refreshed;
+    u8 *timer_motion;
+    u8 *mode_motion;
+    u8 *reset_motion;
+    u8 *toggle_motion;
+    const volatile s32 *pad;
+    u32 raw_held;
+    u32 raw_pressed;
+    s32 pressed;
+    s32 held;
+    s32 trigger;
+    s32 one;
+    f32 zero;
+    f32 time19;
+    f32 timer;
+    f32 time708;
+    f32 reset;
+    f32 step;
+    f32 limit;
+
+    ResetCode(actor);
+    ApplyGravity((s32)actor, 0, 0, lbl_801A9794[0], lbl_801A9794[0]);
+    state_motion = *(u8 **)(actor + 0xEEC);
+    if (state_motion[0x7DF] == 0x19) {
+        *(f32 *)(state_motion + 0x714) -= lbl_80408E9C;
+        refreshed = *(u8 **)(actor + 0xEEC);
+        time19 = *(f32 *)(refreshed + 0x714);
+        if (time19 <= lbl_801A9794[0]) {
+            ((s8 *)refreshed)[0x7DF] = -1;
+        }
+    }
+
+    timer_motion = *(u8 **)(actor + 0xEEC);
+    pad = *(const volatile s32 **)(timer_motion + 0x61C);
+    /* Sample the held and pressed words in the order used by the retail input path. */
+    raw_held = pad[1];
+    zero = lbl_801A9794[0];
+    timer = *(f32 *)(timer_motion + 0x6E0);
+    reset = lbl_801A9798[0];
+    raw_pressed = pad[2];
+    held = raw_held & 0x40;
+    pressed = raw_pressed & 0x40;
+    if (timer > zero) {
+        *(f32 *)(timer_motion + 0x6E0) = timer - lbl_80408E9C;
+    }
+
+    mode_motion = *(u8 **)(actor + 0xEEC);
+    if (mode_motion[0x7E0] == 6 && actor[0x28F] == 0) {
+        trigger = 0;
+        if (pressed != 0 || (held != 0 && *(f32 *)(mode_motion + 0x6E0) <= zero)) {
+            trigger = 1;
+        }
+        if (trigger != 0) {
+            one = 1;
+            fn_800AC058((*(s32 **)(*(u8 **)(actor + 0xEEC) + 0x61C))[0], 1);
+            (*(u8 **)(actor + 0xEEC))[0x7BC] = one;
+            (*(u8 **)(actor + 0xEEC))[0x7C5] = one;
+            *(s32 *)(actor + 0xF24) |= 0x80000;
+            reset_motion = *(u8 **)(actor + 0xEEC);
+            *(f32 *)(reset_motion + 0x6E0) = reset;
+            toggle_motion = *(u8 **)(actor + 0xEEC);
+            toggle_motion[0x7DC] = toggle_motion[0x7DC] == 0;
+        }
+    }
+
+    if (*(s32 *)((u8 *)lbl_80409410 + 0x198) == 0x1D && lbl_8040B068 == 1) {
+        step = lbl_80408E9C * lbl_801A979C[0];
+    } else {
+        step = lbl_80408E9C;
+    }
+
+    motion = *(u8 **)(actor + 0xEEC);
+    limit = lbl_801A97A0[0];
+    time708 = *(f32 *)(motion + 0x708);
+    if (time708 > limit) {
+        *(f32 *)(motion + 0x708) = time708 - step;
+        clamp_motion = *(u8 **)(actor + 0xEEC);
+        if (!(*(f32 *)(clamp_motion + 0x708) < limit)) {
+            goto catch_up;
+        }
+        goto clamp;
+    } else if (time708 < limit) {
+        *(f32 *)(motion + 0x708) = time708 + step;
+        clamp_motion = *(u8 **)(actor + 0xEEC);
+        if (*(f32 *)(clamp_motion + 0x708) > limit) {
+clamp:
+            *(f32 *)(clamp_motion + 0x708) = limit;
+        }
+    }
+
+catch_up:
+    CatchUpCode(actor, 0, lbl_801A97A4[0], lbl_801A97A8[0]);
+    if (*(s32 *)(actor + 0x20C) & 0x01000000) {
+        ForceCode(actor, 0, 0, -1, 0);
+        if (*(s32 *)(actor + 0x20C) & 0x01000000) {
+            if (*(s32 *)((u8 *)lbl_80409410 + 0x198) == 0x56) {
+                fn_8006DCD4(lbl_801A976C, actor + 0x90);
+            } else {
+                fn_8006DCD4(lbl_801A9784, actor + 0x90);
+            }
+        }
+    }
+}
