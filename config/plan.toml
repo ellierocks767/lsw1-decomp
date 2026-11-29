@@ -3144,3 +3144,7 @@ reason = "best 55/72 with correct four-byte table indexing (sweep 56/72 scales a
 [[parked]]
 function = "fn_800FE878"
 reason = "best 107/123: GCC merges the separate state 0x19 and 0x1B loads and hoists a result constant across the float comparison; next: compare the original branch grouping with other animation selectors using this timer tail"
+
+[[parked]]
+function = "fn_800FD538"
+reason = "best 264/314 with diagnostic reloads (251/314 without): motion and animation fields are reused where the target reloads, and the state selector merges duplicated branches; next: recover shared actor/model types and re-test aliases without volatile before tuning the switch"
