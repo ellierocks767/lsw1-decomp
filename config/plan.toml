@@ -3132,3 +3132,7 @@ reason = "best 147/152: held-input load uses r11 and its two masks swap r26/r27 
 [[parked]]
 function = "fn_80100218"
 reason = "best 86/88: the post-gravity motion pointer and state byte load too early around the actor flags write; next: check whether an inlined initializer for the motion byte and actor flags preserves the target schedule"
+
+[[parked]]
+function = "Move_DROIDEKA"
+reason = "best 129/132: motion pointer loads late into r9 between the gravity constant loads and byte store; next: recover the retail ApplyGravity argument order from call sites with nonzero integer arguments, then test a typed inline preamble"
