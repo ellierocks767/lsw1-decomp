@@ -3124,3 +3124,7 @@ reason = "best 136/150: lha result r0 vs r8, zero and player-pointer regs swappe
 [[parked]]
 function = "NuHazeInit"
 reason = "best 162/165: mr r11,r0 vs addi r11,r3,0x50 plus oris scheduling; next: separate pseudo for v or permuter burst"
+
+[[parked]]
+function = "fn_800FC72C"
+reason = "best 147/152: held-input load uses r11 and its two masks swap r26/r27 after exhaustive assignment orders; next: test grouping the held-mask extraction in an inline input helper"
