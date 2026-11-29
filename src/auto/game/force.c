@@ -21,12 +21,21 @@ typedef struct NUFORCEOBJECT_s {
     f32 stepB;
     f32 stepC;
     f32 timer;
-    u8 unk6C[0xc];
+    struct NUFORCEGROUP_s {
+        struct NUFORCEOBJECT_s *items[0x80];
+        s32 count;
+    } *group;
+    u8 unk70[8];
     struct nuvec_s position;
     u8 unk84[0x24];
     struct NUFORCEACTOR_s {
         u8 unk0[0x284];
         s8 unk284;
+        u8 unk285[0xEEC - 0x285];
+        struct NUFORCEACTORPLAYER_s {
+            u8 unk0[0x620];
+            s32 unk620;
+        } *player;
     } *actor;
     u8 unkAC[4];
     struct NUFORCEOBJECT_s *next;
@@ -546,5 +555,42 @@ void fn_80126A84(NUFORCEOBJECT *object, NUFORCESLOT *slots, s32 index, s32 mode)
         object->savedTimer = slot->timer;
         slot->timer += step;
         slots->state = 1;
+    }
+}
+
+extern void fn_80103590(void *, s32);
+
+void fn_801268CC(NUFORCEOBJECT *object) {
+    struct NUFORCEGROUP_s *group;
+    NUFORCEOBJECT **items;
+    NUFORCEOBJECT *child;
+    s32 i;
+
+    if (object != NULL) {
+        if (object->params->unk4 == 8) {
+            group = object->group;
+            i = 0;
+            if (i < group->count) {
+                items = group->items;
+                do {
+                    child = *items;
+                    items++;
+                    child->flags = (child->flags | 0x100) & 0xEFFF;
+                    if (child->actor != NULL) {
+                        child->actor->player->unk620 = 0;
+                        fn_80103590(child->actor, 0);
+                        child->actor = NULL;
+                    }
+                    i++;
+                } while (i < group->count);
+            }
+        } else {
+            object->flags = (object->flags | 0x100) & 0xEFFF;
+            if (object->actor != NULL) {
+                object->actor->player->unk620 = 0;
+                fn_80103590(object->actor, 0);
+                object->actor = NULL;
+            }
+        }
     }
 }

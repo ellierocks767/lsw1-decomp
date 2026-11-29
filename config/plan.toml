@@ -3260,3 +3260,15 @@ reason = "best 179/245: the signed state gate and retail timer constants compile
 [[parked]]
 function = "Move_POD"
 reason = "best 222/294: the gravity prologue and float clamp math now align, but held-input predicate and its CR7 lifetime diverge before the clamp; next: separate signed mode, held mask and target-rate selection into clean scopes, then recover the later transform types; final batch time cap"
+
+[[parked]]
+function = "fn_801271A0"
+reason = "best 31/43: GCC reassociates the +0xA0/+0x18C00 chain (target keeps each step); next: find source shape that stops the const folding, permuter"
+
+[[parked]]
+function = "fn_80126B44"
+reason = "best 42/43: fsubs scheduled before clrlwi; next: permuter/statement order of timer vs count"
+
+[[parked]]
+function = "fn_801268CC"
+reason = "best 55/56: li r27/mr r31 order in loop preheader; next: permuter, items pointer shape"
