@@ -3124,3 +3124,15 @@ reason = "best 136/150: lha result r0 vs r8, zero and player-pointer regs swappe
 [[parked]]
 function = "NuHazeInit"
 reason = "best 162/165: mr r11,r0 vs addi r11,r3,0x50 plus oris scheduling; next: separate pseudo for v or permuter burst"
+
+[[parked]]
+function = "FindLock"
+reason = "best 127/163: stack shape and length agree but loop and lock register placement diverge; next: rearrange the loop-carried lock pointer and distance updates"
+
+[[parked]]
+function = "fn_800F99D4"
+reason = "best 525/603: nested state updates generate 11 fewer instructions and split a pointer live range; next: reconstruct the target blocks for the nested state transitions from the GC branch graph"
+
+[[parked]]
+function = "fn_800FB6B0"
+reason = "best 231/278: length agrees but paired scalar or vector temporaries still widen the stack frame and GPR save range; next: derive the lifetime of each vector scratch slot around external calls"
