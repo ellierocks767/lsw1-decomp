@@ -3292,3 +3292,35 @@ reason = "best 188/212: 3 extra-insn gaps (target lwz r0/mr r11,r0 for slotIds[0
 [[parked]]
 function = "SmashForce"
 reason = "best 247/299 (251 only with do-while wrap): saved regs r24-r31 vs target r26-r31 (target arg0=r30 hit=r29 src=r28; mine arg0=r29 hit=r28 src=r30), entry-find loop rotation differs (target keeps ok in r8/cr7 across loop); next: permuter run on SmashForce seed, try goto-style loop and reordering hit/ok decls"
+
+[[parked]]
+function = "StartBlock"
+reason = "best 83/118: picker matches; 0x684 load hoisted above the random call; next: keep that pointer live across fn_800B9ED4"
+
+[[parked]]
+function = "fn_800EF000"
+reason = "best 486/573: character-id lhz gains a clrlwi and the second state byte is not kept in r30; next: shorten the id live range and hold the state in an s8"
+
+[[parked]]
+function = "fn_800F08B0"
+reason = "best 246/353 sweep: m2c draft; next: replace float literals with the pooled labels and rescore"
+
+[[parked]]
+function = "fn_800EC68C"
+reason = "best 106/203 sweep: m2c draft; next: type the 0xEEC state byte as s8 and rescore"
+
+[[parked]]
+function = "fn_800EC2F4"
+reason = "best 69/230 sweep: m2c draft; next: recover the loop structure from the asm before typing fields"
+
+[[parked]]
+function = "fn_800EBD40"
+reason = "best 41/123 sweep: m2c draft; next: match the 8-player zip-line draw using fn_80025FA0"
+
+[[parked]]
+function = "NuShaderSetLightConstants"
+reason = "best compile-error sweep: indirect-call types and undeclared sp8; next: fix the m2c prototypes then score"
+
+[[parked]]
+function = "fn_800ED648"
+reason = "best compile-error sweep: m2c draft does not compile; next: fix the type errors on the large body and rescore"
