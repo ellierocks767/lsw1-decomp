@@ -9,7 +9,8 @@ typedef struct NUFORCEOBJECT_s {
     u16 flags;
     s16 id;
     u8 unk24[4];
-    u8 unk28[0x24];
+    struct nuhspecial_s alt;
+    u8 unk34[0x18];
     struct NUFORCEOBJECTPARAMS_s {
         u8 unk0[2];
         u16 unk2;
@@ -29,7 +30,9 @@ typedef struct NUFORCEOBJECT_s {
     f32 unk70;
     u8 unk74[4];
     struct nuvec_s position;
-    u8 unk84[0x24];
+    u8 unk84[0x18];
+    u8 clipBox[0x8];
+    f32 clipValue;
     struct NUFORCEACTOR_s {
         u8 unk0[0x284];
         s8 unk284;
@@ -425,7 +428,7 @@ void fn_80126C6C(void) {
                 NUFORCEOBJECT *object = SCENE_G->specials[i];
 
                 if (object->flags & 0x100) {
-                    NuSpecialFindMultiWC(object->unk28, (void *)fn_80013550((s32)&object->special));
+                    NuSpecialFindMultiWC(&object->alt, (void *)fn_80013550((s32)&object->special));
                 }
             }
             i++;
@@ -628,5 +631,45 @@ NUFORCEOBJECT *fn_8012647C(s32 id) {
         } while (i < SCENE_G->objectCount);
     }
     return NULL;
+}
+#undef SCENE_G
+
+#define SCENE_G ((NUFORCESCENE *)lbl_80409410)
+extern f32 lbl_801ACD14[];
+extern s32 fn_80013310(void *);
+extern s32 NuCameraTransformClip(void *, void *, s32, s32);
+
+void fn_801258B4(void) {
+    NUFORCEOBJECT *object;
+    struct nuhspecial_s special;
+    f32 value;
+    s32 i;
+
+    if (SCENE_G->unk57C == 0) {
+        i = 0;
+        object = SCENE_G->objects;
+        if (i < SCENE_G->objectCount) {
+            value = lbl_801ACD14[0];
+            do {
+                if (object->params->unk4 == 0x19 && (object->flags & 0x101) != 0) {
+                    special.display = NULL;
+                    special.special = NULL;
+                } else if ((object->flags & 0x104) == 0x104) {
+                    special = object->alt;
+                } else {
+                    special = object->special;
+                }
+                if (fn_800130F4(&special) != 0 && fn_80013310(&special) != 0 && fn_800131B8(&special) != 0) {
+                    NuCameraTransformClip(object->clipBox, &object->position, 1, 0);
+                    object->unkC0 = 1;
+                } else {
+                    object->clipValue = value;
+                    object->unkC0 = 0;
+                }
+                i++;
+                object++;
+            } while (i < SCENE_G->objectCount);
+        }
+    }
 }
 #undef SCENE_G
