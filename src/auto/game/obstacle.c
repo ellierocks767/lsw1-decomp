@@ -5587,11 +5587,14 @@ extern f32 lbl_801A9750[];
 extern f32 lbl_801A9754[];
 extern f32 lbl_801A992C[];
 extern f32 lbl_801A9930[];
+extern f32 lbl_801A98B0[];
+extern f32 lbl_801A98B4[];
 
 typedef enum {
     MOTION_FN_800FF014,
     MOTION_PROTOCOL,
-    MOTION_FN_801016E8
+    MOTION_FN_801016E8,
+    MOTION_KAADU
 } MotionTimerEntry;
 
 static inline f32 MotionTimerZero(MotionTimerEntry entry)
@@ -5601,6 +5604,9 @@ static inline f32 MotionTimerZero(MotionTimerEntry entry)
     }
     if (entry == MOTION_FN_801016E8) {
         return lbl_801A992C[0];
+    }
+    if (entry == MOTION_KAADU) {
+        return lbl_801A98B0[0];
     }
     return lbl_801A9750[0];
 }
@@ -5612,6 +5618,9 @@ static inline f32 MotionGravityLimit(MotionTimerEntry entry)
     }
     if (entry == MOTION_FN_801016E8) {
         return lbl_801A9930[0];
+    }
+    if (entry == MOTION_KAADU) {
+        return lbl_801A98B4[0];
     }
     return lbl_801A9754[0];
 }
@@ -5666,6 +5675,9 @@ static inline void UpdateMotionTimers(u8 *actor, MotionTimerEntry entry)
 
     ForcedBackCode(actor);
     fn_800EC0A0(actor);
+    if (entry == MOTION_KAADU) {
+        return;
+    }
     motion1B = *(u8 **)(actor + 0xEEC);
     if (motion1B[0x7DF] == 0x1B) {
         animation = *(s16 *)(motion1B + 0x7A6);
@@ -5720,4 +5732,44 @@ void fn_801016E8(u8 *actor)
         ForceCode(actor, 0, 0, -1, 0);
     }
     FallLandCode(actor);
+}
+
+extern s32 lbl_801A9898[];
+extern s32 lbl_801A98A4[];
+extern f32 lbl_801A98C0[];
+extern f32 lbl_801A98C4[];
+
+void Move_KAADU(u8 *actor)
+{
+    s32 *sound;
+    f32 timer;
+    f32 zero;
+    s32 randomValue;
+    u8 *motion;
+
+    UpdateMotionTimers(actor, MOTION_KAADU);
+    if (*(s32 *)(actor + 0x20C) & 0x01000000) {
+        ForceCode(actor, 0, 0, -1, 0);
+    }
+
+    motion = *(u8 **)(actor + 0xEEC);
+    zero = lbl_801A98B0[0];
+    timer = *(f32 *)(motion + 0x77C);
+    if (timer > zero) {
+        *(f32 *)(motion + 0x77C) = timer - lbl_80408E9C;
+        if (*(f32 *)(*(u8 **)(actor + 0xEEC) + 0x77C) <= zero) {
+            if (fn_800B9ED4() <= 0x7FFF) {
+                sound = lbl_801A9898;
+            } else {
+                sound = lbl_801A98A4;
+            }
+            fn_8006DCD4(sound, actor + 0x90);
+            randomValue = fn_800B9ED4();
+            *(f32 *)(*(u8 **)(actor + 0xEEC) + 0x77C) =
+                (f32)randomValue * lbl_801A98C0[0] * lbl_801A98C4[0] + lbl_801A98C4[0];
+        }
+    } else {
+        randomValue = fn_800B9ED4();
+        *(f32 *)(*(u8 **)(actor + 0xEEC) + 0x77C) = (f32)randomValue * lbl_801A98C0[0];
+    }
 }
