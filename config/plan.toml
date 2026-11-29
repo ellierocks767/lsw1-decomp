@@ -3136,3 +3136,7 @@ reason = "best 86/88: the post-gravity motion pointer and state byte load too ea
 [[parked]]
 function = "Move_DROIDEKA"
 reason = "best 129/132: motion pointer loads late into r9 between the gravity constant loads and byte store; next: recover the retail ApplyGravity argument order from call sites with nonzero integer arguments, then test a typed inline preamble"
+
+[[parked]]
+function = "fn_80100910"
+reason = "best 55/72 with correct four-byte table indexing (sweep 56/72 scales an already byte-scaled index): the compiler retains the frame table base across blocks instead of reloading it; next: recover the original array/slot aliasing and compare layout from other callers using both tables"
