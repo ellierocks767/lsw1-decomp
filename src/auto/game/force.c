@@ -15,8 +15,11 @@ typedef struct NUFORCEOBJECT_s {
         u8 unk0[2];
         u16 unk2;
         s32 unk4;
-        u8 unk8[0x18];
+        s32 index;
+        u8 unkC[0x14];
         f32 unk20;
+        u8 unk24[0x28];
+        u32 soundBits;
     } *params;
     u8 unk50[0xc];
     f32 stepA;
@@ -101,6 +104,8 @@ typedef struct NUFORCESCENE_s {
     s32 unk5D0;
     NUFORCEENTRY *entries;
     s32 entryCount;
+    u8 unk5DC[0x1e04 - 0x5dc];
+    s32 sounds[16];
 } NUFORCESCENE;
 
 extern s32 lbl_8040AFB8;
@@ -671,5 +676,40 @@ void fn_801258B4(void) {
             } while (i < SCENE_G->objectCount);
         }
     }
+}
+#undef SCENE_G
+
+extern s32 lbl_804005EC[];
+extern s32 lbl_801ACCA0[];
+extern s32 fn_8006DEB8(s32);
+extern void fn_8006DE5C(s32, void *);
+extern void fn_8006DCD4(const char *, void *);
+
+#define SCENE_G ((NUFORCESCENE *)lbl_80409410)
+#define FORCE_SOUND_POS(object) ((void *)(SCENE_G->unk598 + (object)->params->index * 0x210 + 0x204))
+void fn_801236A8(s32 slot, NUFORCEOBJECT *object, s16 *done) {
+    s32 sound = SCENE_G->sounds[object->params->soundBits >> 28];
+
+    if (sound != -1) {
+        if (fn_8006DEB8(sound) != 0) {
+            if (done[object->params->index] != 0) {
+                return;
+            }
+            fn_8006DE5C(SCENE_G->sounds[object->params->soundBits >> 28], FORCE_SOUND_POS(object));
+        } else {
+            if (lbl_804005EC[slot] != 0) {
+                return;
+            }
+            fn_8006DE5C(SCENE_G->sounds[object->params->soundBits >> 28], FORCE_SOUND_POS(object));
+            lbl_804005EC[slot] = 1;
+            return;
+        }
+    } else {
+        if (done[object->params->index] != 0) {
+            return;
+        }
+        fn_8006DCD4((const char *)lbl_801ACCA0, object->unkC1 + 0x13);
+    }
+    done[object->params->index] = 1;
 }
 #undef SCENE_G
