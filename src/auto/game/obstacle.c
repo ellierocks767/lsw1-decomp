@@ -5432,3 +5432,115 @@ u8 *fn_800ECC68(u8 *actor, s32 flags, f32 distanceLimit) {
     lbl_8040A730 = bestd;
     return best;
 }
+
+u8 *FindLock(u8 *, s32);
+s32 OpenDoorObstacle(s32, u8 *, s32, s32, f32);
+s32 fn_800CC284(u8 *, s32);
+s32 fn_80107A6C(u8 *, s32);
+extern s32 lbl_801A9574[];
+extern s32 lbl_801A9580[];
+extern s32 lbl_801A958C[];
+extern const f32 lbl_801A9598[];
+extern const f32 lbl_801A959C[];
+extern const f32 lbl_801A95A0[];
+
+void InterfaceCode(u8 *actor, s32 enabled, s32 lockType)
+{
+    u8 *initialState = ZIP_P(actor);
+    f32 zero = lbl_801A9598[0];
+    f32 cooldown = *(f32 *)(initialState + 0x758);
+    u8 *state;
+    u8 mode;
+
+    if (cooldown > zero) {
+        *(f32 *)(initialState + 0x758) = cooldown - lbl_80408E9C;
+    }
+
+    state = ZIP_P(actor);
+    mode = state[0x7DF];
+    if ((s8)mode == 0xC) {
+        s16 action = *(s16 *)(state + 0x7A6);
+        if (((s32 *)*(u8 **)(*(u8 **)(actor + 0x60) + 0xC))[action] == 0 ||
+            fn_80095630(actor + 8, action, 1, 0) != 0) {
+            u8 *timerState = ZIP_P(actor);
+            u8 *lockState;
+            f32 timer;
+
+            *(f32 *)(timerState + 0x714) = *(f32 *)(timerState + 0x714) - lbl_80408E9C;
+            lockState = ZIP_P(actor);
+            timer = *(f32 *)(lockState + 0x714);
+            if (timer <= zero) {
+                u8 *lock = *(u8 **)(lockState + 0x68C);
+                if (lock != NULL) {
+                    if (lock[0x22] == 1) {
+                        s32 flags = *(s32 *)(lock + 0x18);
+                        if (flags & 8) {
+                            *(s32 *)(lock + 0x18) = flags ^ 8;
+                        }
+                        if (!(*(s32 *)(lock + 0x18) & 0x04000000)) {
+                            OpenDoorObstacle(0, lock, 1, 0, zero);
+                            *(s32 *)(lock + 0x18) |= 0x20;
+                        }
+                    } else {
+                        fn_80107A6C(lock, 0);
+                    }
+                    fn_800AC020(**(s32 **)(ZIP_P(actor) + 0x61C), lbl_801A959C[0]);
+                } else {
+                    NewRumble(**(s32 **)(lockState + 0x61C), lbl_801A95A0[0]);
+                }
+                *(s8 *)(ZIP_P(actor) + 0x7DF) = -1;
+                return;
+            }
+            if ((u32)(*(u16 *)(actor + 0x1074) - 0x1D) <= 1) {
+                fn_801045E4(actor);
+            }
+        }
+    } else if (enabled != 0 && (s8)mode == -1 && lockType != 0) {
+        u8 *lock;
+        u8 *lockState;
+
+        *(u8 **)(ZIP_P(actor) + 0x68C) = FindLock(actor, lockType);
+        lockState = ZIP_P(actor);
+        lock = *(u8 **)(lockState + 0x68C);
+        if (lock != NULL) {
+            u8 *path = *(u8 **)(lock + 0x68);
+            u8 *start = *(u8 **)(path + 8);
+            s16 offset = *(s16 *)(path + 2);
+            f32 startZ = *(f32 *)(start + 8);
+            f32 endZ = *(f32 *)(start + offset + 8);
+            f32 startX = *(f32 *)start;
+            f32 endX = *(f32 *)(start + offset);
+
+            *(s16 *)(actor + 0x1068) = fn_8000ABDC(endX - startX, endZ - startZ);
+            ZIP_P(actor)[0x7DF] = 0xC;
+            *(f32 *)(ZIP_P(actor) + 0x714) = AnimDuration(*(s16 *)(actor + 0x1074), 0x1B, zero, zero, 1);
+            *(s16 *)(ZIP_P(actor) + 0x7A6) = 0x1B;
+            if ((u32)(*(u16 *)(actor + 0x1074) - 0x1D) <= 1) {
+                fn_801045E4(actor);
+                fn_8006DCD4(lbl_801A9574, actor + 0x90);
+            } else {
+                fn_8006DCD4(lbl_801A9580, actor + 0x90);
+            }
+            *(f32 *)(ZIP_P(actor) + 0x758) = lbl_801A9598[0];
+            if (*(s32 *)(actor + 0x20C) & 0x01000000) {
+                if (fn_800CC284(actor, 6) != 0) {
+                    fn_800D99C8(0x276);
+                    if (fn_800D99AC() == 0x276) {
+                        CancelHint();
+                    }
+                } else if (fn_800CC284(actor, 7) != 0) {
+                    fn_800D99C8(0x25E);
+                    if (fn_800D99AC() == 0x25E) {
+                        CancelHint();
+                    }
+                }
+            }
+        } else if ((*(s32 *)(actor + 0x20C) & 0x01000000) &&
+                   (u32)(*(u16 *)(actor + 0x1074) - 0x1D) <= 1) {
+            if (*(f32 *)(lockState + 0x758) <= zero) {
+                fn_8006DCD4(lbl_801A958C, actor + 0x90);
+                *(f32 *)(ZIP_P(actor) + 0x758) = lbl_801A95A0[0];
+            }
+        }
+    }
+}
