@@ -1462,7 +1462,8 @@ void fn_80108B3C(void *arg0) {
     }
 }
 
-s32 fn_80095630(void *, s32, s32, s32);
+struct socksys_b_s;
+struct socksys_b_s *fn_80095630(struct socksys_b_s *, s32, s32, s32);
 s32 ForcedBackCode(void *);
 void fn_801044F0(void *);
 extern f32 lbl_801A9924[];
@@ -1504,7 +1505,7 @@ void fn_80101520(void *arg0) {
     }
     ForcedBackCode(arg0);
     temp_r4 = (*(void **)((s8 *)(arg0) + (0xEEC)));
-    if (((s32) (*(u8 *)((s8 *)(temp_r4) + (0x7DF))) == 0x1B) && (((s32) *(s32 *)(((*(s16 *)((s8 *)(temp_r4) + (0x7A6))) * 4) + (*(s32 *)((s8 *)((*(void **)((s8 *)(arg0) + (0x60)))) + (0xC)))) == 0) || (fn_80095630(arg0 + 8, (*(s16 *)((s8 *)(temp_r4) + (0x7A6))), 1, 0) != 0))) {
+    if (((s32) (*(u8 *)((s8 *)(temp_r4) + (0x7DF))) == 0x1B) && (((s32) *(s32 *)(((*(s16 *)((s8 *)(temp_r4) + (0x7A6))) * 4) + (*(s32 *)((s8 *)((*(void **)((s8 *)(arg0) + (0x60)))) + (0xC)))) == 0) || (fn_80095630((struct socksys_b_s *)(arg0 + 8), (*(s16 *)((s8 *)(temp_r4) + (0x7A6))), 1, 0) != 0))) {
         temp_r9_2 = (*(void **)((s8 *)(arg0) + (0xEEC)));
         (*(f32 *)((s8 *)(temp_r9_2) + (0x714))) = (f32) ((*(f32 *)((s8 *)(temp_r9_2) + (0x714))) - lbl_80408E9C);
         temp_f13 = lbl_801A9924[0];
@@ -3981,7 +3982,7 @@ void fn_800FEBEC(s32 arg0) {
     temp_r4 = (*(void **)((s8 *)(arg0) + (0xEEC)));
     if (*(u8 *)((s8 *)temp_r4 + 0x7DF) == 0x1B) {
         temp_r4_2 = *(s16 *)((s8 *)temp_r4 + 0x7A6);
-        if (((s32 *)*(s32 *)((s8 *)*(void **)((s8 *)arg0 + 0x60) + 0xC))[temp_r4_2] == 0 || fn_80095630(arg0 + 8, temp_r4_2, 1, 0) != 0) {
+        if (((s32 *)*(s32 *)((s8 *)*(void **)((s8 *)arg0 + 0x60) + 0xC))[temp_r4_2] == 0 || fn_80095630((struct socksys_b_s *)(arg0 + 8), temp_r4_2, 1, 0) != 0) {
             temp_r9_2 = (*(void **)((s8 *)(arg0) + (0xEEC)));
             *(f32 *)((s8 *)temp_r9_2 + 0x714) = *(f32 *)((s8 *)temp_r9_2 + 0x714) - lbl_80408E9C;
             temp_r9_3 = (*(void **)((s8 *)(arg0) + (0xEEC)));
@@ -5461,7 +5462,7 @@ void InterfaceCode(u8 *actor, s32 enabled, s32 lockType)
     if ((s8)mode == 0xC) {
         s16 action = *(s16 *)(state + 0x7A6);
         if (((s32 *)*(u8 **)(*(u8 **)(actor + 0x60) + 0xC))[action] == 0 ||
-            fn_80095630(actor + 8, action, 1, 0) != 0) {
+            fn_80095630((struct socksys_b_s *)(actor + 8), action, 1, 0) != 0) {
             u8 *timerState = ZIP_P(actor);
             u8 *lockState;
             f32 timer;
@@ -5541,6 +5542,58 @@ void InterfaceCode(u8 *actor, s32 enabled, s32 lockType)
                 fn_8006DCD4(lbl_801A958C, actor + 0x90);
                 *(f32 *)(ZIP_P(actor) + 0x758) = lbl_801A95A0[0];
             }
+        }
+    }
+}
+
+extern s32 lbl_801A9554[];
+
+void fn_800FA720(u8 *actor, s32 enabled)
+{
+    u8 *state = ZIP_P(actor);
+    u8 mode = state[0x7DF];
+    u8 *nextState;
+
+    if ((s8)mode == 0x18) {
+        f32 *actionFrame = (f32 *)fn_80095630((struct socksys_b_s *)(actor + 8),
+                                                    *(s16 *)(state + 0x79C), 1, 0);
+        if (actionFrame != NULL) {
+            u8 *actionState = ZIP_P(actor);
+            u8 *timerState;
+            if (actionState[0x7BA] == 0) {
+                f32 triggerFrame = fn_800956DC(*(struct socksys_list_s **)(actor + 0x60),
+                                              *(s16 *)(actionState + 0x79C), 0);
+                if (triggerFrame >= 1.0f && *actionFrame >= triggerFrame) {
+                    u8 *flagState;
+                    ZIP_P(actor)[0x7BA] = 1;
+                    flagState = ZIP_P(actor);
+                    *(s32 *)(flagState + 0x7B0) |= 0x08000000;
+                    fn_8006DCD4(lbl_801A9554, actor + 0x90);
+                }
+            }
+            timerState = ZIP_P(actor);
+            *(f32 *)(timerState + 0x714) = *(f32 *)(timerState + 0x714) - lbl_80408E9C;
+            nextState = ZIP_P(actor);
+            if (*(f32 *)(nextState + 0x714) <= 0.0f) {
+                *(s8 *)(nextState + 0x7DF) = -1;
+            }
+        }
+    } else if (enabled != 0 && (s8)mode == -1 && (s8)actor[0x284] == -1) {
+        s16 action = 0x5C;
+        u8 *actionState;
+
+        if (actor[0x285] != 0) {
+            action = 3;
+        }
+        *(s16 *)(state + 0x79C) = action;
+        actionState = ZIP_P(actor);
+        *(f32 *)(ZIP_P(actor) + 0x714) = AnimDuration(*(s16 *)(actor + 0x1074),
+                                                      *(s16 *)(actionState + 0x79C),
+                                                      0.0f, 0.0f, 1);
+        ZIP_P(actor)[0x7BA] = 0;
+        nextState = ZIP_P(actor);
+        if (*(f32 *)(nextState + 0x714) > 0.0f) {
+            *(s8 *)(nextState + 0x7DF) = 0x18;
         }
     }
 }
