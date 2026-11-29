@@ -18,7 +18,8 @@ typedef struct NUFORCEOBJECT_s {
         s32 index;
         u8 unkC[8];
         u32 unk14;
-        u8 unk18[8];
+        u8 unk18[4];
+        f32 unk1C;
         f32 unk20;
         s32 unk24;
         u8 unk28;
@@ -840,9 +841,9 @@ void RattleForce(NUFORCEOBJECT *object, f32 dx, f32 dy, f32 dz) {
     target->pos.y = object->origin.y + ((f32)fn_800B9ED4() * a * b - c) + dy;
     target->pos.z = object->origin.z + ((f32)fn_800B9ED4() * a * b - c) + dz;
     if (object->slotIds[0] != -1) {
-        fn_8006DE5C(object->slotIds[0], (void *)(object->unkC1 + 0x13));
+        fn_8006DE5C(object->slotIds[0], &object->position);
     } else {
-        fn_8006DCD4((const char *)lbl_801ACD58, (void *)(object->unkC1 + 0x13));
+        fn_8006DCD4((const char *)lbl_801ACD58, &object->position);
     }
 }
 
@@ -1029,7 +1030,7 @@ void fn_801261FC(struct NUFORCEACTOR_s *actor, s32 arg1) {
     actor->player->other650 = NULL;
 }
 
-extern s32 SmashForce(void *, NUFORCEOBJECT *, s32, s32, s32);
+extern void SmashForce(void *, NUFORCEOBJECT *, s32, s32, s32);
 extern void fn_800136CC(struct nuhspecial_s *, struct nuvec_s *, f32 *);
 extern s32 fn_800CFE9C(void *, void *, f32, f32);
 extern f32 lbl_801ACD50[];
@@ -1218,6 +1219,182 @@ void fn_80123B34(NUFORCEOBJECT *arg0) {
             }
             i++;
         } while (i < group->count);
+    }
+}
+#undef SCENE_G
+
+extern void NewRumble(s32, f32);
+extern void ProcessForceObject(NUFORCEOBJECT *);
+extern f32 lbl_801ACD18[];
+extern f32 lbl_801ACD28[];
+extern f32 lbl_801ACD38[];
+extern f32 lbl_801ACD3C[];
+extern f32 lbl_801ACD40[];
+extern f32 lbl_801ACD44[];
+extern f32 lbl_801ACD48[];
+extern f32 lbl_801ACD4C[];
+
+struct SMASHSRC_s {
+    struct NUFORCEACTOR_s *actor;
+    u8 unk4[0xE0];
+    u8 unkE4;
+};
+struct SMASHITEM_s {
+    void *ptr;
+    u8 flags;
+    u8 pad[11];
+};
+struct SMASHENTRY_s {
+    u8 unk0[0xA];
+    u8 count;
+    u8 unkB[0x21];
+    struct SMASHITEM_s items[1];
+};
+struct SMASHPART_s {
+    u8 unk0[0x18];
+    u32 unk18;
+    u8 unk1C[4];
+    u16 unk20;
+    u16 unk22;
+};
+
+static inline NUFORCEENTRY *SmashFindEntry(NUFORCESCENE *scene, NUFORCEOBJECT *object) {
+    NUFORCEENTRY *entry = scene->entries;
+    s32 i;
+
+    if (entry != NULL) {
+        for (i = 0; i < scene->entryCount; i++, entry = (NUFORCEENTRY *)((u8 *)entry + entry->size)) {
+            if (entry->object == object) {
+                return entry;
+            }
+        }
+    }
+    return NULL;
+}
+
+static inline void SmashFinish2(NUFORCEOBJECT *object, s32 index) {
+    if (lbl_8040AFB8 == 0 || !((u32)(lbl_803ED4B0[(s16)object->unkAC >> 6] >> (object->unkAC & 0x3F)) & 1)) {
+        if (object->unkAF == 0) {
+            if (object->params->unk24 > 0 || object->params->unk28 != 0) {
+                fn_8013CBAC(object->params->unk24, fn_8013EDCC(), (u8 *)object + 0xD4,
+                            (u8 *)object->params + 0x38, index, 0,
+                            (object->params->unk14 >> 0x13) & 1, lbl_801ACD3C[0],
+                            object->params->unk44, lbl_801ACD40[0]);
+            }
+            object->unkAF = 1;
+        }
+    }
+}
+#define SmashFinish(o, a) SmashFinish2(o, -1)
+
+#define SCENE_G ((NUFORCESCENE *)lbl_80409410)
+void SmashForce(void *arg0, NUFORCEOBJECT *object, s32 arg2, s32 arg3, s32 arg4) {
+    struct SMASHSRC_s *src = (struct SMASHSRC_s *)arg3;
+    struct NUFORCEACTOR_s *actor = arg0;
+    if (object->params->unk4 == 0x19 || (object->params->unk14 & 0x40000) || (object->params->unk34 & 0x60000000)) {
+        s32 hit = 0;
+        s32 ok = 1;
+        NUFORCEENTRY *entry = SmashFindEntry(SCENE_G, object);
+        s32 i;
+
+        if (entry != NULL) {
+            struct SMASHENTRY_s *se = (struct SMASHENTRY_s *)entry;
+
+            for (i = 0; i < se->count; i++) {
+                struct SMASHITEM_s *item = &se->items[i];
+
+                if (item->flags & 4) {
+                    struct SMASHPART_s *part = item->ptr;
+
+                    if (part->unk22 != 0x200) {
+                        if (*(u8 *)&part->unk22 == 1 && (part->unk18 & 0x20) == 0) {
+                            ok = 0;
+                        }
+                    } else {
+                        ok = 0;
+                    }
+                } else if (item->flags & 8) {
+                    if ((((struct SMASHPART_s *)item->ptr)->unk20 & 0x101) == 0) {
+                        ok = 0;
+                    }
+                }
+                if (ok == 0) {
+                    break;
+                }
+            }
+        }
+        if (ok != 0) {
+            object->flags = object->flags | 2;
+            object->unk70 = object->params->unk1C;
+            if (actor != NULL && *(s16 *)((u8 *)actor + 0x1074) == 0x71) {
+                fn_8006DCD4((const char *)lbl_801ACD18, &object->position);
+            } else {
+                fn_8006DCD4((const char *)lbl_801ACD28, &object->position);
+            }
+            if (arg4 == 2) {
+                if (object->params->unk4 == 0) {
+                    object->flags = object->flags | 0x100;
+                }
+                object->flags = object->flags | 8;
+                if (object->params->unk14 & 0x40000) {
+                    object->flags = object->flags | 0x180A;
+                    ProcessForceObject(object);
+                }
+                NewRumble(*actor->player->unk61C, lbl_801ACD38[0]);
+                SmashFinish(object, actor);
+                hit = 1;
+            } else if (arg2 != 0) {
+                if (object->params->unk34 & 0x20000000) {
+                    s32 index;
+
+                    if (object->params->unk4 == 0) {
+                        object->flags = object->flags | 0x100;
+                    }
+                    object->flags = object->flags | 8;
+                    if (object->params->unk14 & 0x40000) {
+                        object->flags = object->flags | 0x180A;
+                        ProcessForceObject(object);
+                    }
+                    if (src->actor->flags20C & 0x01000000) {
+                        f32 amount;
+
+                        if (src->unkE4 == 1) {
+                            amount = lbl_801ACD44[0];
+                        } else {
+                            amount = lbl_801ACD38[0];
+                        }
+                        NewRumble(*src->actor->player->unk61C, amount);
+                    }
+                    index = src->actor->unk284;
+                    SmashFinish2(object, index);
+                    hit = 1;
+                }
+            } else {
+                if (object->params->unk34 & 0x40000000) {
+                    if (object->params->unk4 == 0) {
+                        object->flags = object->flags | 0x100;
+                    }
+                    object->flags = object->flags | 0x10;
+                    if (object->params->unk14 & 0x40000) {
+                        object->flags = object->flags | 0x1812;
+                        ProcessForceObject(object);
+                    }
+                    NewRumble(*actor->player->unk61C, lbl_801ACD38[0]);
+                    SmashFinish2(object, -1);
+                    hit = 1;
+                }
+            }
+            if (hit != 0) {
+                f32 amount;
+
+                if (lbl_8040AFB8 != 0) {
+                    amount = lbl_801ACD48[0];
+                } else {
+                    amount = lbl_801ACD4C[0];
+                }
+                JudderGameCamera(MenuHeader, 2, 0, amount);
+            }
+        }
     }
 }
 #undef SCENE_G
