@@ -3136,3 +3136,15 @@ reason = "best 525/603: nested state updates generate 11 fewer instructions and 
 [[parked]]
 function = "fn_800FB6B0"
 reason = "best 231/278: length agrees but paired scalar or vector temporaries still widen the stack frame and GPR save range; next: derive the lifetime of each vector scratch slot around external calls"
+
+[[parked]]
+function = "fn_800F7160"
+reason = "best 70/86: owner and signed locator registers differ, with a missing index copy; next: isolate the sentinel tests and reuse the signed indices through the single-matrix fallback"
+
+[[parked]]
+function = "JangoRocket_Move"
+reason = "best 213/245: spin-decay loads and position and velocity stores are scheduled differently; next: test a preloaded zero and a typed vector update for the post-rotation position block"
+
+[[parked]]
+function = "fn_800F87C4"
+reason = "best 324/503: wrong frame and saved CR plus loop-carried vector register differences; next: reconstruct the final-slot and mode comparisons as conditions reused across calls, then trace the three vector pointer lifetimes"
