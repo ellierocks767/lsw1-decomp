@@ -47,6 +47,16 @@ class CommitMatchTests(unittest.TestCase):
         self.assertEqual(staged.strip(), "other.c")
         self.assertIn("fn_A", self.source.read_text())
 
+    def test_other_uncommitted_edits_block_the_commit(self):
+        os.environ.pop("LSW1_NO_COMMIT", None)
+        before = "int old(void) { return 0; }\nint draft(void) { return 2; }\n"  # unverified draft
+        self.source.write_text(before + "int fn_A(void) { return 1; }\n")
+        with unittest.mock.patch.dict(os.environ, self.env, clear=False):
+            self.assertIsNone(score_fn.commit_verified_match(self.source, "fn_A", self.tmp, before=before))
+            clean = "int old(void) { return 0; }\n"
+            self.assertEqual(score_fn.commit_verified_match(self.source, "fn_A", self.tmp, before=clean),
+                             "feat(match): verify fn_A")
+
     def test_no_baseline_does_not_commit(self):
         (self.tmp / "work/sprint_baseline.json").unlink()
         os.environ.pop("LSW1_COMMIT_MATCHES", None)
