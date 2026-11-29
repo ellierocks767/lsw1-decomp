@@ -5585,9 +5585,39 @@ extern f32 lbl_801A97BC[];
 
 extern f32 lbl_801A9750[];
 extern f32 lbl_801A9754[];
+extern f32 lbl_801A992C[];
+extern f32 lbl_801A9930[];
+
+typedef enum {
+    MOTION_FN_800FF014,
+    MOTION_PROTOCOL,
+    MOTION_FN_801016E8
+} MotionTimerEntry;
+
+static inline f32 MotionTimerZero(MotionTimerEntry entry)
+{
+    if (entry == MOTION_PROTOCOL) {
+        return lbl_801A97B8[0];
+    }
+    if (entry == MOTION_FN_801016E8) {
+        return lbl_801A992C[0];
+    }
+    return lbl_801A9750[0];
+}
+
+static inline f32 MotionGravityLimit(MotionTimerEntry entry)
+{
+    if (entry == MOTION_PROTOCOL) {
+        return lbl_801A97BC[0];
+    }
+    if (entry == MOTION_FN_801016E8) {
+        return lbl_801A9930[0];
+    }
+    return lbl_801A9754[0];
+}
 
 /* The wrappers use distinct retail constants for the same motion sequence. */
-static inline void UpdateMotionTimers(u8 *actor, s32 useProtocolConstants)
+static inline void UpdateMotionTimers(u8 *actor, MotionTimerEntry entry)
 {
     f32 timer19;
     f32 timer1B;
@@ -5603,15 +5633,15 @@ static inline void UpdateMotionTimers(u8 *actor, s32 useProtocolConstants)
 
     ResetCode(actor);
     ApplyGravity((s32)actor, 0, 0,
-                 useProtocolConstants ? lbl_801A97B8[0] : lbl_801A9750[0],
-                 useProtocolConstants ? lbl_801A97BC[0] : lbl_801A9754[0]);
+                 MotionTimerZero(entry),
+                 MotionGravityLimit(entry));
 
     motion19 = *(u8 **)(actor + 0xEEC);
     if (motion19[0x7DF] == 0x19) {
         *(f32 *)(motion19 + 0x714) -= lbl_80408E9C;
         refreshed19 = *(u8 **)(actor + 0xEEC);
         timer19 = *(f32 *)(refreshed19 + 0x714);
-        if (timer19 <= (useProtocolConstants ? lbl_801A97B8[0] : lbl_801A9750[0])) {
+        if (timer19 <= MotionTimerZero(entry)) {
             ((s8 *)refreshed19)[0x7DF] = -1;
         }
     }
@@ -5620,7 +5650,7 @@ static inline void UpdateMotionTimers(u8 *actor, s32 useProtocolConstants)
     if (motion26[0x7DF] == 0x26) {
         f32 zero;
         timer26 = *(f32 *)(motion26 + 0x714);
-        zero = useProtocolConstants ? lbl_801A97B8[0] : lbl_801A9750[0];
+        zero = MotionTimerZero(entry);
         do {
             if (timer26 > zero) {
                 *(f32 *)(motion26 + 0x714) = timer26 - lbl_80408E9C;
@@ -5645,7 +5675,7 @@ static inline void UpdateMotionTimers(u8 *actor, s32 useProtocolConstants)
             *(f32 *)(updated1B + 0x714) -= lbl_80408E9C;
             refreshed1B = *(u8 **)(actor + 0xEEC);
             timer1B = *(f32 *)(refreshed1B + 0x714);
-            if (timer1B <= (useProtocolConstants ? lbl_801A97B8[0] : lbl_801A9750[0])) {
+            if (timer1B <= MotionTimerZero(entry)) {
                 ((s8 *)refreshed1B)[0x7DF] = -1;
             } else if ((u32)(*(u16 *)(actor + 0x1074) - 0x1D) <= 1) {
                 fn_801044F0(actor);
@@ -5656,7 +5686,7 @@ static inline void UpdateMotionTimers(u8 *actor, s32 useProtocolConstants)
 
 void Move_PROTOCOL(u8 *actor)
 {
-    UpdateMotionTimers(actor, 1);
+    UpdateMotionTimers(actor, MOTION_PROTOCOL);
     InterfaceCode(actor, *(s32 *)(*(u8 **)(*(u8 **)(actor + 0xEEC) + 0x61C) + 8) & 0xC0, 0x410);
     if (*(s32 *)(actor + 0x20C) & 0x01000000) {
         ForceCode(actor, 0, 0, -1, 0);
@@ -5666,7 +5696,26 @@ void Move_PROTOCOL(u8 *actor)
 
 void fn_800FF014(u8 *actor)
 {
-    UpdateMotionTimers(actor, 0);
+    UpdateMotionTimers(actor, MOTION_FN_800FF014);
+    if (*(s32 *)(actor + 0x20C) & 0x01000000) {
+        ForceCode(actor, 0, 0, -1, 0);
+    }
+    FallLandCode(actor);
+}
+
+void fn_801016E8(u8 *actor)
+{
+    u8 *motion = *(u8 **)(actor + 0xEEC);
+    u8 *pad = *(u8 **)(motion + 0x61C);
+    s32 buttons = *(s32 *)(pad + 8);
+    s32 mask40 = buttons & 0x40;
+    s32 mask80 = buttons & 0x80;
+
+    UpdateMotionTimers(actor, MOTION_FN_801016E8);
+    fn_800EFE7C(actor);
+    fn_800F01C4(actor);
+    fn_800ED214(actor);
+    fn_800F99D4(actor, mask40, mask80, 1, 0, 0);
     if (*(s32 *)(actor + 0x20C) & 0x01000000) {
         ForceCode(actor, 0, 0, -1, 0);
     }
