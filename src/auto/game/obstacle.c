@@ -5508,3 +5508,53 @@ void Move_GEONOSIAN(u8 *actor)
         fn_8006DCD4(lbl_801A993C, actor + 0x90);
     }
 }
+
+s32 fn_800AC058(s32, s32);
+
+void fn_80100D5C(u8 *actor)
+{
+    f32 timer;
+    f32 reset;
+    s32 *pad;
+    s32 pressed;
+    s32 held;
+    s32 trigger;
+    s32 one;
+    u8 *motion;
+    u8 *modeMotion;
+    u8 *resetMotion;
+    u8 *toggleMotion;
+    u8 mode;
+
+    pad = *(s32 **)(*(u8 **)(actor + 0xEEC) + 0x61C);
+    pressed = pad[2] & 0x40;
+    held = pad[1] & 0x40;
+    ResetCode(actor);
+    motion = *(u8 **)(actor + 0xEEC);
+    timer = *(f32 *)(motion + 0x6E0);
+    reset = 0.4f;
+    if (timer > 0.0f) {
+        *(f32 *)(motion + 0x6E0) = timer - lbl_80408E9C;
+    }
+
+    modeMotion = *(u8 **)(actor + 0xEEC);
+    mode = modeMotion[0x7E0];
+    if (mode == 6 && actor[0x28F] == 0) {
+        trigger = pressed != 0 || (held != 0 && *(f32 *)((*(u8 **)(actor + 0xEEC)) + 0x6E0) <= 0.0f);
+        if (trigger) {
+            one = 1;
+            fn_800AC058((*(s32 **)((*(u8 **)(actor + 0xEEC)) + 0x61C))[0], 1);
+            (*(u8 **)(actor + 0xEEC))[0x7BC] = one;
+            (*(u8 **)(actor + 0xEEC))[0x7C5] = one;
+            *(s32 *)(actor + 0xF24) |= 0x80000;
+            resetMotion = *(u8 **)(actor + 0xEEC);
+            *(f32 *)(resetMotion + 0x6E0) = reset;
+            toggleMotion = *(u8 **)(actor + 0xEEC);
+            toggleMotion[0x7DC] = toggleMotion[0x7DC] == 0;
+        }
+    }
+
+    if (*(s32 *)(actor + 0x20C) & 0x01000000) {
+        ForceCode(actor, 0, 0, -1, 0);
+    }
+}
