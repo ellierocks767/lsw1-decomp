@@ -310,3 +310,19 @@ void fn_80126F7C(void *arg0) {
         memset((*(void **)((s8 *)((*(void **)((s8 *)(arg0) + (0xEEC)))) + (0x81C))), 0, 0x600);
     }
 }
+
+s32 fn_8000ABDC(f32, f32);
+
+u16 fn_8012708C(struct nuvec_s *arg0, s32 arg1) {
+    struct nuhspecial_s *special = (struct nuhspecial_s *)(arg1 + 4);
+    struct nuvec_s *pos;
+    u8 *inst;
+
+    inst = (u8 *)fn_8001384C(special);
+    if (inst != NULL) {
+        pos = (struct nuvec_s *)(inst + 0x30);
+    } else {
+        pos = (struct nuvec_s *)((u8 *)fn_80013550((s32)special) + 0x30);
+    }
+    return fn_8000ABDC(pos->x - arg0->x, pos->z - arg0->z);
+}
