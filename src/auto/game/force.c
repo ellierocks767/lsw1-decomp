@@ -7,7 +7,8 @@ typedef struct NUFORCEOBJECT_s {
     u8 unk10[0xc];
     f32 rate;
     u16 flags;
-    u8 unk22[6];
+    s16 id;
+    u8 unk24[4];
     u8 unk28[0x24];
     struct NUFORCEOBJECTPARAMS_s {
         u8 unk0[2];
@@ -25,7 +26,8 @@ typedef struct NUFORCEOBJECT_s {
         struct NUFORCEOBJECT_s *items[0x80];
         s32 count;
     } *group;
-    u8 unk70[8];
+    f32 unk70;
+    u8 unk74[4];
     struct nuvec_s position;
     u8 unk84[0x24];
     struct NUFORCEACTOR_s {
@@ -594,3 +596,37 @@ void fn_801268CC(NUFORCEOBJECT *object) {
         }
     }
 }
+
+#define SCENE_G ((NUFORCESCENE *)lbl_80409410)
+extern f32 lbl_801ACD6C[];
+
+NUFORCEOBJECT *fn_8012647C(s32 id) {
+    NUFORCEOBJECT *object;
+    f32 limit;
+    s32 i;
+
+    if (SCENE_G->unk57C != 0) {
+        return NULL;
+    }
+    i = 0;
+    object = SCENE_G->objects;
+    if (i < SCENE_G->objectCount) {
+        limit = lbl_801ACD6C[0];
+        do {
+            if (!(object->flags & 2)) {
+                s32 type = object->params->unk4;
+
+                if (type != 0xA && type != 0x14 && type != 0x15 && type != 0x16 && type != 0x17 && type != 0x18
+                    && !(object->unk70 > limit)
+                    && (fn_8001384C(&object->special) == NULL || fn_8001384C(&object->special)->flags >= 0)
+                    && object->id == id) {
+                    return object;
+                }
+            }
+            i++;
+            object++;
+        } while (i < SCENE_G->objectCount);
+    }
+    return NULL;
+}
+#undef SCENE_G
