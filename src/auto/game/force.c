@@ -12,10 +12,14 @@ typedef struct NUFORCEOBJECT_s {
     struct NUFORCEOBJECTPARAMS_s {
         u8 unk0[2];
         u16 unk2;
-        u8 unk4[0x1c];
+        s32 unk4;
+        u8 unk8[0x18];
         f32 unk20;
     } *params;
-    u8 unk50[0x18];
+    u8 unk50[0xc];
+    f32 stepA;
+    f32 stepB;
+    f32 stepC;
     f32 timer;
     u8 unk6C[0xc];
     struct nuvec_s position;
@@ -60,7 +64,10 @@ typedef struct NUFORCESAVESTATE_s {
 } NUFORCESAVESTATE;
 
 typedef struct NUFORCESCENE_s {
-    u8 unk0[0x1b4];
+    u8 unk0[0x184];
+    s32 bufPos;
+    s32 bufEnd;
+    u8 unk18C[0x28];
     NUFORCESAVESTATE *save;
     u8 unk1B8[0x3c4];
     s32 unk57C;
@@ -68,10 +75,12 @@ typedef struct NUFORCESCENE_s {
     NUFORCEOBJECT *objects;
     s32 objectCount;
     NUFORCELEVELGROUP *groups;
-    u8 unk598[4];
+    s32 unk598;
     NUFORCEOBJECT **specials;
     s32 specialCount;
-    u8 unk5A4[0x30];
+    u8 unk5A4[0x28];
+    s32 unk5CC;
+    s32 unk5D0;
     NUFORCEENTRY *entries;
     s32 entryCount;
 } NUFORCESCENE;
@@ -415,4 +424,91 @@ s32 fn_801259EC(void) {
     char pad[0x80];
 
     return 0;
+}
+
+void (*fn_80009948(const char *, s32))(const char *, ...);
+extern s32 fn_8013F540();
+extern char str_SourceFile_Force[];
+extern char str_Assert_BufferOverflow_SaveBytes[];
+
+void fn_801271A0(void *arg0) {
+    NUFORCESCENE *scene = arg0;
+    s32 over;
+    s32 a = (scene->bufPos + 3) & ~3;
+    s32 b, c, d, e;
+    scene->objects = (NUFORCEOBJECT *)a;
+    b = a - -0x16E00; scene->groups = (NUFORCELEVELGROUP *)b;
+    c = b - -0xA0; scene->unk598 = c;
+    d = c - -0x18C00; scene->specials = (NUFORCEOBJECT **)d;
+    e = d - -0xB700; scene->unk5D0 = e + 0x600; scene->unk5CC = e;
+    over = e + 0xC00 - scene->bufEnd;
+    scene->bufPos = e + 0xC00;
+    if (over > 0) {
+        fn_80009948(str_SourceFile_Force, 0x6E7)(str_Assert_BufferOverflow_SaveBytes, over + fn_8013F540());
+    }
+}
+
+typedef struct NUFORCESLOT_s {
+    u8 state;
+    u8 count;
+    u8 unk2;
+    u8 flag;
+    f32 timer;
+    struct NUFORCESLOTSRC_s {
+        u8 unk0[0xb0];
+        s32 next;
+    } *src;
+    u8 unkC[8];
+} NUFORCESLOT;
+
+extern f32 lbl_801ACD8C[];
+
+void fn_80126B44(NUFORCEOBJECT *object, NUFORCESLOT *slots, s32 index, s32 mode) {
+    f32 step = lbl_801ACD8C[0];
+    NUFORCESLOT *slot;
+    u8 count;
+    s32 v;
+
+    if (slots[index].count != 0) {
+        switch (mode) {
+        case 20:
+        case 21:
+            step = object->stepA;
+            break;
+        case 10:
+        case 22:
+            step = object->stepB;
+            break;
+        case 23:
+        case 24:
+            step = object->stepC;
+            break;
+        }
+        slot = (NUFORCESLOT *)(index * 0x14 + (s32)slots);
+        slot->flag = 0;
+        v = (u8)(slot->count - 1);
+        slot->timer -= step;
+        slot->count = slot->count - 1;
+        if (v != 0) v = slot->src->next;
+        slot->src = (void *)v;
+        slots->state = 2;
+    }
+}
+
+extern s32 lbl_803FFE9C[];
+extern s32 lbl_8040B23C;
+
+void fn_801269AC(void) {
+    NUFORCEOBJECT *object;
+    s32 i;
+
+    memset(lbl_803FFE9C, 0, 0x600);
+    lbl_8040B23C = 0;
+    object = ((NUFORCESCENE *)lbl_80409410)->objects;
+    for (i = 0; i < ((NUFORCESCENE *)lbl_80409410)->objectCount; i++, object++) {
+        if (object->unkC0 != 0 || object->params->unk4 == 0x1A) {
+            lbl_803FFE9C[lbl_8040B23C] = (s32)object;
+            lbl_8040B23C++;
+        }
+    }
 }
