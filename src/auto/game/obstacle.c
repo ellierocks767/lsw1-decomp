@@ -5324,3 +5324,59 @@ void BigJumpCode(u8 *actor) {
         }
     }
 }
+
+struct BigJumpFlags {
+    u32 hi : 17;
+    u32 bigJump : 1;
+    u32 lo : 14;
+};
+
+void NuMtxToQuat(u8 *actor, Fn800ED36CVec *target, s32 flag, f32 height) {
+    if (!(*(s32 *)(*(u8 **)(actor + 0x64) + 4) & 0x04000000)) {
+        u8 *anim;
+        u8 *p;
+        s32 ang;
+        fn_800ABA78(actor);
+        ResetPlayerContexts(ZIP_P(actor));
+        *(s16 *)(ZIP_P(actor) + 0x7A0) = -1;
+        *(s16 *)(ZIP_P(actor) + 0x7A2) = -1;
+        ZIP_P(actor)[0x7DF] = 0x24;
+        ZIP_P(actor)[0x7DB] = 1;
+        anim = *(u8 **)(*(u8 **)(actor + 0x60) + 0xC);
+        if (*(s32 *)(anim + 0x50) != 0) {
+            *(s16 *)(ZIP_P(actor) + 0x7A6) = 0x14;
+        } else if (*(s32 *)(anim + 0x2C) != 0) {
+            *(s16 *)(ZIP_P(actor) + 0x7A6) = 0xB;
+        } else {
+            *(s16 *)(ZIP_P(actor) + 0x7A6) = 7;
+        }
+        *(f32 *)(ZIP_P(actor) + 0x718) = AnimDuration(*(s16 *)(actor + 0x1074), *(s16 *)(ZIP_P(actor) + 0x7A6), 0.0f, 0.0f, 1);
+        p = ZIP_P(actor);
+        if (*(f32 *)(p + 0x718) == 0.0f) {
+            *(f32 *)(p + 0x718) = 1.0f;
+            *(s16 *)(ZIP_P(actor) + 0x7A6) = 6;
+        } else {
+            fn_80095558(actor + 8, -1);
+        }
+        *(f32 *)(ZIP_P(actor) + 0x714) = 0.0f;
+        *(Fn800ED36CVec *)(ZIP_P(actor) + 0x5EC) = *(Fn800ED36CVec *)(actor + 0x6C);
+        *(Fn800ED36CVec *)(ZIP_P(actor) + 0x5F8) = *target;
+        if (*(s16 *)(actor + 0x1074) == 0xF) {
+            *(f32 *)(ZIP_P(actor) + 0x5FC) -= *(f32 *)(actor + 0x101C) * *(f32 *)(actor + 0xB8);
+        }
+        {
+            u8 *q = ZIP_P(actor);
+            ang = fn_8000ABDC(target->x - *(f32 *)(q + 0x5EC), target->z - *(f32 *)(q + 0x5F4));
+        }
+        ((struct BigJumpFlags *)(actor + 0xF28))->bigJump = flag;
+        *(s16 *)(actor + 0x1068) = ang;
+        *(s16 *)(actor + 0x1066) = ang;
+        *(s16 *)(actor + 0x27E) = ang;
+        PlayJumpSfx(actor, 2);
+        *(f32 *)(actor + 0xF30) = height;
+        *(s32 *)(actor + 0x440) |= 0x20;
+        if (height < 0.0f) {
+            *(f32 *)(actor + 0xF30) = 0.0f;
+        }
+    }
+}
