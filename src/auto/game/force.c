@@ -69,7 +69,9 @@ typedef struct NUFORCEENTRY_s {
 typedef struct NUFORCELEVELGROUP_s {
     u8 unk0;
     u8 count;
-    u8 unk2[6];
+    u8 unk2;
+    u8 active;
+    u8 unk4[4];
     NUFORCEOBJECT *head;
     u8 unkC[8];
 } NUFORCELEVELGROUP;
@@ -733,3 +735,41 @@ void RattleForce(NUFORCEOBJECT *object, f32 dx, f32 dy, f32 dz) {
         fn_8006DCD4((const char *)lbl_801ACD58, &object->position);
     }
 }
+
+extern NUFORCEOBJECT *lbl_803EAEC4[];
+extern u8 lbl_803EAF84[];
+extern void fn_8013F0AC(s32);
+
+#define SCENE_G ((NUFORCESCENE *)lbl_80409410)
+static inline s32 ForceGroupReady(NUFORCESCENE *scene, NUFORCEOBJECT *object) {
+    s32 groupIndex = object->params->index;
+
+    if (object != NULL && groupIndex > -1 && groupIndex <= 0x7F && (object->params->unk4 == 0xA || object->params->unk4 == 0x14 || object->params->unk4 == 0x15 || object->params->unk4 == 0x16 || object->params->unk4 == 0x17 || object->params->unk4 == 0x18) && scene != NULL && scene->groups[groupIndex].active != 0) {
+        return 1;
+    }
+    return 0;
+}
+void fn_8012676C(s32 index) {
+    NUFORCEOBJECT *head;
+    NUFORCELEVELGROUP *group;
+    s32 i;
+
+    if (lbl_803EAF84[index] == 0) {
+        if (ForceGroupReady(SCENE_G, lbl_803EAEC4[0])) {
+            group = &SCENE_G->groups[lbl_803EAEC4[0]->params->index];
+            if (group != NULL) {
+                head = group->head;
+                i = group->count - 1;
+                while (head != NULL && i >= 0 && head == lbl_803EAEC4[i]) {
+                    head = head->next;
+                    i--;
+                }
+                if (i < 0) {
+                    lbl_803EAF84[index] = 1;
+                    fn_8013F0AC(index);
+                }
+            }
+        }
+    }
+}
+#undef SCENE_G
