@@ -18,7 +18,9 @@ typedef struct NUFORCEOBJECT_s {
         s32 index;
         u8 unkC[0x14];
         f32 unk20;
-        u8 unk24[0x28];
+        u8 unk24[0x10];
+        u32 unk34;
+        u8 unk38[0x18];
         u32 soundBits;
     } *params;
     u8 unk50[0xc];
@@ -37,12 +39,31 @@ typedef struct NUFORCEOBJECT_s {
     u8 clipBox[0x8];
     f32 clipValue;
     struct NUFORCEACTOR_s {
-        u8 unk0[0x284];
+        u8 unk0[0x20C];
+        u32 flags20C;
+        u8 unk210[0x284 - 0x210];
         s8 unk284;
         u8 unk285[0xEEC - 0x285];
         struct NUFORCEACTORPLAYER_s {
             u8 unk0[0x620];
-            s32 unk620;
+            struct NUFORCEOBJECT_s *object;
+            u8 unk624[0x64C - 0x624];
+            struct NUFORCEACTORLINK_s {
+                u8 unk0[0xE8];
+                f32 unkE8;
+                u8 unkEC[0xFE];
+                s8 unk1EA;
+            } *link;
+            struct NUFORCEACTOR_s *other650;
+            s32 unk654;
+            u8 unk658[0x678 - 0x658];
+            struct NUFORCEACTOR_s *other678;
+            u8 unk67C[0x6E8 - 0x67C];
+            f32 unk6E8;
+            u8 unk6EC[0x73C - 0x6EC];
+            f32 unk73C;
+            u8 unk740[0x7DF - 0x740];
+            s8 state;
         } *player;
     } *actor;
     u8 unkAC[4];
@@ -589,7 +610,7 @@ void fn_801268CC(NUFORCEOBJECT *object) {
                     items++;
                     child->flags = (child->flags | 0x100) & 0xEFFF;
                     if (child->actor != NULL) {
-                        child->actor->player->unk620 = 0;
+                        child->actor->player->object = NULL;
                         fn_80103590(child->actor, 0);
                         child->actor = NULL;
                     }
@@ -599,7 +620,7 @@ void fn_801268CC(NUFORCEOBJECT *object) {
         } else {
             object->flags = (object->flags | 0x100) & 0xEFFF;
             if (object->actor != NULL) {
-                object->actor->player->unk620 = 0;
+                object->actor->player->object = NULL;
                 fn_80103590(object->actor, 0);
                 object->actor = NULL;
             }
@@ -773,3 +794,148 @@ void fn_8012676C(s32 index) {
     }
 }
 #undef SCENE_G
+
+#define SCENE_G ((NUFORCESCENE *)lbl_80409410)
+extern f32 lbl_801ACD70[];
+extern f32 lbl_801ACD74[];
+extern f32 lbl_801ACD78[];
+extern f32 lbl_801ACD7C[];
+extern f32 fn_8000CD08(void *, s32, struct nuvec_s *);
+
+NUFORCEOBJECT *fn_80126584(s32 arg0, struct nuvec_s *arg1, f32 farg0) {
+    struct nuvec_s sp8;
+    NUFORCEOBJECT *best;
+    NUFORCEOBJECT *object;
+    f32 bestDist;
+    f32 dist;
+    f32 dot;
+    f32 limitA;
+    f32 nearLimit;
+    f32 midLimit;
+    s32 i;
+    s32 angle;
+    s32 type;
+    s32 skip;
+    struct nuinstanim_s *anim;
+
+    if (SCENE_G->unk57C != 0) {
+        return NULL;
+    }
+    best = NULL;
+    object = SCENE_G->objects;
+    bestDist = lbl_801ACD70[0];
+    i = 0;
+    if (i < SCENE_G->objectCount) {
+        limitA = lbl_801ACD74[0];
+        nearLimit = lbl_801ACD78[0];
+        midLimit = lbl_801ACD7C[0];
+        do {
+            if (object->unkC0 != 0 && (object->params->unk34 & 0x20000000)) {
+                if ((object->flags & 0x101) == 0) {
+                    if ((object->flags & 2) || (type = object->params->unk4) == 0xA || type == 0x14 || type == 0x15
+                        || type == 0x16 || type == 0x17 || type == 0x18 || object->unk70 > limitA
+                        || ((anim = fn_8001384C(&object->special)), skip = 0, anim != NULL && anim->flags < 0)) {
+                        skip = 1;
+                    }
+                    if (skip == 0) {
+                        dist = fn_8000CD08(&object->position, arg0, &sp8);
+                        if (dist < farg0) {
+                            NuVecNorm(&sp8, &sp8);
+                            dot = NuVecDot(&sp8, arg1);
+                            if (dist < nearLimit) {
+                                angle = 0x38E3;
+                            } else {
+                                angle = dist < midLimit ? 0x238E : 0xE38;
+                            }
+                            if (dot > NuCosApprox(angle) && dist < bestDist) {
+                                bestDist = dist;
+                                best = object;
+                            }
+                        }
+                    }
+                }
+            }
+            i++;
+            object++;
+        } while (i < SCENE_G->objectCount);
+    }
+    return best;
+}
+#undef SCENE_G
+
+extern void fn_800B00B8(void *, f32, f32);
+extern f32 lbl_801ACD64[];
+extern f32 lbl_801ACD68[];
+extern f32 lbl_80409710;
+
+void fn_801261FC(struct NUFORCEACTOR_s *actor, s32 arg1) {
+    switch (actor->player->state) {
+    case 9: {
+        NUFORCEOBJECT *object;
+
+        if (actor->flags20C & 0x01000000) {
+            fn_800B00B8(MenuHeader, lbl_801ACD64[0], lbl_801ACD68[0]);
+        }
+        object = actor->player->object;
+        if (object != NULL) {
+            if (object->params->unk4 == 8) {
+                s32 i;
+
+                for (i = 0; i < actor->player->object->group->count; i++) {
+                    NUFORCEOBJECT *child = actor->player->object->group->items[i];
+
+                    if (child->flags & 2) {
+                        child->flags ^= 2;
+                    }
+                }
+            } else if (object->flags & 2) {
+                object->flags ^= 2;
+            }
+        }
+        fn_80103590(actor, arg1);
+        break;
+    }
+    case 31: {
+        struct NUFORCEACTOR_s *other = actor->player->other678;
+
+        if (other != NULL) {
+            if (other->player->state == 0x20) {
+                other->player->state = -1;
+                other->player->other678 = NULL;
+            }
+            actor->player->other678 = NULL;
+        }
+        fn_80103590(actor, arg1);
+        break;
+    }
+    case 33:
+        if (actor->player->link != NULL) {
+            actor->player->link->unk1EA &= ~(1 << actor->unk284);
+            if (actor->player->link->unk1EA == 0) {
+                actor->player->link->unk1EA = -1;
+            }
+            actor->player->link->unkE8 = lbl_80409710;
+            actor->player->link = NULL;
+        }
+        actor->player->state = -1;
+        fn_80103590(actor, arg1);
+        break;
+    case 34:
+        if (actor->player->other650 != NULL) {
+            actor->player->other650->player->state = -1;
+            actor->player->other650 = NULL;
+        }
+        actor->player->unk73C = lbl_801ACD68[0];
+        fn_80103590(actor, arg1);
+        /* fallthrough */
+    case 39:
+        actor->player->unk654 = 0;
+        fn_80103590(actor, arg1);
+        break;
+    case 40:
+        actor->player->state = -1;
+        actor->player->unk6E8 = lbl_801ACD68[0];
+        break;
+    }
+    actor->player->other650 = NULL;
+}
