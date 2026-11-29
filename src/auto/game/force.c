@@ -4,7 +4,7 @@
 typedef struct NUFORCEOBJECT_s {
     u8 unk0[4];
     struct nuhspecial_s special;
-    u8 unk10[0xc];
+    struct nuvec_s origin;
     f32 rate;
     u16 flags;
     s16 id;
@@ -713,3 +713,23 @@ void fn_801236A8(s32 slot, NUFORCEOBJECT *object, s16 *done) {
     done[object->params->index] = 1;
 }
 #undef SCENE_G
+
+extern s32 fn_800B9ED4(void);
+extern f32 lbl_801ACDA0[];
+extern f32 lbl_801ACDA4[];
+extern f32 lbl_801ACDA8[];
+extern s32 lbl_801ACD58[];
+extern void *fn_80013550(s32);
+
+void RattleForce(NUFORCEOBJECT *object, f32 dx, f32 dy, f32 dz) {
+    NUFORCEPOSOBJ *target = fn_80013550((s32)&object->special);
+    f32 a, b, c;
+    target->pos.x = object->origin.x + ((f32)fn_800B9ED4() * (a = lbl_801ACDA0[0]) * (b = lbl_801ACDA4[0]) - (c = lbl_801ACDA8[0])) + dx;
+    target->pos.y = object->origin.y + ((f32)fn_800B9ED4() * a * b - c) + dy;
+    target->pos.z = object->origin.z + ((f32)fn_800B9ED4() * a * b - c) + dz;
+    if (object->slotIds[0] != -1) {
+        fn_8006DE5C(object->slotIds[0], &object->position);
+    } else {
+        fn_8006DCD4((const char *)lbl_801ACD58, &object->position);
+    }
+}
