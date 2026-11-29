@@ -350,3 +350,32 @@ void fn_80126FDC(void *arg0) {
         memset(lbl_804011EC, 0, 0x600);
     }
 }
+
+typedef struct NUFORCEPOSOBJ_s {
+    u8 unk0[0x30];
+    struct nuvec_s pos;
+} NUFORCEPOSOBJ;
+
+void fn_80126EC8(NUFORCEPOSOBJ *obj, struct nuvec_s *src, s32 mode, f32 amount) {
+    obj->pos = *src;
+    switch (mode) {
+    case 20:
+        obj->pos.x += amount;
+        break;
+    case 21:
+        obj->pos.x -= amount;
+        break;
+    case 10:
+        obj->pos.y += amount;
+        break;
+    case 22:
+        obj->pos.y -= amount;
+        break;
+    case 23:
+        obj->pos.z += amount;
+        break;
+    case 24:
+        obj->pos.z -= amount;
+        break;
+    }
+}
