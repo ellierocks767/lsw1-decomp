@@ -3929,7 +3929,7 @@ void TriggerObstacle(u8 *obj, u8 *player)
     }
 }
 
-s32 fn_800FAE64(s32, s32);
+void fn_800FAE64(u8 *, s32);
 extern f32 lbl_801A9744[];
 extern const f32 lbl_801A9748[];
 
@@ -3995,7 +3995,7 @@ void fn_800FEBEC(s32 arg0) {
     }
     fn_800F99D4((void *) arg0, (*(s32 *)((s8 *)((*(void **)((s8 *)((*(void **)((s8 *)(arg0) + (0xEEC)))) + (0x61C)))) + (8))) & 0x40, 0, 0, 0, 0);
     if ((s16) (*(u16 *)((s8 *)(arg0) + (0x1074))) == 0x3F) {
-        fn_800FAE64(arg0, (*(s32 *)((s8 *)((*(void **)((s8 *)((*(void **)((s8 *)(arg0) + (0xEEC)))) + (0x61C)))) + (8))) & 0x80);
+        fn_800FAE64((u8 *)arg0, (*(s32 *)((s8 *)((*(void **)((s8 *)((*(void **)((s8 *)(arg0) + (0xEEC)))) + (0x61C)))) + (8))) & 0x80);
     }
     if ((*(s32 *)((s8 *)(arg0) + (0x20C))) & 0x01000000) {
         ForceCode((void *) arg0, 0, 0, -1, 0);
@@ -5595,5 +5595,63 @@ void fn_800FA720(u8 *actor, s32 enabled)
         if (*(f32 *)(nextState + 0x714) > 0.0f) {
             *(s8 *)(nextState + 0x7DF) = 0x18;
         }
+    }
+}
+
+f32 *fn_80095724(struct socksys_list_s *, s32);
+
+void fn_800FAE64(u8 *actor, s32 enabled)
+{
+    u8 *state = ZIP_P(actor);
+    u8 mode = state[0x7DF];
+
+    if ((s8)mode == 0x1E) {
+        f32 *actionFrame = (f32 *)fn_80095630((struct socksys_b_s *)(actor + 8), 0x1B, 1, 0);
+        if (actionFrame != NULL) {
+            f32 *frames = fn_80095724(*(struct socksys_list_s **)(actor + 0x60), 0x1B);
+            u8 *timerState;
+            u8 *nextState;
+            f32 timer;
+            f32 zero;
+
+            if (frames != NULL) {
+                f32 riseStart = frames[0];
+                f32 riseEnd;
+                f32 fallStart;
+                f32 fallEnd;
+
+                if (riseStart >= 1.0f &&
+                    (riseEnd = frames[1]) >= 1.0f &&
+                    (fallStart = frames[2]) >= 1.0f &&
+                    (fallEnd = frames[3]) >= 1.0f) {
+                    f32 frame = *actionFrame;
+
+                    if (frame <= riseStart) {
+                        *(f32 *)(ZIP_P(actor) + 0x6B4) = 0.0f;
+                    } else if (frame < riseEnd) {
+                        *(f32 *)(ZIP_P(actor) + 0x6B4) = (frame - riseStart) / (riseEnd - riseStart);
+                    } else if (frame < fallStart) {
+                        *(f32 *)(ZIP_P(actor) + 0x6B4) = 1.0f;
+                    } else if (frame < fallEnd) {
+                        *(f32 *)(ZIP_P(actor) + 0x6B4) = 1.0f - (frame - fallStart) / (fallEnd - fallStart);
+                    } else {
+                        *(f32 *)(ZIP_P(actor) + 0x6B4) = 0.0f;
+                    }
+                }
+            }
+            timerState = ZIP_P(actor);
+            *(f32 *)(timerState + 0x714) = *(f32 *)(timerState + 0x714) - lbl_80408E9C;
+            nextState = ZIP_P(actor);
+            timer = *(f32 *)(nextState + 0x714);
+            zero = 0.0f;
+            if (timer <= zero) {
+                *(s8 *)(nextState + 0x7DF) = -1;
+                *(f32 *)(ZIP_P(actor) + 0x6B4) = zero;
+            }
+        }
+    } else if (enabled != 0 && (s8)mode == -1 &&
+               ((s32 *)*(u8 **)(*(u8 **)(actor + 0x60) + 0xC))[0x1B] != 0) {
+        state[0x7DF] = 0x1E;
+        *(f32 *)(ZIP_P(actor) + 0x714) = AnimDuration(*(s16 *)(actor + 0x1074), 0x1B, 0.0f, 0.0f, 1);
     }
 }
