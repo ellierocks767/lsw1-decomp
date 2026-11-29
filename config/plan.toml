@@ -3140,3 +3140,7 @@ reason = "best 129/132: motion pointer loads late into r9 between the gravity co
 [[parked]]
 function = "fn_80100910"
 reason = "best 55/72 with correct four-byte table indexing (sweep 56/72 scales an already byte-scaled index): the compiler retains the frame table base across blocks instead of reloading it; next: recover the original array/slot aliasing and compare layout from other callers using both tables"
+
+[[parked]]
+function = "fn_800FE878"
+reason = "best 107/123: GCC merges the separate state 0x19 and 0x1B loads and hoists a result constant across the float comparison; next: compare the original branch grouping with other animation selectors using this timer tail"
