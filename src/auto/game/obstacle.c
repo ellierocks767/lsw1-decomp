@@ -5587,6 +5587,8 @@ extern f32 lbl_801A9750[];
 extern f32 lbl_801A9754[];
 extern f32 lbl_801A9700[];
 extern f32 lbl_801A9704[];
+extern f32 lbl_801A98C8[];
+extern f32 lbl_801A98CC[];
 extern f32 lbl_801A992C[];
 extern f32 lbl_801A9930[];
 extern f32 lbl_801A98B0[];
@@ -5597,7 +5599,8 @@ typedef enum {
     MOTION_PROTOCOL,
     MOTION_FN_801016E8,
     MOTION_KAADU,
-    MOTION_ASTROMECH
+    MOTION_ASTROMECH,
+    MOTION_FN_80100C38
 } MotionTimerEntry;
 
 static inline f32 MotionTimerZero(MotionTimerEntry entry)
@@ -5613,6 +5616,9 @@ static inline f32 MotionTimerZero(MotionTimerEntry entry)
     }
     if (entry == MOTION_ASTROMECH) {
         return lbl_801A9700[0];
+    }
+    if (entry == MOTION_FN_80100C38) {
+        return lbl_801A98C8[0];
     }
     return lbl_801A9750[0];
 }
@@ -5630,6 +5636,9 @@ static inline f32 MotionGravityLimit(MotionTimerEntry entry)
     }
     if (entry == MOTION_ASTROMECH) {
         return lbl_801A9704[0];
+    }
+    if (entry == MOTION_FN_80100C38) {
+        return lbl_801A98CC[0];
     }
     return lbl_801A9754[0];
 }
@@ -5677,7 +5686,7 @@ static inline void UpdateMotionTimers(u8 *actor, MotionTimerEntry entry)
         refreshed26 = *(u8 **)(actor + 0xEEC);
         if (*(f32 *)(refreshed26 + 0x714) <= zero && actor[0x285] != 0) {
             ((s8 *)refreshed26)[0x7DF] = -1;
-            if (entry == MOTION_ASTROMECH) {
+            if (entry == MOTION_ASTROMECH || entry == MOTION_FN_80100C38) {
                 *(f32 *)(actor + 0x80) = *(f32 *)(actor + 0x78) = zero;
             } else {
                 *(f32 *)(actor + 0x78) = zero;
@@ -5688,7 +5697,7 @@ static inline void UpdateMotionTimers(u8 *actor, MotionTimerEntry entry)
 
     ForcedBackCode(actor);
     fn_800EC0A0(actor);
-    if (entry == MOTION_KAADU) {
+    if (entry == MOTION_KAADU || entry == MOTION_FN_80100C38) {
         return;
     }
     motion1B = *(u8 **)(actor + 0xEEC);
@@ -5831,6 +5840,14 @@ void Move_KAADU(u8 *actor)
     } else {
         randomValue = fn_800B9ED4();
         *(f32 *)(*(u8 **)(actor + 0xEEC) + 0x77C) = (f32)randomValue * lbl_801A98C0[0];
+    }
+}
+
+void fn_80100C38(u8 *actor)
+{
+    UpdateMotionTimers(actor, MOTION_FN_80100C38);
+    if (*(s32 *)(actor + 0x20C) & 0x01000000) {
+        ForceCode(actor, 0, 0, -1, 0);
     }
 }
 
