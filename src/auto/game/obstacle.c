@@ -5432,3 +5432,79 @@ u8 *fn_800ECC68(u8 *actor, s32 flags, f32 distanceLimit) {
     lbl_8040A730 = bestd;
     return best;
 }
+
+void fn_800EF000(u8 *, s32, s32, s32);
+extern s32 lbl_801A993C[];
+extern f32 lbl_804098B0;
+extern f32 lbl_801A9948[];
+extern f32 lbl_801A994C[];
+
+void Move_GEONOSIAN(u8 *actor)
+{
+    f32 timer19;
+    f32 timer26;
+    f32 remaining;
+    f32 zero;
+    f32 gravity;
+    s32 buttons;
+    s32 mask80;
+    s32 mask40;
+    s32 mask20;
+    u8 *motion;
+    u8 *refreshedMotion;
+    u8 *remainingMotion;
+    u8 *pad;
+
+    motion = *(u8 **)(actor + 0xEEC);
+    pad = *(u8 **)(motion + 0x61C);
+    buttons = *(s32 *)(pad + 8);
+    mask40 = buttons & 0x40;
+    mask20 = buttons & 0x20;
+    mask80 = buttons & 0x80;
+    ResetCode(actor);
+    (*(u8 **)(actor + 0xEEC))[0x7B4] = 1;
+    if ((*(u8 **)(actor + 0xEEC))[0x7CB] == 1) {
+        gravity = lbl_804098B0;
+    } else {
+        gravity = lbl_801A9948[0];
+    }
+    ApplyGravity((s32)actor, 0, 0, gravity, lbl_801A994C[0]);
+
+    motion = *(u8 **)(actor + 0xEEC);
+    if (motion[0x7DF] == 0x19) {
+        *(f32 *)(motion + 0x714) -= lbl_80408E9C;
+        refreshedMotion = *(u8 **)(actor + 0xEEC);
+        zero = lbl_801A9948[0];
+        timer19 = *(f32 *)(refreshedMotion + 0x714);
+        if (timer19 <= zero) {
+            ((s8 *)refreshedMotion)[0x7DF] = -1;
+        }
+    }
+
+    motion = *(u8 **)(actor + 0xEEC);
+    if (motion[0x7DF] == 0x26) {
+        timer26 = *(f32 *)(motion + 0x714);
+        if (timer26 > 0.0f) {
+            *(f32 *)(motion + 0x714) = timer26 - lbl_80408E9C;
+        }
+        remainingMotion = *(u8 **)(actor + 0xEEC);
+        remaining = *(f32 *)(remainingMotion + 0x714);
+        if (remaining <= 0.0f && actor[0x285] != 0) {
+            ((s8 *)remainingMotion)[0x7DF] = -1;
+            *(f32 *)(actor + 0x78) = 0.0f;
+            *(f32 *)(actor + 0x80) = 0.0f;
+        }
+    }
+
+    ForcedBackCode(actor);
+    fn_800EC0A0(actor);
+    fn_800EF000(actor, mask20, 0, 0);
+    fn_800F99D4(actor, mask40, mask80, 0, 1, 0);
+    if (*(s32 *)(actor + 0x20C) & 0x01000000) {
+        ForceCode(actor, 0, 0, -1, 0);
+    }
+    FallLandCode(actor);
+    if ((*(u8 **)(actor + 0xEEC))[0x7CB] == 1) {
+        fn_8006DCD4(lbl_801A993C, actor + 0x90);
+    }
+}
