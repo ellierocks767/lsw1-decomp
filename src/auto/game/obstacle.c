@@ -5585,6 +5585,8 @@ extern f32 lbl_801A97BC[];
 
 extern f32 lbl_801A9750[];
 extern f32 lbl_801A9754[];
+extern f32 lbl_801A96EC[];
+extern f32 lbl_801A96F0[];
 extern f32 lbl_801A9700[];
 extern f32 lbl_801A9704[];
 extern f32 lbl_801A98C8[];
@@ -5603,7 +5605,8 @@ typedef enum {
     MOTION_KAADU,
     MOTION_ASTROMECH,
     MOTION_FN_80100C38,
-    MOTION_FN_801013FC
+    MOTION_FN_801013FC,
+    MOTION_FN_800FE2A0
 } MotionTimerEntry;
 
 static inline f32 MotionTimerZero(MotionTimerEntry entry)
@@ -5625,6 +5628,9 @@ static inline f32 MotionTimerZero(MotionTimerEntry entry)
     }
     if (entry == MOTION_FN_801013FC) {
         return lbl_801A991C[0];
+    }
+    if (entry == MOTION_FN_800FE2A0) {
+        return lbl_801A96EC[0];
     }
     return lbl_801A9750[0];
 }
@@ -5648,6 +5654,9 @@ static inline f32 MotionGravityLimit(MotionTimerEntry entry)
     }
     if (entry == MOTION_FN_801013FC) {
         return lbl_801A9920[0];
+    }
+    if (entry == MOTION_FN_800FE2A0) {
+        return lbl_801A96F0[0];
     }
     return lbl_801A9754[0];
 }
@@ -5696,7 +5705,7 @@ static inline void UpdateMotionTimers(u8 *actor, MotionTimerEntry entry)
         if (*(f32 *)(refreshed26 + 0x714) <= zero && actor[0x285] != 0) {
             ((s8 *)refreshed26)[0x7DF] = -1;
             if (entry == MOTION_ASTROMECH || entry == MOTION_FN_80100C38 ||
-                entry == MOTION_FN_801013FC) {
+                entry == MOTION_FN_801013FC || entry == MOTION_FN_800FE2A0) {
                 *(f32 *)(actor + 0x80) = *(f32 *)(actor + 0x78) = zero;
             } else {
                 *(f32 *)(actor + 0x78) = zero;
@@ -5707,7 +5716,8 @@ static inline void UpdateMotionTimers(u8 *actor, MotionTimerEntry entry)
 
     ForcedBackCode(actor);
     fn_800EC0A0(actor);
-    if (entry == MOTION_KAADU || entry == MOTION_FN_80100C38 || entry == MOTION_FN_801013FC) {
+    if (entry == MOTION_KAADU || entry == MOTION_FN_80100C38 || entry == MOTION_FN_801013FC ||
+        entry == MOTION_FN_800FE2A0) {
         return;
     }
     motion1B = *(u8 **)(actor + 0xEEC);
@@ -5731,6 +5741,25 @@ static inline void UpdateMotionTimers(u8 *actor, MotionTimerEntry entry)
 void ZapCode(u8 *, s32);
 void fn_800ED648(u8 *, s32, s32, s32, s32, s32, s32);
 extern s32 lbl_801A96F8[];
+
+void fn_800FE2A0(u8 *actor)
+{
+    u8 *motion = *(u8 **)(actor + 0xEEC);
+    u8 *pad = *(u8 **)(motion + 0x61C);
+    s32 pressed = *(s32 *)(pad + 8);
+    s32 held = *(s32 *)(pad + 4);
+    s32 held40 = held & 0x40;
+    s32 pressed40 = pressed & 0x40;
+    s32 pressed20 = pressed & 0x20;
+    s32 held20 = held & 0x20;
+
+    UpdateMotionTimers(actor, MOTION_FN_800FE2A0);
+    fn_800ED648(actor, pressed20, held20, 9, pressed40, held40, -1);
+    if (*(s32 *)(actor + 0x20C) & 0x01000000) {
+        ForceCode(actor, 0, 0, -1, 0);
+    }
+    FallLandCode(actor);
+}
 
 void Move_ASTROMECH(u8 *actor)
 {
