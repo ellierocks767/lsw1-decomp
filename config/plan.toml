@@ -3284,3 +3284,7 @@ reason = "best 134/213: mine hoists &special/&sp18 and saves r16; target keeps m
 [[parked]]
 function = "fn_80123B34"
 reason = "best 160/217: ha-reg hoists and f31 load differ, one extra saved reg; ~14 candidates; next: shrink live ranges"
+
+[[parked]]
+function = "fn_801237E4"
+reason = "best 188/212: 3 extra-insn gaps (target lwz r0/mr r11,r0 for slotIds[0]; srwi r11 + separate cmpwi instead of record srwi.); next: permuter run on work/hc/force_b.c"

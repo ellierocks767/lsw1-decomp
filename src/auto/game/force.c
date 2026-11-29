@@ -747,6 +747,83 @@ void fn_801236A8(s32 slot, NUFORCEOBJECT *object, s16 *done) {
     }
     done[object->params->index] = 1;
 }
+
+extern f32 lbl_801ACCAC[];
+s32 fn_801237E4(s32 slot, NUFORCEOBJECT *object, s16 *done) {
+    struct nuinstanim_s *anim;
+    s32 sound;
+    s32 isSmash = object->params->unk4 == 0x19;
+
+    if (!isSmash && ((object->params->unk34 & 0x90000000) == 0 || (object->params->unk14 & 0x400000) != 0)) {
+        return 0;
+    }
+    anim = fn_8001384C(&object->special);
+    if (anim != NULL || object->params->unk4 == 0x19) {
+        s32 id = object->slotIds[0];
+        sound = id;
+        if (id != -1) {
+            if ((anim != NULL && anim->flags < 0) || isSmash == 1) {
+                if ((anim != NULL && anim->ltime > lbl_801ACCAC[0]) || isSmash == 1) {
+                    if (fn_8006DEB8(sound) != 0) {
+                        if (object->params->unk4 == 8) {
+                            if (done[object->params->index] == 0) {
+                                fn_8006DE5C(object->slotIds[0], FORCE_SOUND_POS(object));
+                                done[object->params->index] = 1;
+                            }
+                        } else {
+                            fn_8006DE5C(object->slotIds[0], (void *)(object->unkC1 + 0x13));
+                        }
+                    } else if (object->params->unk4 == 8) {
+                        if (lbl_80400BEC[object->params->index] == 0) {
+                            fn_8006DE5C(object->slotIds[0], FORCE_SOUND_POS(object));
+                            lbl_80400BEC[object->params->index] = 1;
+                        }
+                    } else if (lbl_804005EC[slot] == 0) {
+                        fn_8006DE5C(object->slotIds[0], (void *)(object->unkC1 + 0x13));
+                        lbl_804005EC[slot] = 1;
+                    }
+                }
+            } else if (anim != NULL) {
+                sound = anim->flags < 0;
+                if (sound == 0) {
+                    if (object->params->unk4 == 8) {
+                        lbl_80400BEC[object->params->index] = sound;
+                    } else {
+                        lbl_804005EC[slot] = sound;
+                    }
+                }
+            }
+        } else {
+            u32 bits = object->params->soundBits;
+            if ((bits & 0xF0000000) != 0x30000000 && anim != NULL) {
+                sound = anim->flags < 0;
+                if (sound != 0) {
+                    if (anim->ltime > lbl_801ACCAC[0]) {
+                        if (object->params->unk4 == 8) {
+                            fn_801236A8(slot, object, done);
+                        } else if (SCENE_G->sounds[bits >> 28] != -1) {
+                            if (fn_8006DEB8(SCENE_G->sounds[bits >> 28]) != 0) {
+                                fn_8006DE5C(SCENE_G->sounds[object->params->soundBits >> 28], (void *)(object->unkC1 + 0x13));
+                            } else if (lbl_804005EC[slot] == 0) {
+                                fn_8006DE5C(SCENE_G->sounds[object->params->soundBits >> 28], (void *)(object->unkC1 + 0x13));
+                                lbl_804005EC[slot] = 1;
+                            }
+                        } else {
+                            fn_8006DCD4((const char *)lbl_801ACCA0, (void *)(object->unkC1 + 0x13));
+                        }
+                    }
+                } else {
+                    if (object->params->unk4 == 8) {
+                        lbl_80400BEC[object->params->index] = sound;
+                    } else {
+                        lbl_804005EC[slot] = sound;
+                    }
+                }
+            }
+        }
+    }
+    return 1;
+}
 #undef SCENE_G
 
 extern s32 fn_800B9ED4(void);
@@ -763,9 +840,9 @@ void RattleForce(NUFORCEOBJECT *object, f32 dx, f32 dy, f32 dz) {
     target->pos.y = object->origin.y + ((f32)fn_800B9ED4() * a * b - c) + dy;
     target->pos.z = object->origin.z + ((f32)fn_800B9ED4() * a * b - c) + dz;
     if (object->slotIds[0] != -1) {
-        fn_8006DE5C(object->slotIds[0], &object->position);
+        fn_8006DE5C(object->slotIds[0], (void *)(object->unkC1 + 0x13));
     } else {
-        fn_8006DCD4((const char *)lbl_801ACD58, &object->position);
+        fn_8006DCD4((const char *)lbl_801ACD58, (void *)(object->unkC1 + 0x13));
     }
 }
 
