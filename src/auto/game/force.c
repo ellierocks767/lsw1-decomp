@@ -222,3 +222,91 @@ noActor:
         JudderGameCamera(MenuHeader, 2, 0, amount);
     }
 }
+
+s32 NuFileExists(void *);
+s32 edforLoadPage(s32 *, void *);
+void fn_80127FBC(void *);
+s32 memset();
+int sprintf(void *, void *, ...);
+extern s32 str_Format_ForFile[];
+
+void LoadForceFile(void *arg0) {
+    char sp8[0x100];
+    s32 temp_r9;
+
+    memset(arg0 + 0x5A8, 0, 0x20);
+    (*(s32 *)((s8 *)(arg0) + (0x5C8))) = 0;
+    temp_r9 = ((*(s32 *)((s8 *)(arg0) + (0x184))) + 3) & 0xFFFFFFFC;
+    (*(s32 *)((s8 *)(arg0) + (0x580))) = temp_r9;
+    (*(s32 *)((s8 *)(arg0) + (0x184))) = (s32) (temp_r9 + 0x7800);
+    fn_80127FBC(arg0);
+    (*(s32 *)((s8 *)(arg0) + (0x184))) = (s32) (((*(s32 *)((s8 *)(arg0) + (0x184))) + 0x3F) & 0xFFFFFFC0);
+    sprintf(sp8, str_Format_ForFile, arg0 + 0x80);
+    if (NuFileExists(sp8) != 0) {
+        edforLoadPage(sp8, arg0);
+    }
+}
+
+void fn_80126A54(void *arg0) {
+    s32 var_ctr;
+    void *var_r3;
+
+    var_r3 = arg0;
+    var_ctr = 8;
+    do {
+        (*(s8 *)((s8 *)(var_r3) + (1))) = 0;
+        (*(s8 *)((s8 *)(var_r3) + (2))) = 0;
+        (*(s8 *)((s8 *)(var_r3) + (3))) = 0;
+        (*(f32 *)((s8 *)(var_r3) + (4))) = (f32) 0.0f;
+        var_r3 += 0x14;
+        var_ctr -= 1;
+    } while (var_ctr != 0);
+}
+
+#define fn_8001384C ((void *(*)(void *))fn_8001384C)
+extern const f32 lbl_801ACD90[];
+#define lbl_80409410 (*(void *(*))&lbl_80409410)
+
+void fn_80126BF0(void *arg0) {
+    void *temp_r30;
+    void *temp_r3;
+    void *temp_r9;
+
+    temp_r9 = ((*(s32 *)((s8 *)((*(void **)((s8 *)(arg0) + (0x4C)))) + (8))) * 0x14) + (*(s32 *)((s8 *)(lbl_80409410) + (0x594)));
+    temp_r30 = (*(void **)((s8 *)(temp_r9) + (8)));
+    (*(u16 *)((s8 *)(temp_r30) + (0x20))) = (u16) ((*(u16 *)((s8 *)(temp_r30) + (0x20))) & 0xFFFE);
+    temp_r3 = fn_8001384C(temp_r30 + 4);
+    (*(s32 *)((s8 *)(temp_r3) + (0x50))) = (s32) ((*(s32 *)((s8 *)(temp_r3) + (0x50))) | 0x80000000);
+    (*(f32 *)((s8 *)(temp_r30) + (0x1C))) = (f32) lbl_801ACD90[0];
+    (*(u16 *)((s8 *)(temp_r30) + (0x20))) = (u16) (((*(u16 *)((s8 *)(temp_r30) + (0x20))) | 0x80) & 0xFEFF);
+}
+#undef fn_8001384C
+#undef lbl_80409410
+
+void *fn_800133E4(s32);
+void *fn_80013550(s32);
+
+void fn_80126E74(s32 arg0) {
+    s32 temp_r29;
+    void *temp_r30;
+    void *temp_r3;
+
+    temp_r29 = arg0 + 4;
+    temp_r30 = fn_80013550(temp_r29);
+    temp_r3 = fn_800133E4(temp_r29);
+    (*(f32 *)((s8 *)(temp_r30) + (0x30))) = (f32) (*(f32 *)((s8 *)(temp_r3) + (0x30)));
+    (*(f32 *)((s8 *)(temp_r30) + (0x34))) = (f32) (*(f32 *)((s8 *)(temp_r3) + (0x34)));
+    (*(f32 *)((s8 *)(temp_r30) + (0x38))) = (f32) (*(f32 *)((s8 *)(temp_r3) + (0x38)));
+}
+
+s32 memset();
+
+void fn_80126F7C(void *arg0) {
+    void *temp_r3;
+
+    temp_r3 = (*(void **)((s8 *)(arg0) + (0xEEC)));
+    if ((void *) (*(void **)((s8 *)(temp_r3) + (0x81C))) != NULL) {
+        memset(temp_r3 + 0x7EC, 0xFF, 0x30);
+        memset((*(void **)((s8 *)((*(void **)((s8 *)(arg0) + (0xEEC)))) + (0x81C))), 0, 0x600);
+    }
+}
