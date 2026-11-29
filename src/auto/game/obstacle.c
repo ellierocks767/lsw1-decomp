@@ -5578,3 +5578,78 @@ void fn_80100E94(u8 *actor)
 {
     UpdateMotionTimer(actor, 1);
 }
+
+void InterfaceCode(u8 *, s32, s32);
+extern f32 lbl_801A97B8[];
+extern f32 lbl_801A97BC[];
+
+void Move_PROTOCOL(u8 *actor)
+{
+    f32 timer19;
+    f32 timer1B;
+    f32 timer26;
+    s16 animation;
+    u8 *refreshed19;
+    u8 *motion26;
+    u8 *motion1B;
+    u8 *motion19;
+    u8 *refreshed26;
+    u8 *updated1B;
+    u8 *refreshed1B;
+
+    ResetCode(actor);
+    ApplyGravity((s32)actor, 0, 0, lbl_801A97B8[0], lbl_801A97BC[0]);
+
+    motion19 = *(u8 **)(actor + 0xEEC);
+    if (motion19[0x7DF] == 0x19) {
+        *(f32 *)(motion19 + 0x714) -= lbl_80408E9C;
+        refreshed19 = *(u8 **)(actor + 0xEEC);
+        timer19 = *(f32 *)(refreshed19 + 0x714);
+        if (timer19 <= lbl_801A97B8[0]) {
+            ((s8 *)refreshed19)[0x7DF] = -1;
+        }
+    }
+
+    motion26 = *(u8 **)(actor + 0xEEC);
+    if (motion26[0x7DF] == 0x26) {
+        f32 zero;
+        timer26 = *(f32 *)(motion26 + 0x714);
+        zero = lbl_801A97B8[0];
+        do {
+            if (timer26 > zero) {
+                *(f32 *)(motion26 + 0x714) = timer26 - lbl_80408E9C;
+            }
+        } while (0);
+        refreshed26 = *(u8 **)(actor + 0xEEC);
+        if (*(f32 *)(refreshed26 + 0x714) <= zero && actor[0x285] != 0) {
+            ((s8 *)refreshed26)[0x7DF] = -1;
+            *(f32 *)(actor + 0x78) = zero;
+            *(f32 *)(actor + 0x80) = zero;
+        }
+    }
+
+    ForcedBackCode(actor);
+    fn_800EC0A0(actor);
+    motion1B = *(u8 **)(actor + 0xEEC);
+    if (motion1B[0x7DF] == 0x1B) {
+        animation = *(s16 *)(motion1B + 0x7A6);
+        if ((*(s32 **)(*(u8 **)(actor + 0x60) + 0xC))[animation] == 0 ||
+            fn_80095630(actor + 8, animation, 1, 0) != 0) {
+            updated1B = *(u8 **)(actor + 0xEEC);
+            *(f32 *)(updated1B + 0x714) -= lbl_80408E9C;
+            refreshed1B = *(u8 **)(actor + 0xEEC);
+            timer1B = *(f32 *)(refreshed1B + 0x714);
+            if (timer1B <= lbl_801A97B8[0]) {
+                ((s8 *)refreshed1B)[0x7DF] = -1;
+            } else if ((u32)(*(u16 *)(actor + 0x1074) - 0x1D) <= 1) {
+                fn_801044F0(actor);
+            }
+        }
+    }
+
+    InterfaceCode(actor, *(s32 *)(*(u8 **)(*(u8 **)(actor + 0xEEC) + 0x61C) + 8) & 0xC0, 0x410);
+    if (*(s32 *)(actor + 0x20C) & 0x01000000) {
+        ForceCode(actor, 0, 0, -1, 0);
+    }
+    FallLandCode(actor);
+}
