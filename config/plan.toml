@@ -3148,3 +3148,7 @@ reason = "best 107/123: GCC merges the separate state 0x19 and 0x1B loads and ho
 [[parked]]
 function = "fn_800FD538"
 reason = "best 264/314 with diagnostic reloads (251/314 without): motion and animation fields are reused where the target reloads, and the state selector merges duplicated branches; next: recover shared actor/model types and re-test aliases without volatile before tuning the switch"
+
+[[parked]]
+function = "fn_800FC98C"
+reason = "best 133/157: the two animation-index states merge at the same halfword load and GCC keeps the motion pointer in r9; next: reconstruct the selector with a typed motion record and distinct value scopes for the second state dispatch"
