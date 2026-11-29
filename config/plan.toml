@@ -3128,3 +3128,7 @@ reason = "best 162/165: mr r11,r0 vs addi r11,r3,0x50 plus oris scheduling; next
 [[parked]]
 function = "fn_800FC72C"
 reason = "best 147/152: held-input load uses r11 and its two masks swap r26/r27 after exhaustive assignment orders; next: test grouping the held-mask extraction in an inline input helper"
+
+[[parked]]
+function = "fn_80100218"
+reason = "best 86/88: the post-gravity motion pointer and state byte load too early around the actor flags write; next: check whether an inlined initializer for the motion byte and actor flags preserves the target schedule"
