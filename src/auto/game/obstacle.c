@@ -5509,12 +5509,20 @@ void Move_GEONOSIAN(u8 *actor)
     }
 }
 
-s32 fn_800AC058(s32, s32);
+extern f32 lbl_801A98D0[];
+extern const f32 lbl_801A98D4[];
+void fn_800AC058(s32, s32);
 
-void fn_80100D5C(u8 *actor)
+extern f32 lbl_801A98D8[];
+extern const f32 lbl_801A98DC[];
+
+/* The entry points share the retail instruction sequence but use separate float constants. */
+
+static inline void UpdateMotionTimer(u8 *actor, s32 variant)
 {
     f32 timer;
     f32 reset;
+    f32 zero;
     s32 *pad;
     s32 pressed;
     s32 held;
@@ -5532,15 +5540,16 @@ void fn_80100D5C(u8 *actor)
     ResetCode(actor);
     motion = *(u8 **)(actor + 0xEEC);
     timer = *(f32 *)(motion + 0x6E0);
-    reset = 0.4f;
-    if (timer > 0.0f) {
+    zero = variant ? lbl_801A98DC[0] : lbl_801A98D4[0];
+    reset = variant ? lbl_801A98D8[0] : lbl_801A98D0[0];
+    if (timer > zero) {
         *(f32 *)(motion + 0x6E0) = timer - lbl_80408E9C;
     }
 
     modeMotion = *(u8 **)(actor + 0xEEC);
     mode = modeMotion[0x7E0];
     if (mode == 6 && actor[0x28F] == 0) {
-        trigger = pressed != 0 || (held != 0 && *(f32 *)((*(u8 **)(actor + 0xEEC)) + 0x6E0) <= 0.0f);
+        trigger = pressed != 0 || (held != 0 && *(f32 *)((*(u8 **)(actor + 0xEEC)) + 0x6E0) <= zero);
         if (trigger) {
             one = 1;
             fn_800AC058((*(s32 **)((*(u8 **)(actor + 0xEEC)) + 0x61C))[0], 1);
@@ -5557,4 +5566,15 @@ void fn_80100D5C(u8 *actor)
     if (*(s32 *)(actor + 0x20C) & 0x01000000) {
         ForceCode(actor, 0, 0, -1, 0);
     }
+}
+
+
+void fn_80100D5C(u8 *actor)
+{
+    UpdateMotionTimer(actor, 0);
+}
+
+void fn_80100E94(u8 *actor)
+{
+    UpdateMotionTimer(actor, 1);
 }
