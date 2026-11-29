@@ -3148,3 +3148,19 @@ reason = "best 213/245: spin-decay loads and position and velocity stores are sc
 [[parked]]
 function = "fn_800F87C4"
 reason = "best 324/503: wrong frame and saved CR plus loop-carried vector register differences; next: reconstruct the final-slot and mode comparisons as conditions reused across calls, then trace the three vector pointer lifetimes"
+
+[[parked]]
+function = "fn_800F6C98"
+reason = "best 149/306: vector copies improve frame and loop shape, but signed locator lifetimes still reduce saved GPRs; next: trace the locator pair and vector addresses through both fallback branches"
+
+[[parked]]
+function = "fn_800F72B8"
+reason = "best 196/315: 0x148 frame and instruction count recovered, but locator-copy branch schedule differs; next: trace the two locator vector lifetimes and particle table loop entry"
+
+[[parked]]
+function = "fn_800F7B44"
+reason = "best 335/564: 0x1500 frame and instruction count recovered, but vector scan pointer lifetimes differ; next: walk the three 128-entry arrays with incremented pointers and compare bounds-store scheduling"
+
+[[parked]]
+function = "fn_800F9374"
+reason = "best 248/408: 0x190 frame recovered, but the outer actor loop carries a different register set; next: derive the actor/index increments and shared matrix-copy branches from the retail CFG"
