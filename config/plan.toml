@@ -3272,3 +3272,15 @@ reason = "best 42/43: fsubs scheduled before clrlwi; next: permuter/statement or
 [[parked]]
 function = "fn_801268CC"
 reason = "best 55/56: li r27/mr r31 order in loop preheader; next: permuter, items pointer shape"
+
+[[parked]]
+function = "fn_80126584"
+reason = "best 114/122: only reg numbers differ (farg0 gets f25, limits f26-f28; target farg0 f28, limits f25-f27); ~16 candidates; next: permuter burst"
+
+[[parked]]
+function = "fn_80125EA8"
+reason = "best 134/213: mine hoists &special/&sp18 and saves r16; target keeps mr r29,r20 copy of arg1 and r27=&position; ~16 candidates; next: why arg1 copied"
+
+[[parked]]
+function = "fn_80123B34"
+reason = "best 160/217: ha-reg hoists and f31 load differ, one extra saved reg; ~14 candidates; next: shrink live ranges"
