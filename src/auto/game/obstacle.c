@@ -5380,3 +5380,55 @@ void NuMtxToQuat(u8 *actor, Fn800ED36CVec *target, s32 flag, f32 height) {
         }
     }
 }
+
+extern const f32 lbl_801A9090[];
+extern const f32 lbl_801A9094[];
+
+u8 *fn_800ECC68(u8 *actor, s32 flags, f32 distanceLimit) {
+    f32 dir[3];
+    f32 d[3];
+    f32 r2 = distanceLimit * distanceLimit;
+    s32 *tbl;
+    u8 *ent;
+    u16 ang;
+    s8 idx;
+    u8 *best;
+    s32 i;
+    f32 bestd;
+    u8 *p;
+    f32 dist;
+    s32 diff;
+
+    if (*(f32 *)(*(u8 **)(ZIP_P(actor) + 0x61C) + 0x28) > lbl_801A9090[0]) {
+        tbl = *(s32 **)(lbl_80409410 + 0x2DC);
+        if (tbl != NULL && (idx = actor[0x601]) != -1 &&
+            (ent = (u8 *)(idx * 0x104 + *tbl), *(u16 *)(ent + 0x64) & 0x40)) {
+            ang = *(u16 *)(actor + 0x626) + *(u16 *)(ent + 0x6A);
+        } else {
+            ang = gCameraAngles[0];
+        }
+        NuVecRotateY(dir, lbl_801D5988, *(u16 *)(*(u8 **)(ZIP_P(actor) + 0x61C) + 0x26) + ang);
+    }
+    best = NULL;
+    bestd = lbl_801A9094[0];
+    for (p = lbl_80409430, i = 0; i < lbl_8040B058; i++, p += 0x1098) {
+        if (p != actor && (*(u32 *)(p + 0x20C) & 0x80080000) == 0x80080000 && p[0x28F] == 0 &&
+            !(*(s32 *)(p + 0x208) & 1)) {
+            dist = fn_8000CD08(p + 0x6C, actor + 0x6C, d);
+            if (dist < r2 &&
+                (!(*(f32 *)(*(u8 **)(ZIP_P(actor) + 0x61C) + 0x28) > lbl_801A9090[0]) ||
+                 !(dir[0] * d[0] + dir[2] * d[2] < lbl_801A9090[0])) &&
+                (flags == 0 ||
+                 ((ang = fn_8000ABDC(*(f32 *)(p + 0x6C) - *(f32 *)(actor + 0x6C),
+                                          *(f32 *)(p + 0x74) - *(f32 *)(actor + 0x74)),
+                   diff = RotDiff(*(u16 *)(actor + 0x1068), ang)) >= -flags &&
+                  diff <= flags)) &&
+                dist < bestd) {
+                bestd = dist;
+                best = p;
+            }
+        }
+    }
+    lbl_8040A730 = bestd;
+    return best;
+}
