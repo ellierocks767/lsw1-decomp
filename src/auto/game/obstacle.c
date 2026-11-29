@@ -6126,3 +6126,70 @@ catch_up:
         }
     }
 }
+
+extern f32 lbl_801A97AC[];
+extern f32 lbl_801A97B0[];
+void fn_800EB3B8(u8 *, s32);
+void fn_800FF9FC(u8 *actor)
+{
+    f32 timer19;
+    f32 timer26;
+    u8 *refreshed19;
+    u8 *motion26;
+    u8 *motion19;
+    u8 *refreshed26;
+
+    u8 *motion = *(u8 **)(actor + 0xEEC);
+    const s32 *pad = *(s32 **)(motion + 0x61C);
+    s32 pressed = pad[2];
+    s32 held = pad[1];
+    s32 pressedAttack;
+    s32 heldJump;
+    s32 pressedJump;
+
+    motion[0x7B4] = 0;
+    heldJump = held & 0x20;
+    pressedJump = pressed & 0x20;
+    pressedAttack = pressed & 0xC0;
+    *(u32 *)(actor + 0xF24) &= ~0x10000000u;
+    ResetCode(actor);
+    ApplyGravity((s32)actor, 0, 0,
+                 lbl_801A97AC[0],
+                 lbl_801A97B0[0]);
+
+    motion19 = *(u8 **)(actor + 0xEEC);
+    if (motion19[0x7DF] == 0x19) {
+        *(f32 *)(motion19 + 0x714) -= lbl_80408E9C;
+        refreshed19 = *(u8 **)(actor + 0xEEC);
+        timer19 = *(f32 *)(refreshed19 + 0x714);
+        if (timer19 <= lbl_801A97AC[0]) {
+            ((s8 *)refreshed19)[0x7DF] = -1;
+        }
+    }
+
+    motion26 = *(u8 **)(actor + 0xEEC);
+    if (motion26[0x7DF] == 0x26) {
+        f32 zero;
+        timer26 = *(f32 *)(motion26 + 0x714);
+        zero = lbl_801A97AC[0];
+        do {
+            if (timer26 > zero) {
+                *(f32 *)(motion26 + 0x714) = timer26 - lbl_80408E9C;
+            }
+        } while (0);
+        refreshed26 = *(u8 **)(actor + 0xEEC);
+        if (*(f32 *)(refreshed26 + 0x714) <= zero && actor[0x285] != 0) {
+            ((s8 *)refreshed26)[0x7DF] = -1;
+            *(f32 *)(actor + 0x80) = *(f32 *)(actor + 0x78) = zero;
+        }
+    }
+
+    ForcedBackCode(actor);
+    if (*(s32 *)(actor + 0x20C) & 0x01000000) {
+        ForceCode(actor, 0, 0, -1, 0);
+    }
+    fn_800EC0A0(actor);
+    fn_800ED648(actor, pressedJump, heldJump, 0, 0, 0, -1);
+    fn_800EB3B8(actor, pressedAttack);
+    FallLandCode(actor);
+}
