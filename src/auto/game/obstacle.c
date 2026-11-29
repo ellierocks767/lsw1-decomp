@@ -121,10 +121,10 @@ void fn_801087C4(const char* name, u8* entry)
     }
 }
 
-s32 NuMtxTranslate(s32 *, s32 *);
+void NuMtxTranslate(s32 *, s32 *);
 s32 fn_8000DD40(s32 *, u16);
 s32 fn_8000E3C0(s32 *, u16);
-s32 fn_8000E540(s32 *, u16);
+void fn_8000E540(s32 *, s32);
 extern f32 lbl_801A5D64[];
 extern s32 lbl_801DD100[];
 extern s32 lbl_802E18B4[];
@@ -5887,5 +5887,75 @@ void ZapCode(u8 *actor, s32 pressed)
         *(f32 *)(*(u8 **)(actor + 0xEEC) + 0x714) =
             AnimDuration(*(s16 *)(actor + 0x1074), 0x19, 0.0f, 0.0f, 1);
         *(u8 *)(*(u8 **)(actor + 0xEEC) + 0x7D2) = 0;
+    }
+}
+
+extern f32 NuVecNorm(void *, void *);
+extern void fn_8000DCE0(s32 *, f32 *);
+extern void fn_8000EFE0(s32 *, s32 *, s32 *);
+extern s32 fn_800272A0(s32 *, s32 *, f32);
+extern f32 NuRndrHackWaterLevel[];
+extern f32 lbl_801A9438[], lbl_801A943C[], lbl_801A9440[], lbl_801A9444[], lbl_801A9448[];
+extern s32 lbl_803E0158[];
+extern u8 *lbl_8040AF5C;
+
+void fn_800F78FC(f32 *origin, s32 index, f32 radius, f32 opacity)
+{
+    s32 matrix[16];
+    u8 *entryFlags;
+    f32 offset[3];
+    f32 scale[3];
+    f32 position[3];
+    f32 *offsetPtr;
+    f32 *scalePtr;
+    f32 length;
+    f32 reduction;
+    f32 angleScale;
+    f32 angle;
+    f32 halfGap;
+
+    NuVecSub(offset, origin, lbl_8040AF5C + 0x30);
+
+    length = NuFsqrt(offset[0] * offset[0] + offset[1] * offset[1] + offset[2] * offset[2]);
+    NuVecNorm(offset, offset);
+    halfGap = lbl_801A9438[0];
+    if (radius < length - halfGap) {
+        reduction = radius;
+    } else if (length < halfGap) {
+        reduction = lbl_801A943C[0];
+    } else {
+        reduction = length - halfGap;
+    }
+    offsetPtr = offset;
+    NuVecScale(offsetPtr, offsetPtr, reduction);
+    NuVecSub(&position, origin, offsetPtr);
+    if (reduction == lbl_801A943C[0]) {
+        scale[2] = radius;
+        scale[1] = radius;
+        scale[0] = radius;
+    } else {
+        f32 adjusted = radius * (length - reduction) / length;
+        scale[2] = adjusted;
+        scale[1] = adjusted;
+        scale[0] = adjusted;
+    }
+    scalePtr = scale;
+    fn_8000DCE0(matrix, scalePtr);
+    angle = NuFmod(NuRndrHackWaterLevel[0], lbl_801A9440[0]);
+    angleScale = lbl_801A9444[0];
+    fn_8000E540(matrix, (s32)-((angle / lbl_801A9440[0]) * angleScale));
+    fn_8000EFE0(matrix, matrix, lbl_803E0158);
+    NuMtxTranslate(matrix, (s32 *)position);
+    fn_800272A0((s32 *)(lbl_80409410 + (index * 16 + 0x76C)), matrix, opacity);
+
+    index++;
+    entryFlags = lbl_80409410 + 0x774;
+    if (*(s32 *)(entryFlags + (index << 4)) != 0) {
+        fn_8000DCE0(matrix, scalePtr);
+        angle = NuFmod(NuRndrHackWaterLevel[0], lbl_801A9448[0]);
+        fn_8000E540(matrix, (s32)((angle / lbl_801A9448[0]) * angleScale));
+        fn_8000EFE0(matrix, matrix, lbl_803E0158);
+        NuMtxTranslate(matrix, (s32 *)position);
+        fn_800272A0((s32 *)(lbl_80409410 + (index * 16 + 0x76C)), matrix, opacity);
     }
 }
