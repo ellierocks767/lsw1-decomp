@@ -5773,3 +5773,113 @@ void Move_KAADU(u8 *actor)
         *(f32 *)(*(u8 **)(actor + 0xEEC) + 0x77C) = (f32)randomValue * lbl_801A98C0[0];
     }
 }
+
+extern f32 lbl_801A9934[];
+extern f32 lbl_801A9938[];
+
+void fn_801018F4(u8 *actor)
+{
+    u8 *motion;
+    u8 *initialMotion;
+    u8 *updatedMotion;
+    u8 *pad;
+    u8 *thresholds;
+    u8 *timerMotion;
+    u8 *incrementMotion;
+    s8 state;
+    s8 updatedState;
+    u16 nextAnimation;
+    s16 animation;
+    s32 hasStateAnimation;
+    f32 magnitude;
+    f32 midpoint;
+
+    initialMotion = *(u8 **)(actor + 0xEEC);
+    state = ((s8 *)initialMotion)[0x7DF];
+    if (state == 0x19 || state == 0x1B) {
+        *(u16 *)(actor + 0x4E) = *(u16 *)(initialMotion + 0x7A6);
+        goto updateTimer;
+    }
+    if (state == 0x20 ||
+        (*(s32 *)(actor + 0xEF8) != 0 &&
+         *(s32 *)(*(u8 **)(*(u8 **)(actor + 0x60) + 0xC) + 0xBC) != 0)) {
+        *(u16 *)(actor + 0x4E) = 0x2F;
+        goto updateTimer;
+    }
+
+    fn_800FC4F4(actor);
+    updatedMotion = *(u8 **)(actor + 0xEEC);
+    updatedState = ((s8 *)updatedMotion)[0x7DF];
+    if (updatedState == 0xB) {
+        nextAnimation = *(u16 *)(updatedMotion + 0x79C);
+        goto setAnimation;
+    }
+    if (updatedState == 8) {
+        nextAnimation = 0x13;
+        goto setAnimation;
+    }
+    if (updatedState == 7) {
+        nextAnimation = 0x12;
+        goto setAnimation;
+    }
+
+    hasStateAnimation = 0;
+    if ((lbl_80409740[updatedState] & 8) &&
+        *(s32 *)(*(u8 **)(*(u8 **)(actor + 0x60) + 0xC) + 0x18) != 0) {
+        hasStateAnimation = 1;
+    }
+    if (hasStateAnimation != 0) {
+        *(u16 *)(actor + 0x4E) = 6;
+        goto applyAnimation;
+    }
+    if (*(s16 *)(actor + 0x4E) == 6) {
+        goto applyAnimation;
+    }
+
+    motion = *(u8 **)(actor + 0xEEC);
+    pad = *(u8 **)(motion + 0x61C);
+    if (!(*(s32 *)(pad + 0x58) & 0x4000)) {
+        magnitude = *(f32 *)(pad + 0x28);
+        if (magnitude > 0.0f) {
+            thresholds = *(u8 **)(*(u8 **)(actor + 0x64) + 0x20);
+            midpoint = (*(f32 *)(thresholds + 0x14) + *(f32 *)(thresholds + 0x18)) *
+                       lbl_801A9938[0];
+            if (magnitude <= midpoint) {
+                nextAnimation = motion[0x7B4];
+                if (nextAnimation != 0 || *(f32 *)(motion + 0x6BC) > 0.0f) {
+                    nextAnimation = 0x46;
+                }
+            } else if (motion[0x7B4] != 0 || *(f32 *)(motion + 0x6BC) > 0.0f) {
+                nextAnimation = 0x1A;
+            } else {
+                nextAnimation = 4;
+            }
+            goto setAnimation;
+        }
+    }
+    if ((*(u8 **)(actor + 0xEEC))[0x7B4] == 0 ||
+        *(s32 *)(*(u8 **)(*(u8 **)(actor + 0x60) + 0xC) + 0x70) == 0) {
+        goto applyAnimation;
+    }
+    nextAnimation = 0x1C;
+
+setAnimation:
+    *(u16 *)(actor + 0x4E) = nextAnimation;
+
+applyAnimation:
+    fn_800F8618(actor);
+
+updateTimer:
+    fn_800A5C64(actor);
+    animation = *(s16 *)(actor + 0x4E);
+    if (animation == 6 ||
+        ((*(s32 *)(*(u8 **)(actor + 0x64) + 4) & 0x20) &&
+         (animation == 0x2C || animation == 0x5A || animation == 0x5B)) ||
+        ((timerMotion = *(u8 **)(actor + 0xEEC)), *(s16 *)(actor + 0x1074) == 0x4A &&
+         timerMotion[0x7B4] == 0 && animation == 0x54)) {
+        incrementMotion = *(u8 **)(actor + 0xEEC);
+        *(f32 *)(incrementMotion + 0x778) += lbl_80408E9C;
+        return;
+    }
+    *(f32 *)(timerMotion + 0x778) = lbl_801A9934[0];
+}
