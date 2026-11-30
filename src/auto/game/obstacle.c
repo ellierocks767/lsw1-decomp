@@ -7590,3 +7590,139 @@ void fn_8010682C(u8 *world)
         }
     }
 }
+
+extern const f32 lbl_801A9BF4[];
+
+struct ObstacleDoorGroup {
+    u8 *door;
+    u16 size;
+    u8 partCount;
+    u8 flags;
+    u8 required;
+    u8 pad[3];
+    u8 *conditions[2];
+    u8 *parts[0];
+};
+
+void fn_80107828(u8 *world)
+{
+    struct ObstacleDoorGroup *group = *(struct ObstacleDoorGroup **)(world + 0x248);
+    s32 i;
+
+    if (group == NULL) {
+        return;
+    }
+
+    for (i = 0; i < *(s32 *)(world + 0x24C); i++) {
+        if (!(*(u32 *)(group->door + 0x18) & 0x20)) {
+            register s32 j asm("r30") = 0;
+            u32 lastCount;
+            register u32 loadedCount asm("r0");
+            u8 **condition;
+            s32 required;
+            u8 *door;
+            u32 flags;
+
+            /* The timer loop compares the raw count and carries a copy into both scans. */
+            loadedCount = group->partCount;
+            lastCount = loadedCount;
+            asm("" : "+r"(lastCount) : "r"(loadedCount));
+            if (j < (s32)loadedCount) {
+                f32 frame = lbl_80408E9C;
+                u8 **part = group->parts;
+                f32 zero = lbl_801A9BF4[0];
+                do {
+                    *(f32 *)(*part + 0xA4) -= frame;
+                    if (*(f32 *)(*part + 0xA4) < zero) {
+                        *(f32 *)(*part + 0xA4) = zero;
+                    }
+                    j++;
+                    part++;
+                    loadedCount = group->partCount;
+                    lastCount = loadedCount;
+                    asm("" : "+r"(lastCount) : "r"(loadedCount));
+                } while (j < (s32)loadedCount);
+            }
+            if (lbl_804091F8 != 0) {
+                register u32 rawRequired asm("r0") = group->required;
+                s32 marked;
+                register u32 limited asm("r0");
+
+                required = rawRequired;
+                asm("" : "+r"(required) : "r"(rawRequired));
+                if (rawRequired == 0) {
+                    goto allParts;
+                }
+                limited = (u8)lastCount;
+                asm("" : "+r"(limited));
+                marked = 0;
+                if (limited != 0) {
+                    register s32 remaining asm("r30") = limited;
+                    u8 **part = group->parts;
+                    do {
+                        if (*(u32 *)(*part++ + 0x18) & 0x80) {
+                            marked++;
+                        }
+                        /* Keep the countdown in a GPR instead of CTR. */
+                        asm("" : "+r"(remaining));
+                    } while (--remaining != 0);
+                }
+                if (marked < required) {
+                    goto nextGroup;
+                }
+            } else {
+                register u32 limited asm("r0");
+allParts:
+                limited = (u8)lastCount;
+                asm("" : "+r"(limited));
+                j = 0;
+                if (j < (s32)limited) {
+                    s32 partCount = limited;
+                    u8 **part;
+
+                    asm("" : "+r"(partCount));
+                    part = group->parts;
+                    do {
+                        if (!(*(u32 *)(*part++ + 0x18) & 0x80)) {
+                            goto nextGroup;
+                        }
+                        j++;
+                    } while (j < partCount);
+                }
+            }
+
+            j = 0;
+            condition = group->conditions;
+            do {
+                u8 *obstacle = *condition++;
+                if (obstacle != NULL && !(*(u16 *)(obstacle + 0x20) & 1)) {
+                    goto nextGroup;
+                }
+                j++;
+            } while (j <= 1);
+
+            door = group->door;
+            flags = *(u32 *)(door + 0x18);
+            if (flags & 8) {
+                *(u32 *)(door + 0x18) = flags ^ 8;
+            }
+            if (!(group->flags & 1)) {
+                *(u32 *)(group->door + 0x18) |= 0x20;
+            }
+            OpenDoorObstacle(0, group->door, 1, 0, lbl_801A9BF4[0]);
+            if (!(group->flags & 1)) {
+                j = 0;
+                if (j < group->partCount) {
+                    u8 **part = group->parts;
+                    do {
+                        *(u32 *)(*part + 0x18) |= 0x20;
+                        j++;
+                        OpenDoorObstacle(0, *part++, 1, 0, lbl_801A9BF4[0]);
+                    } while (j < group->partCount);
+                }
+            }
+        }
+nextGroup:
+        group = (struct ObstacleDoorGroup *)((u8 *)group + group->size);
+    }
+}
