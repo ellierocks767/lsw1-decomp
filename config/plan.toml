@@ -3336,3 +3336,15 @@ reason = "Best 93/98 from a typed C draft and reset-store ordering search. Scrat
 [[parked]]
 function = "fn_8008911C"
 reason = "best 84/201 exact (211 emitted, two compiled candidates): reused the current NuVec declarations to reproduce the sweep. Correcting pointer-list strides gives 81/201 (209 emitted); both use a 0x60 frame instead of 0x68 and bdnz instead of the retail GPR countdown in the first loop. Next: recover the address-taken vector stack slots and the first loop counter lifetime from GC assembly."
+
+[[parked]]
+function = "fn_80088AAC"
+reason = "best 89/139: scoped 144-pointer table and signed cleanup traversal recover the frame; prologue still saves a CR field and collection cursor lives in r3; next: split the two count tests and test shorter region cursor lifetimes without changing the table bounds"
+
+[[parked]]
+function = "fn_80088CD8"
+reason = "best 202/273 (prior aisys-2 pass; 154/273 this run): typed seed restores the fourth register argument to fn_80088AAC, but initial timer loop emits CTR and the pair loop bounds differ; next: start from the prior typed seed and preserve the first-loop countdown across the pair-loop setup"
+
+[[parked]]
+function = "fn_800875F8"
+reason = "best 175/213: reloads the region base, keeps connection vector copy before both adds and recovers 213-instruction length; frame remains 0xa8 vs 0x98 and endpoint cursor is live across the vector calls; next: shorten endpoint pointer lifetime while keeping the aggregate copy and retail interpolation order"
