@@ -172,3 +172,39 @@ void LoadLevelConfigFile(struct lbl_80409410_s *level)
         lbl_803ED4E0[size] = '\0';
     }
 }
+
+extern s32 NuStrICmp(const char *, const char *);
+extern s32 NuAToI(char *);
+extern const char str_GameVar_COINTOTAL[], str_GameVar_LEVEL[], str_GameVar_NOSOUND[];
+extern s32 lbl_8040B258;
+extern char lbl_801DC9F4[];
+
+s32 fn_8011A83C(s32 *count, char ***args)
+{
+    s32 coins;
+
+    lbl_8040B258 = 0;
+    if (NuStrICmp(**args, str_GameVar_COINTOTAL) == 0) {
+        ++*args;
+        if (--*count != 0) {
+            coins = lbl_8040B258 = NuAToI(**args);
+            if (coins < 0) {
+                coins = 0;
+            }
+            if (coins > 1000000000) {
+                coins = 1000000000;
+            }
+            lbl_8040B258 = coins;
+        }
+    } else if (NuStrICmp(**args, str_GameVar_LEVEL) == 0) {
+        ++*args;
+        if (--*count != 0) {
+            NuStrCpy(lbl_801DC9F4, **args);
+        }
+    } else if (NuStrICmp(**args, str_GameVar_NOSOUND) == 0) {
+        lbl_804086E8 = 1;
+    } else {
+        return 0;
+    }
+    return 1;
+}
