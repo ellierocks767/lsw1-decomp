@@ -3360,3 +3360,11 @@ reason = "best 479/856: native u64 shifts and mask argument plus a three-float d
 [[parked]]
 function = "fn_8012AD98"
 reason = "best 533/993: widening the 0x8000 guard restores the branch discarded by the draft, and typing the connection flags and vector recovers the 0x50 frame; 962 of 993 instructions remain emitted (37 distinct builds, work/fn_8012AD98/try-connection.c); next: type the 0x58 node and connection records throughout, then trace shared switch exits and their status writes"
+
+[[parked]]
+function = "Action_CreateCreatures"
+reason = "best 264/439: typed arrays, vectors and parser ABI recover the 0x208 frame and 443 of 439 instructions, but function-wide register lifetimes differ from the first saved argument; next: trace the locator-list and offset-vector base pointers across parameter parsing and the per-spawn loop (112 distinct builds, work/Action_CreateCreatures/try-last-state-model.c)"
+
+[[parked]]
+function = "Action_CreateSockCreatures"
+reason = "best 394/561: correcting both fn_80098B70 calls and the 0x38 sock-position copy makes the draft compile; best frame is 0x138 vs retail 0x148; a default-script literal probe reaches 0x148 at 357/561, but prologue register/symbol choices still differ; next: recover the script and offset address temporaries and separate the two initialization lifetimes before the first-time guard (55 distinct builds, work/Action_CreateSockCreatures/try-last-bool-ring.c)"
