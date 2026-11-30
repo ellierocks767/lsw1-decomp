@@ -1513,7 +1513,7 @@ functions = [
   "CheckObstacles",
   "fn_8010682C",
   "OpenDoorObstacle",
-  "CloseDoorObstacle",
+  "CloseDoorObstacle", # r0 flags and r11 part-base pins retain the retail copies across their first uses.
   "UpdateDoorObstacleAllPlayers",
   "fn_801070BC",
   "DebugMenu_HandleEntry2",
