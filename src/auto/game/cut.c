@@ -2219,3 +2219,39 @@ s32 fn_8011E308(s32 arg0)
     }
     return result;
 }
+
+extern s32 NuStrCpy(char *, char *);
+
+void fn_8011C090(u8 *text)
+{
+    u8 name[16];
+    u8 *buffer;
+    s32 length;
+    u8 character;
+
+    if (*text == '"') {
+        ++text;
+        length = 0;
+        /* Keep ProDG's initial indexed read ahead of the buffer address. */
+        asm("" : "+r"(length) : "r"(text));
+        character = text[length];
+        asm volatile("" : : "r"(character) : "r10");
+        buffer = name;
+
+        if (character != '"') {
+            s32 limit = sizeof(name) - 1;
+            do {
+                if (!((u32)(character - 'a') <= 'z' - 'a' ||
+                      (u32)(character - 'A') <= 'Z' - 'A' ||
+                      (u32)(character - '0') <= '9' - '0' || character == '_')) {
+                    break;
+                }
+                buffer[length] = text[length];
+            } while (++length < limit && (character = text[length]) != '"');
+        }
+        buffer[length] = '\0';
+        if (length > 0) {
+            NuStrCpy((char *)((CutSceneController *)lbl_8040A768)->unk2C, (char *)name);
+        }
+    }
+}
