@@ -3289,3 +3289,7 @@ reason = "best 94/100: reloads each animation pointer with an add plus displaced
 [[parked]]
 function = "fn_80107BFC"
 reason = "best 102/106: initial animation-pointer lookup uses an add and displaced load before a separate reload base, versus an indexed load with a preserved base copy; next: compare ProDG CSE and allocation RTL for first lookup versus reload paths"
+
+[[parked]]
+function = "InitObstacles"
+reason = "best 92/96: retail hoists lis for the reset-timer address before the outer loop and uses a low relocation on lfs; explicit pointer creates an extra addi and direct array load materializes lis inside the loop; next: inspect pre-loop ProDG RTL for high/lo_sum expansion and induction-variable allocation"
