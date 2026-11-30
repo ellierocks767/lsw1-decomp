@@ -7962,3 +7962,83 @@ void fn_8010286C(u8 *actor)
     fn_800FBF98(actor);
     fn_800FC1BC(actor);
 }
+
+s32 fn_800076CC(s32 *, s32 *);
+s32 fn_800131B8(struct nuhspecial_s *);
+
+void fn_8010859C(void *controllerPool)
+{
+    register s32 *firstList asm("r3");
+    s32 *activeList;
+    u8 *entry;
+
+    if (controllerPool == NULL) {
+        return;
+    }
+
+    firstList = (s32 *)((u8 *)controllerPool + 0x10);
+    /* Form the initial call argument before preserving the list cursor. */
+    asm("" : : "r"(firstList));
+    activeList = firstList;
+    entry = (u8 *)fn_800076C4(firstList);
+    if (entry != NULL) {
+        do {
+            struct nuhspecial_s *special = (void *)(entry + 8);
+            u32 flags;
+            u16 mask;
+            s32 i;
+
+            if (*(s32 *)(entry + 0x15C) < 0 && fn_800131B8(special) == 0) {
+                flags = 0;
+            } else {
+                u8 *animation = fn_8001384C(special);
+                s32 frame;
+                s32 index;
+                s32 bit;
+                u8 *frameMasks;
+
+                if (animation != NULL) {
+                    frame = (s32)*(f32 *)(animation + 0x4C);
+                } else {
+                    frame = 1;
+                }
+                if (frame <= 0) {
+                    frame = 1;
+                } else if (frame > 0x400) {
+                    frame = 0x400;
+                }
+
+                frame--;
+                bit = frame / 32;
+                index = frame;
+                frameMasks = entry + 0xDC;
+                /* Each word holds the same frame offset from all groups of 32. */
+                flags = *(u32 *)(frameMasks + ((index - bit * 32) << 2)) & (1U << bit);
+            }
+            if (flags != 0) {
+                mask = *(u16 *)(entry + 0xD8);
+            } else {
+                mask = *(u16 *)(entry + 0xDA);
+            }
+
+            i = 0;
+            if (i < *(s32 *)(entry + 0x14)) {
+                struct nuhspecial_s *active = (void *)(entry + 0x18);
+                struct nuhspecial_s *inactive = active;
+
+                do {
+                    if ((mask >> i) & 1) {
+                        fn_80013200(active, 1);
+                    } else {
+                        fn_80013200(inactive, 0);
+                    }
+                    i++;
+                    inactive++;
+                    active++;
+                } while (i < *(s32 *)(entry + 0x14));
+            }
+
+            entry = (u8 *)fn_800076CC(activeList, (s32 *)entry);
+        } while (entry != NULL);
+    }
+}
