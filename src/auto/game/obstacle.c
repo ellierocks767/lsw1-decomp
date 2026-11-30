@@ -6124,6 +6124,8 @@ extern f32 lbl_801A992C[];
 extern f32 lbl_801A9930[];
 extern f32 lbl_801A98B0[];
 extern f32 lbl_801A98B4[];
+extern f32 lbl_801A9954[];
+extern f32 lbl_801A9958[];
 
 typedef enum {
     MOTION_FN_800FF014,
@@ -6133,7 +6135,8 @@ typedef enum {
     MOTION_ASTROMECH,
     MOTION_FN_80100C38,
     MOTION_FN_801013FC,
-    MOTION_FN_800FE2A0
+    MOTION_FN_800FE2A0,
+    MOTION_FN_80101F04
 } MotionTimerEntry;
 
 static inline f32 MotionTimerZero(MotionTimerEntry entry)
@@ -6158,6 +6161,9 @@ static inline f32 MotionTimerZero(MotionTimerEntry entry)
     }
     if (entry == MOTION_FN_800FE2A0) {
         return lbl_801A96EC[0];
+    }
+    if (entry == MOTION_FN_80101F04) {
+        return lbl_801A9954[0];
     }
     return lbl_801A9750[0];
 }
@@ -6184,6 +6190,9 @@ static inline f32 MotionGravityLimit(MotionTimerEntry entry)
     }
     if (entry == MOTION_FN_800FE2A0) {
         return lbl_801A96F0[0];
+    }
+    if (entry == MOTION_FN_80101F04) {
+        return lbl_801A9958[0];
     }
     return lbl_801A9754[0];
 }
@@ -6940,4 +6949,13 @@ void fn_80102258(u8 *actor)
 void fn_80102400(u8 *actor)
 {
     UpdateFlaggedMotionTimer(actor, 1);
+}
+
+void fn_80101F04(u8 *actor)
+{
+    UpdateMotionTimers(actor, MOTION_FN_80101F04);
+    if (*(s32 *)(actor + 0x20C) & 0x01000000) {
+        ForceCode(actor, 0, 0, -1, 0);
+    }
+    FallLandCode(actor);
 }
