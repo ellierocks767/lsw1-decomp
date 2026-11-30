@@ -6594,18 +6594,20 @@ s32 Action_GoToDoorTrigger(void *sys, void *process, struct gameaiscript_packet_
                     /* The retail entry test reuses r0 for the byte count. */
                     register s32 triggerCount asm("r0") = door[6];
                     i = 0;
-                    if ((s32)copied < triggerCount) do {
-                        candidate = ((u8 **)(door + 0x14))[i];
-                        reservedBy = *(u8 **)(candidate + 0xa0);
-                        if ((reservedBy == 0 || reservedBy == object) && *(f32 *)(candidate + 0xa4) == 0.0f) {
-                            distance = fn_8000CDFC((u8 *)packet->owner + 0x6c, candidate + 0x38, &delta);
-                            if (distance < best) {
-                                *(u8 **)(object + 0x660) = candidate;
-                                best = distance;
+                    /* Retail uses the null target copy as the initial zero. */
+                    if ((s32)copied < triggerCount) {
+                        do {
+                            candidate = ((u8 **)(door + 0x14))[i];
+                            reservedBy = *(u8 **)(candidate + 0xa0);
+                            if ((reservedBy == 0 || reservedBy == object) && *(f32 *)(candidate + 0xa4) == 0.0f) {
+                                distance = fn_8000CDFC((u8 *)packet->owner + 0x6c, candidate + 0x38, &delta);
+                                if (distance < best) {
+                                    *(u8 **)(object + 0x660) = candidate;
+                                    best = distance;
+                                }
                             }
-                        }
+                        } while (++i < door[6]);
                     }
-                    while (++i < door[6]);
                 }
                 if (*(u8 **)(object + 0x660) != 0) {
                     *(s32 *)(object + 0x664) = 1;
