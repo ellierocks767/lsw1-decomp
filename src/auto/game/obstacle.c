@@ -7435,3 +7435,77 @@ nextPart:
         }
     }
 }
+
+extern const f32 lbl_801A9B48[];
+extern const f32 lbl_801A9B4C[];
+
+void fn_801056B0(u8 *world)
+{
+    struct nuvec_s origin;
+    struct nuvec_s lo;
+    struct nuvec_s hi;
+    u8 *entry = *(u8 **)(world + 0x238);
+
+    if (entry != NULL) {
+        s32 count = *(s32 *)(world + 0x23C);
+        s32 i = 0;
+        if (i < count) {
+            f32 extent = lbl_801A9B48[0];
+            do {
+                s32 next = i + 1;
+                if (entry[0x22] == 1 && (*(u32 *)(entry + 0x18) & 0x10)) {
+                    u8 *anchor = *(u8 **)(entry + 0x68);
+                    if (anchor != NULL) {
+                        struct nuvec_s *source = *(struct nuvec_s **)(anchor + 8);
+                        u8 *closest = NULL;
+                        s32 j = 0;
+                        f32 best = lbl_801A9B4C[0];
+                        u8 *candidate;
+                        f32 originX, originY, originZ;
+
+                        origin = *source;
+                        originX = origin.x;
+                        originY = origin.y;
+                        originZ = origin.z;
+                        lo.x = originX - extent;
+                        lo.y = originY - extent;
+                        lo.z = originZ - extent;
+                        hi.x = originX + extent;
+                        hi.y = originY + extent;
+                        hi.z = originZ + extent;
+                        candidate = *(u8 **)(world + 0x238);
+                        if (j < count) {
+                            do {
+                                if (j != i) {
+                                    f32 x = ((struct nuvec_s *)(candidate + 0x38))->x;
+                                    if (x >= ((const volatile struct nuvec_s *)&lo)->x && x <= ((const volatile struct nuvec_s *)&hi)->x) {
+                                        f32 y = ((struct nuvec_s *)(candidate + 0x38))->y;
+                                        if (y >= ((const volatile struct nuvec_s *)&lo)->y && y <= ((const volatile struct nuvec_s *)&hi)->y) {
+                                            f32 z = ((struct nuvec_s *)(candidate + 0x38))->z;
+                                            if (z >= ((const volatile struct nuvec_s *)&lo)->z && z <= ((const volatile struct nuvec_s *)&hi)->z) {
+                                                f32 distance = fn_8000CD08(candidate + 0x38, &origin, NULL);
+                                                if (distance < best) {
+                                                    best = distance;
+                                                    closest = candidate;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                j++;
+                                candidate += *(u16 *)(candidate + 0x1C);
+                            } while (j < *(s32 *)(world + 0x23C));
+                        }
+
+                        if (closest != NULL) {
+                            *(u32 *)(closest + 0x18) |= 0x10000000;
+                        }
+                    }
+                }
+                i = next;
+                entry += *(u16 *)(entry + 0x1C);
+                count = *(s32 *)(world + 0x23C);
+            } while (i < count);
+        }
+    }
+}
