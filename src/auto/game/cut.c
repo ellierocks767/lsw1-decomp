@@ -2298,3 +2298,10 @@ void fn_8011BCBC(u8 *text)
         CutSetQuotedNameId(text, (s16 *)(lbl_8040A75C + 0xBC));
     }
 }
+
+void fn_8011BD80(u8 *text)
+{
+    if (lbl_8040A764 != 0) {
+        CutSetQuotedNameId(text, (s16 *)(lbl_8040A75C + 0xBE));
+    }
+}
