@@ -6849,8 +6849,11 @@ void fn_801026C4(u8 *actor)
 
 extern f32 lbl_801A9960[];
 extern f32 lbl_801A9964[];
+extern f32 lbl_801A9968[];
+extern f32 lbl_801A996C[];
 
-void fn_80102258(u8 *actor)
+/* Both entry points use the same sequence with separate retail constants. */
+static inline void UpdateFlaggedMotionTimer(u8 *actor, s32 variant)
 {
     u8 *initialMotion;
     const volatile s32 *input;
@@ -6883,12 +6886,13 @@ void fn_80102258(u8 *actor)
     pressed40 = pressed & 0x40;
     *(s32 *)(actor + 0xF24) |= 0x10000000;
     ResetCode(actor);
-    ApplyGravity((s32)actor, 0, 0, lbl_801A9960[0], lbl_801A9960[0]);
+    ApplyGravity((s32)actor, 0, 0, variant ? lbl_801A9968[0] : lbl_801A9960[0],
+                 variant ? lbl_801A9968[0] : lbl_801A9960[0]);
 
     timerMotion = *(u8 **)(actor + 0xEEC);
     timer = *(f32 *)(timerMotion + 0x6E0);
-    zero = lbl_801A9960[0];
-    resetTimer = lbl_801A9964[0];
+    zero = variant ? lbl_801A9968[0] : lbl_801A9960[0];
+    resetTimer = variant ? lbl_801A996C[0] : lbl_801A9964[0];
     if (timer > zero) {
         *(f32 *)(timerMotion + 0x6E0) = timer - lbl_80408E9C;
     }
@@ -6919,11 +6923,21 @@ void fn_80102258(u8 *actor)
     if (animationMotion[0x7DF] == 0x19) {
         *(f32 *)(animationMotion + 0x714) -= lbl_80408E9C;
         refreshedMotion = *(u8 **)(actor + 0xEEC);
-        if (*(f32 *)(refreshedMotion + 0x714) <= lbl_801A9960[0]) {
+        if (*(f32 *)(refreshedMotion + 0x714) <= (variant ? lbl_801A9968[0] : lbl_801A9960[0])) {
             ((s8 *)refreshedMotion)[0x7DF] = -1;
         }
     }
     if (*(s32 *)(actor + 0x20C) & 0x01000000) {
         ForceCode(actor, 0, 0, -1, 0);
     }
+}
+
+void fn_80102258(u8 *actor)
+{
+    UpdateFlaggedMotionTimer(actor, 0);
+}
+
+void fn_80102400(u8 *actor)
+{
+    UpdateFlaggedMotionTimer(actor, 1);
 }
