@@ -7218,3 +7218,45 @@ void fn_801052F0(u8 *world)
         }
     }
 }
+
+s32 fn_80107BFC(void *, void *, s32);
+
+void fn_80105500(u8 *world, s32 group, s32 state)
+{
+    u8 *obstacle = *(u8 **)(world + 0x238);
+
+    if (obstacle != NULL) {
+        u8 *selected = NULL;
+        s32 i = 0;
+
+        if (i < *(s32 *)(world + 0x23C)) {
+            do {
+                if ((s8)obstacle[0x71] == group) {
+                    fn_80105DEC(obstacle, NULL);
+                    fn_801093A4(world, obstacle);
+                    if ((s8)obstacle[0x72] == state) {
+                        selected = obstacle;
+                    } else {
+                        *(u32 *)(obstacle + 0x18) |= 0x20000;
+                        SetObstacleStateVisibility(obstacle, 0);
+                    }
+                }
+                i++;
+                obstacle += *(u16 *)(obstacle + 0x1C);
+            } while (i < *(s32 *)(world + 0x23C));
+        }
+        if (selected != NULL) {
+            *(u32 *)(selected + 0x18) &= ~0x20000U;
+            SetObstacleStateVisibility(selected, 1);
+            if (*(u32 *)(selected + 0x18) & 0x40000) {
+                u8 *counts = world + 0x290;
+                s32 index = (s8)selected[0x71];
+                s32 stage = (s8)selected[0x72];
+
+                if (stage + 1 == counts[index] && selected[0x22] == 2) {
+                    fn_80107BFC(world, selected, 0);
+                }
+            }
+        }
+    }
+}
