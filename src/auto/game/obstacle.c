@@ -1439,7 +1439,9 @@ void fn_80108930(struct Fn80108930Obj *arg0, s32 arg1, s32 arg2) {
 }
 
 extern void* memset();
-s32 fn_80007610(s32, s32);
+struct nulist_s;
+struct nulnode_s;
+void fn_80007610(struct nulist_s *, struct nulnode_s *);
 
 void fn_80108B3C(void *arg0) {
     s32 temp_r3;
@@ -1455,7 +1457,7 @@ void fn_80108B3C(void *arg0) {
             var_r30 = 0;
             do {
                 var_r29 += 1;
-                fn_80007610(arg0 + 8, (*(s32 *)((s8 *)(arg0) + (4))) + var_r30);
+                fn_80007610(arg0 + 8, (struct nulnode_s *)((*(s32 *)((s8 *)(arg0) + (4))) + var_r30));
                 var_r30 += 0xA8;
             } while (var_r29 < (s32) (*(s32 *)((s8 *)(arg0) + (0))));
         }
@@ -6971,7 +6973,7 @@ struct ObstacleController {
     struct nuhspecial_s special;
 };
 
-void fn_80007680(void *, void *);
+void fn_80007680(struct nulist_s *, struct nulnode_s *);
 s32 fn_800076C4(s32 *);
 void fn_80108CCC(s32, s32);
 void (*fn_80009948(char *, s32))(char *, ...);
@@ -6987,8 +6989,8 @@ void *ObjectControllerCreate(void *pool, char *name)
         s32 *freeList = (s32 *)((u8 *)pool + 8);
         controller = (struct ObstacleController *)fn_800076C4(freeList);
         if (controller != NULL) {
-            fn_80007680(freeList, controller);
-            ((void (*)(void *, void *))fn_80007610)((u8 *)pool + 0x10, controller);
+            fn_80007680((struct nulist_s *)freeList, (struct nulnode_s *)controller);
+            fn_80007610((struct nulist_s *)((u8 *)pool + 0x10), (struct nulnode_s *)controller);
             if (NuSpecialFind(*(struct nugscn_s **)((u8 *)pool + 0x18), &special, name, 1) != 0) {
                 controller->special = special;
             } else {
