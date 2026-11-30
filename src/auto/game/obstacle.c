@@ -6846,3 +6846,84 @@ void fn_801026C4(u8 *actor)
         ForceCode(actor, 0, 0, -1, 0);
     }
 }
+
+extern f32 lbl_801A9960[];
+extern f32 lbl_801A9964[];
+
+void fn_80102258(u8 *actor)
+{
+    u8 *initialMotion;
+    const volatile s32 *input;
+    s32 held;
+    s32 pressed;
+    s32 held40;
+    s32 pressed40;
+    f32 zero;
+    u8 *timerMotion;
+    f32 timer;
+    f32 resetTimer;
+    u8 *switchMotion;
+    u8 *triggerMotion;
+    u8 *flagMotion;
+    u8 *stateMotion;
+    u8 *resetMotion;
+    u8 *toggleMotion;
+    u8 *animationMotion;
+    u8 *refreshedMotion;
+    s32 activate;
+    s32 one;
+
+    initialMotion = *(u8 **)(actor + 0xEEC);
+    input = *(const volatile s32 **)(initialMotion + 0x61C);
+    /* Sample the held and pressed words in retail order. */
+    held = input[1];
+    pressed = input[2];
+    initialMotion[0x7B4] = 1;
+    held40 = held & 0x40;
+    pressed40 = pressed & 0x40;
+    *(s32 *)(actor + 0xF24) |= 0x10000000;
+    ResetCode(actor);
+    ApplyGravity((s32)actor, 0, 0, lbl_801A9960[0], lbl_801A9960[0]);
+
+    timerMotion = *(u8 **)(actor + 0xEEC);
+    timer = *(f32 *)(timerMotion + 0x6E0);
+    zero = lbl_801A9960[0];
+    resetTimer = lbl_801A9964[0];
+    if (timer > zero) {
+        *(f32 *)(timerMotion + 0x6E0) = timer - lbl_80408E9C;
+    }
+
+    switchMotion = *(u8 **)(actor + 0xEEC);
+    if (switchMotion[0x7E0] == 6 && actor[0x28F] == 0) {
+        activate = 0;
+        if (pressed40 != 0 || (held40 != 0 && *(f32 *)(switchMotion + 0x6E0) <= zero)) {
+            activate = 1;
+        }
+        if (activate != 0) {
+            one = 1;
+            triggerMotion = *(u8 **)(actor + 0xEEC);
+            fn_800AC058(**(s32 **)(triggerMotion + 0x61C), 1);
+            flagMotion = *(u8 **)(actor + 0xEEC);
+            flagMotion[0x7BC] = one;
+            stateMotion = *(u8 **)(actor + 0xEEC);
+            stateMotion[0x7C5] = one;
+            *(s32 *)(actor + 0xF24) |= 0x80000;
+            resetMotion = *(u8 **)(actor + 0xEEC);
+            *(f32 *)(resetMotion + 0x6E0) = resetTimer;
+            toggleMotion = *(u8 **)(actor + 0xEEC);
+            toggleMotion[0x7DC] = toggleMotion[0x7DC] == 0;
+        }
+    }
+
+    animationMotion = *(u8 **)(actor + 0xEEC);
+    if (animationMotion[0x7DF] == 0x19) {
+        *(f32 *)(animationMotion + 0x714) -= lbl_80408E9C;
+        refreshedMotion = *(u8 **)(actor + 0xEEC);
+        if (*(f32 *)(refreshedMotion + 0x714) <= lbl_801A9960[0]) {
+            ((s8 *)refreshedMotion)[0x7DF] = -1;
+        }
+    }
+    if (*(s32 *)(actor + 0x20C) & 0x01000000) {
+        ForceCode(actor, 0, 0, -1, 0);
+    }
+}
