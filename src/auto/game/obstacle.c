@@ -6959,3 +6959,45 @@ void fn_80101F04(u8 *actor)
     }
     FallLandCode(actor);
 }
+
+struct nuhspecial_s {
+    struct nugscn_s *scene;
+    void *special;
+    void *display;
+};
+
+struct ObstacleController {
+    u8 pad0[8];
+    struct nuhspecial_s special;
+};
+
+void fn_80007680(void *, void *);
+s32 fn_800076C4(s32 *);
+void fn_80108CCC(s32, s32);
+void (*fn_80009948(char *, s32))(char *, ...);
+extern char lbl_801A9C48[];
+extern char lbl_801A9C60[];
+
+void *ObjectControllerCreate(void *pool, char *name)
+{
+    struct nuhspecial_s special;
+    struct ObstacleController *controller = NULL;
+
+    if (pool != NULL && name != NULL) {
+        s32 *freeList = (s32 *)((u8 *)pool + 8);
+        controller = (struct ObstacleController *)fn_800076C4(freeList);
+        if (controller != NULL) {
+            fn_80007680(freeList, controller);
+            ((void (*)(void *, void *))fn_80007610)((u8 *)pool + 0x10, controller);
+            if (NuSpecialFind(*(struct nugscn_s **)((u8 *)pool + 0x18), &special, name, 1) != 0) {
+                controller->special = special;
+            } else {
+                fn_80108CCC((s32)pool, (s32)controller);
+                return NULL;
+            }
+        } else {
+            fn_80009948(lbl_801A9C48, 0xBCD)(lbl_801A9C60, *(s32 *)pool);
+        }
+    }
+    return controller;
+}
