@@ -79,9 +79,20 @@ struct AIREFSCRIPT_s {
     struct AILIST_s conditions; /* 0x1C */
 };
 
+enum {
+    AISCRIPT_DERIVED = 0x40000000,
+    AISCRIPT_PARENT_IS_LEVEL = 0x20000000
+};
+
+struct AISYS_s {
+    u8 unk0[0x18];
+    struct AILIST_s scripts;
+};
+
 struct AISCRIPT_s {
-    u8 unk0[0xC];
-    char *script; /* 0x0C */
+    u8 unk0[8];
+    char *name; /* 0x08 */
+    char *derived_from; /* 0x0C */
     struct AILIST_s states; /* 0x10 */
     struct AIPARAM_s params[4]; /* 0x18 */
     u8 unk38[4];
@@ -169,7 +180,9 @@ extern struct AIACTIONDEF_s *lbl_80408CCC;
 extern struct AILIST_s *lbl_80408CD0; /* load_refscripthdr */
 extern struct AILIST_s *lbl_80408CD4; /* load_conditionshdr */
 extern void *lbl_8040AF28;
+extern struct AILIST_s lbl_8040AF30;
 
+struct AISTATE_s *fn_8007D550(struct AISTATE_s *state, u32 *buf, u32 *buf_end);
 void fn_8007AC80(void *, f32, f32, f32, f32, f32, f32, s32, u8, u8, u8, u8);
 
 static inline void *AIScriptBufferAlloc(u32 *buf, u32 *buf_end, u32 size)
@@ -460,7 +473,7 @@ void fn_8007CC34(struct nufpar_s *parser)
     s32 done = 0;
     char *str;
 
-    if (lbl_80408CC0 != NULL && lbl_80408CC0->script == NULL) {
+    if (lbl_80408CC0 != NULL && lbl_80408CC0->derived_from == NULL) {
         lbl_80408CC0->flags &= ~0x20000000;
         while (!done && fn_80006398(parser) != 0) {
             while (!done && NuFParGetWord(parser) != 0) {
@@ -468,7 +481,7 @@ void fn_8007CC34(struct nufpar_s *parser)
                     done = 1;
                 } else if ((str = NuStrIStr((char *)parser->word.b, str_ScriptSource_Script)) != NULL) {
                     str += 7;
-                    lbl_80408CC0->script = AIScriptCopyString(str, lbl_80408CB8, lbl_80408CBC);
+                    lbl_80408CC0->derived_from = AIScriptCopyString(str, lbl_80408CB8, lbl_80408CBC);
                 } else if (NuStrIStr((char *)parser->word.b, str_ScriptSource_Source) != NULL) {
                     if (NuStrIStr((char *)parser->word.b, str_ScriptSource_Global) != NULL) {
                         lbl_80408CC0->flags &= ~0x20000000;
@@ -478,7 +491,7 @@ void fn_8007CC34(struct nufpar_s *parser)
                 }
             }
         }
-        if (lbl_80408CC0->script != NULL) {
+        if (lbl_80408CC0->derived_from != NULL) {
             lbl_80408CC0->flags |= 0x40000000;
         }
     }
@@ -532,7 +545,7 @@ struct AISCRIPT_s *AIScriptLoadScp(char *name, char *path, u32 *buf, u32 *buf_en
             script = sc;
             if (script != NULL) {
                 memset(script, 0, sizeof(struct AISCRIPT_s));
-                *(char **)&sc->unk0[8] = AIScriptCopyString(base, buf, buf_end);
+                sc->name = AIScriptCopyString(base, buf, buf_end);
                 lbl_80408CB8 = buf;
                 lbl_80408CBC = buf_end;
                 lbl_80408CC0 = sc;
@@ -750,4 +763,82 @@ void AIScriptXRefScript(struct nufpar_s *parser)
         fn_8000995C(str_SourceFile_AIScriptC, 0x4B8)(str_ScriptCmd_xRefScript);
         *lbl_80408CB8 = orig_buf;
     }
+}
+
+static inline struct AISCRIPT_s *AIScriptFindParent(struct AISYS_s *sys, char *name, s32 level, s32 global)
+{
+    struct AISCRIPT_s *script;
+
+    if (level && sys != NULL) {
+        for (script = fn_800076C4(&sys->scripts); script != NULL; script = fn_800076CC(&sys->scripts, script)) {
+            if (NuStrICmp(name, script->name) == 0) {
+                return script;
+            }
+        }
+    }
+    if (global) {
+        for (script = fn_800076C4(&lbl_8040AF30); script != NULL; script = fn_800076CC(&lbl_8040AF30, script)) {
+            if (NuStrICmp(name, script->name) == 0) {
+                return script;
+            }
+        }
+    }
+    return NULL;
+}
+
+s32 fn_8007E064(struct AISCRIPT_s *script, u32 *buf, u32 *buf_end, struct AISYS_s *sys)
+{
+    struct AISCRIPT_s *parent;
+    struct AILIST_s *states;
+    struct AISTATE_s *state;
+    struct AISTATE_s *parent_state;
+    struct AICONDITION_s *cond;
+    char *parent_name;
+    s32 i;
+    u32 level;
+
+    if (script == NULL || (parent_name = script->derived_from) == NULL || !(script->flags & AISCRIPT_DERIVED)) {
+        goto done;
+    }
+    level = script->flags & AISCRIPT_PARENT_IS_LEVEL;
+    parent = AIScriptFindParent(sys, parent_name, level, !level);
+    if (parent != NULL && parent != script) {
+        if (parent->flags & AISCRIPT_DERIVED) {
+            return 0;
+        }
+
+        states = &script->states;
+        for (parent_state = fn_800076C4(&parent->states); parent_state != NULL; parent_state = fn_800076CC(&parent->states, parent_state)) {
+            s32 should_copy = 1;
+            for (state = fn_800076C4(states); state != NULL; state = fn_800076CC(states, state)) {
+                if (NuStrICmp(parent_state->name, state->name) == 0) {
+                    should_copy = 0;
+                    break;
+                }
+            }
+            if (should_copy) {
+                state = fn_8007D550(parent_state, buf, buf_end);
+                if (state != NULL) {
+                    fn_80007610(states, state);
+                }
+            }
+        }
+
+        for (i = 0; i < 4; i++) {
+            if (parent->params[i].name != NULL && script->params[i].name == NULL) {
+                script->params[i].name = AIScriptCopyString(parent->params[i].name, buf, buf_end);
+                script->params[i].default_val = parent->params[i].default_val;
+            }
+        }
+
+        for (state = fn_800076C4(states); state != NULL; state = fn_800076CC(states, state)) {
+            for (cond = fn_800076C4(&state->conditions); cond != NULL; cond = fn_800076CC(&state->conditions, cond)) {
+                cond->state = AIScriptFindState(states, cond->state_name);
+            }
+        }
+    }
+
+    script->flags &= ~AISCRIPT_DERIVED;
+done:
+    return 1;
 }
