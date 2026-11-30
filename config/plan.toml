@@ -3271,7 +3271,7 @@ reason = "best 102/106: initial animation-pointer lookup uses an add and displac
 
 [[parked]]
 function = "InitObstacles"
-reason = "retried: best 92/96: a reset-timer pointer initializes in the preheader but adds addi and moves lbl_801A9B50@l off lfs; direct 91/96, GCSE duplicates HIGH in the outer count split, and outer and inner for/while/goto forms did not fix it; next: form a single dominating reset-address reference before the inner guard so loop RTL can hoist HIGH while preserving the lfs LO_SUM"
+reason = "retried: best 92/96: a reset-timer pointer initializes in the preheader but adds addi and moves lbl_801A9B50@l off lfs; direct 91/96, GCSE duplicates HIGH across the inner count guard, and outer and inner for/while/goto forms did not fix it; next: form a single dominating reset-address reference before the inner guard so loop RTL can hoist HIGH while preserving the lfs LO_SUM"
 
 [[parked]]
 function = "fn_80105C74"
@@ -3290,9 +3290,6 @@ reason = "best 148/156: 64-bit save bitset and byte group state now compile; rem
 function = "OpenDoorObstacle"
 reason = "best 111/170: named float loads and scene lookup align; saved update/hold condition registers and part loop still differ; next: isolate the call-surviving comparisons, then reuse the CloseDoorObstacle part-base idiom"
 
-[[parked]]
-function = "UpdateDoorObstacleAllPlayers"
-reason = "best 115/117: range arithmetic and control flow align, but fsubs is scheduled before fadds; next: bias the independent far addition ahead of the near subtraction without moving the count initializer"
 
 [[parked]]
 function = "fn_80105DEC"
