@@ -3321,3 +3321,15 @@ reason = "best 125/173: stack vector slots and loop-invariant speed threshold re
 [[parked]]
 function = "CheckObstacles"
 reason = "best 107/293: corrected floor-test return and part float loads; next: recover the missing condition-register live ranges and early TriggerObstacle exit from the inner scan"
+
+[[parked]]
+function = "fn_80102BE0"
+reason = "best 313/384: typed vector copy restores the 0x68 frame; the target still saves r24 and tests its zero value after the actor scans; next: reconstruct the shared scan initializer and preserve the final conditional reset"
+
+[[parked]]
+function = "fn_801070BC"
+reason = "best 262/417: corrected obsolete CloseDoorObstacle declaration; typed door pointer table preserves the sweep score; next: recover the first 0x34-byte part scan using the target load and flag types, then preserve the named zero load"
+
+[[parked]]
+function = "fn_80107DA4"
+reason = "best 268/510: corrected player pointer stride and word-sized part lookup at +0xAC; outer record cursor still uses r28 rather than r29; next: recover the part scan live ranges from the four 0x34-byte cursors"
