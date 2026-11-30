@@ -7813,3 +7813,64 @@ check_last:
 found:
     return *(u8 **)(scene + 0x220) + bestIndex * 0x1C;
 }
+
+extern const f32 lbl_801A9BF0[];
+
+void DebugMenu_HandleEntry2(void *world)
+{
+    u8 *obstacle = *(u8 **)((u8 *)world + 0x238);
+    u8 *scene;
+    s32 i;
+
+    if (obstacle == NULL) {
+        return;
+    }
+
+    scene = lbl_80409410;
+    i = 0;
+    if (i < *(s32 *)(scene + 0x23C)) {
+        const f32 *endTime = lbl_801A9BF0;
+        u8 *loopScene = scene;
+
+        /* Keep the scene pointer copy after the outer guard. */
+        asm("" : "+r"(loopScene));
+
+        do {
+            if (obstacle[0x22] == 1) {
+                u32 flags = *(u32 *)(obstacle + 0x18);
+
+                if (flags & 8) {
+                    if (flags & 0x04000000) {
+                        flags &= ~8U;
+                    } else {
+                        s32 j = 0;
+                        if (j < obstacle[0x1E]) {
+                            f32 time = *endTime;
+                            struct ObstacleFlagEntry *entries = (void *)(obstacle + 0xD8);
+                            s32 offset = 0;
+
+                            do {
+                                if ((entries++->flags & 0x18) == 0) {
+                                    u8 *base = obstacle + 0xB4;
+                                    u8 *part = *(u8 **)(base + offset);
+
+                                    if (part != NULL) {
+                                        *(u32 *)(part + 0x50) |= 0x80000000;
+                                        part = *(u8 **)(base + offset);
+                                        *(f32 *)(part + 0x4C) = time;
+                                    }
+                                }
+                                j++;
+                                offset += 0x34;
+                            } while (j < obstacle[0x1E]);
+                        }
+                        flags = *(u32 *)(obstacle + 0x18) | 0xA8;
+                    }
+                    *(u32 *)(obstacle + 0x18) = flags;
+                }
+            }
+            i++;
+            obstacle += *(u16 *)(obstacle + 0x1C);
+        } while (i < *(s32 *)(loopScene + 0x23C));
+    }
+}
