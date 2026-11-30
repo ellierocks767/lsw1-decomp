@@ -402,6 +402,8 @@ functions = [
   "Condition_EitherPlayerUsingForce",
   "Condition_LocatedCollectable",
   "Condition_MaulShouldRunAway",
+  # Natural C reached 190/200. Three r0 pins and two empty barriers keep
+  # the two target reloads distinct and put the trigger count in r0.
   "Action_GoToDoorTrigger",
   "Action_SetSide",
   "Action_PlaceAheadOfPlayer",
@@ -2393,9 +2395,6 @@ reason = "best 186/191: retail copies the initial record count from r0 to r3 bef
 function = "Action_EngageOpponent"
 reason = "retried: best 343/373 (prior 337/373; 29 distinct retry builds): literal parser zero restores the non-SDA reference, and keeping the movement-distance selection in one expression narrows the remaining divergence to range and visibility blocks; next: recover the full-width visibility lookup with base, index and shift temporaries, then compare the retreat and approach joins"
 
-[[parked]]
-function = "Action_GoToDoorTrigger"
-reason = "best 190/200: one pointer move is missing and the post-memset moves are reversed; next: test script-state member types and alias lifetimes"
 
 [[parked]]
 function = "Condition_EitherPlayerUsingForce"
