@@ -3297,3 +3297,15 @@ reason = "best 84/86 (ledger fb80c42577f630154437, attempt 3; 0x8010CB48, 344 B)
 [[parked]]
 function = "DebugMenu_HandleEntry2"
 reason = "Best 58/58 with one unverified reference: ProDG materializes the address of its FLT_MAX pool entry, which strict verification cannot tie to lbl_801A9BF0. A direct named reference reaches 56/58 by hoisting the load and adding an fmr. Next: test a loop preheader that materializes the named address after the outer count guard and dereferences it only after the inner count guard."
+
+[[parked]]
+function = "fn_80105A04"
+reason = "best 148/156: 64-bit save bitset and byte group state now compile; remaining base/index operand order and three load schedules; next: type the save state array at +0x98 and pass its base to the group-state restore"
+
+[[parked]]
+function = "OpenDoorObstacle"
+reason = "best 111/170: named float loads and scene lookup align; saved update/hold condition registers and part loop still differ; next: isolate the call-surviving comparisons, then reuse the CloseDoorObstacle part-base idiom"
+
+[[parked]]
+function = "UpdateDoorObstacleAllPlayers"
+reason = "best 115/117: range arithmetic and control flow align, but fsubs is scheduled before fadds; next: bias the independent far addition ahead of the near subtraction without moving the count initializer"
