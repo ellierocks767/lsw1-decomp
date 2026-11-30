@@ -7509,3 +7509,84 @@ void fn_801056B0(u8 *world)
         }
     }
 }
+
+void fn_8010682C(u8 *world)
+{
+    s32 notified[256];
+    u8 *obstacle = *(u8 **)(world + 0x238);
+
+    if (obstacle != NULL) {
+        s32 index;
+        /* Retail clears 0xFF bytes of the word-indexed table. */
+        memset(notified, 0, 0xFF);
+        for (index = 0; index < *(s32 *)(world + 0x23C); index++) {
+            s32 pending = 0;
+            if (!(*(u32 *)(obstacle + 0x18) & 0x20000)) {
+                s32 finished;
+                s32 i;
+                if (obstacle[0x1F] != 0) {
+                    i = 0;
+                    if (i < obstacle[0x1E]) {
+                        u32 complete = 2;
+                        u8 *part = obstacle;
+                        /* Materialize the state before copying the part cursor. */
+                        asm("" : "+r"(part) : "r"(complete));
+                        do {
+                            if ((part[0xD8] & 0x18) == 0 && part[0xD9] == 1) {
+                                pending++;
+                                if (*(s32 *)(*(u8 **)(part + 0xB4) + 0x50) >= 0) {
+                                    part[0xD9] = complete;
+                                    obstacle[0x20]++;
+                                }
+                            }
+                            i++;
+                            part += 0x34;
+                        } while (i < obstacle[0x1E]);
+                    }
+                    if (obstacle[0x20] == pending && obstacle[0x1F] != 2) {
+                        u16 sound = *(u16 *)(obstacle + 0x28);
+                        obstacle[0x1F] = 2;
+                        if ((u16)(sound + 2) > 1) {
+                            fn_8006DE5C((s16)sound, (s32)(obstacle + 0x38));
+                        }
+                    }
+                }
+                finished = 0;
+                i = 0;
+                if (finished < obstacle[0x1E]) {
+                    u8 *object = obstacle + 0xA8;
+                    u8 *part = obstacle;
+                    do {
+                        u8 flags = part[0xD8];
+                        u32 mask = flags & 0x18;
+                        /* Keep the mask separate from its test. */
+                        asm("" : "+r"(mask));
+                        if (mask == 0) {
+                            u8 *animation = *(u8 **)(part + 0xB4);
+                            if (animation != NULL && *(s32 *)(animation + 0x50) < 0) {
+                                s16 next = *(s16 *)(part + 0xDA);
+                                finished = 1;
+                                if (next != -1 && (flags & 0x40)) {
+                                    fn_8010439C(object, next);
+                                }
+                            }
+                        }
+                        i++;
+                        object += 0x34;
+                        part += 0x34;
+                    } while (i < obstacle[0x1E]);
+                }
+                if (finished != 0 && notified[index] == 0) {
+                    s16 sound;
+                    notified[index] = 1;
+                    sound = *(s16 *)(obstacle + 0x2C);
+                    if (sound != -1 && !(*(u32 *)(obstacle + 0x18) & 0x08000000)) {
+                        *(u32 *)(obstacle + 0x18) |= 0x08000000;
+                        fn_8006DE5C(sound, (s32)(obstacle + 0x38));
+                    }
+                }
+            }
+            obstacle += *(u16 *)(obstacle + 0x1C);
+        }
+    }
+}
