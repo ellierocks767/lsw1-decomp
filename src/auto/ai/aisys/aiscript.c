@@ -34,6 +34,40 @@ struct AISTATE_s {
     struct AILIST_s ref_scripts; /* 0x1C */
 };
 
+struct AICONDITIONDEF_s {
+    char *name;
+    u8 unk4[8];
+};
+
+struct AICONDITION_s {
+    u8 node[8];
+    f32 param_value;
+    union {
+        struct {
+            u8 op;
+            u8 param_idx;
+        } fields;
+        u32 bits;
+    } mode;
+    char *arg;
+    u8 unk14[4];
+    struct AICONDITIONDEF_s *def;
+    char *state_name;
+    struct AISTATE_s *state;
+};
+
+enum {
+    AI_COMPARE_EQUAL,
+    AI_COMPARE_LESS,
+    AI_COMPARE_GREATER,
+    AI_COMPARE_NOT_EQUAL
+};
+
+enum {
+    AI_COND_USES_PARAM = 0x4000,
+    AI_COND_AND = 0x8000
+};
+
 struct AIREFSCRIPT_s {
     u8 node[8];
     char *name; /* 0x08 */
@@ -58,6 +92,9 @@ struct AISCRIPT_s {
 void (*fn_80009948(char *file, s32 line))();
 void (*fn_8000995C(char *file, s32 line))();
 char *NuStrIStr(char *haystack, char *needle);
+s32 NuAToI(char *s);
+s32 strcasecmp(const char *a, const char *b);
+f32 fn_800077E8(char *s);
 void AIScriptParseConditions(struct nufpar_s *parser);
 s32 NuStrLen(char *s);
 s32 NuStrCpy(char *dst, char *src);
@@ -84,6 +121,15 @@ extern char str_AIScriptBufferAlloc_BufferTooSmall[];
 extern char str_AIScriptBufferAlloc_NoBuffer[];
 extern char str_ScriptState_Base_2[];
 extern char str_ScriptToken_CloseBrace[];
+extern char str_ScriptToken_And[];
+extern char str_ScriptToken_Assign[];
+extern char str_ScriptToken_Equals[];
+extern char str_ScriptToken_Goto[];
+extern char str_ScriptToken_GreaterThan[];
+extern char str_ScriptToken_If[];
+extern char str_ScriptToken_LessThan[];
+extern char str_ScriptToken_NotEquals[];
+extern char str_ScriptToken_ParamLower[];
 extern char str_ScriptSection_Conditions[];
 extern char str_ScriptSource_Script[];
 extern char str_ScriptSource_Source[];
@@ -112,11 +158,13 @@ extern s32 lbl_80408C98;
 extern s32 lbl_80408C9C;
 extern s32 lbl_80408CA4;
 extern s32 lbl_80408CB4;
+extern struct AICONDITIONDEF_s lbl_801BC090[];
 extern struct AIACTIONDEF_s lbl_801BC288[];
 extern u32 *lbl_80408CB8; /* load_buff */
 extern u32 *lbl_80408CBC; /* load_endbuff */
 extern struct AISCRIPT_s *lbl_80408CC0; /* load_aiscript */
 extern struct AISTATE_s *lbl_80408CC4; /* load_aistate */
+extern struct AICONDITIONDEF_s *lbl_80408CC8;
 extern struct AIACTIONDEF_s *lbl_80408CCC;
 extern struct AILIST_s *lbl_80408CD0; /* load_refscripthdr */
 extern struct AILIST_s *lbl_80408CD4; /* load_conditionshdr */
@@ -152,6 +200,27 @@ static inline char *AIScriptCopyString(char *str, u32 *buf, u32 *buf_end)
         }
     }
     return dst;
+}
+
+static inline struct AICONDITIONDEF_s *AIConditionFind(char *name)
+{
+    struct AICONDITIONDEF_s *def;
+
+    if (lbl_80408CC8 != NULL) {
+        for (def = lbl_80408CC8; def->name != NULL; def++) {
+            if (NuStrICmp(name, def->name) == 0) {
+                return def;
+            }
+        }
+    }
+
+    for (def = lbl_801BC090; def->name != NULL; def++) {
+        if (NuStrICmp(name, def->name) == 0) {
+            return def;
+        }
+    }
+
+    return NULL;
 }
 
 static inline struct AIACTIONDEF_s *AIActionFind(char *name)
@@ -415,12 +484,6 @@ void fn_8007CC34(struct nufpar_s *parser)
     }
 }
 
-struct AISTATEREF_s {
-    u8 unk0[0x1C];
-    char *state_name; /* 0x1C */
-    struct AISTATE_s *state; /* 0x20 */
-};
-
 void NuMemAllocFn(struct nufpar_s *parser); /* NuFParDestroy (symbol misnamed) */
 void *fn_800076C4(struct AILIST_s *list); /* NuLinkedListGetHead */
 void *fn_800076CC(struct AILIST_s *list, void *node); /* NuLinkedListGetNext */
@@ -455,7 +518,7 @@ struct AISCRIPT_s *AIScriptLoadScp(char *name, char *path, u32 *buf, u32 *buf_en
     struct AISCRIPT_s *sc;
     struct AILIST_s *states;
     struct AISTATE_s *state;
-    struct AISTATEREF_s *ref;
+    struct AICONDITION_s *ref;
     char *ext;
 
     NuStrCpy(base, name);
@@ -501,6 +564,89 @@ struct AISCRIPT_s *AIScriptLoadScp(char *name, char *path, u32 *buf, u32 *buf_en
         }
     }
     return script;
+}
+
+void AIScriptParseConditions(struct nufpar_s *parser)
+{
+    while (fn_80006398(parser) != 0) {
+        struct AICONDITIONDEF_s *def;
+        struct AICONDITION_s *cond;
+        char *word;
+        char *param;
+        s32 i;
+
+        NuFParGetWord(parser);
+        if (NuStrICmp((char *)parser->word.b, str_ScriptToken_CloseBrace) == 0) {
+            return;
+        }
+        if (NuStrICmp((char *)parser->word.b, str_ScriptToken_If) != 0) {
+            continue;
+        }
+        NuFParGetWord(parser);
+        def = AIConditionFind((char *)parser->word.b);
+        if (def == NULL) {
+            continue;
+        }
+        cond = AIScriptBufferAlloc(lbl_80408CB8, lbl_80408CBC, sizeof(*cond));
+        if (cond == NULL) {
+            continue;
+        }
+        memset(cond, 0, sizeof(*cond));
+        fn_80007610(lbl_80408CD4, cond);
+        cond->def = def;
+        NuFParGetWord(parser);
+        word = (char *)parser->word.b;
+
+        if (NuStrICmp(word, str_ScriptToken_Assign) == 0 || NuStrICmp(word, str_ScriptToken_Equals) == 0) {
+            cond->mode.fields.op = AI_COMPARE_EQUAL;
+        } else if (NuStrICmp(word, str_ScriptToken_LessThan) == 0) {
+            cond->mode.fields.op = AI_COMPARE_LESS;
+        } else if (NuStrICmp(word, str_ScriptToken_GreaterThan) == 0) {
+            cond->mode.fields.op = AI_COMPARE_GREATER;
+        } else if (NuStrICmp(word, str_ScriptToken_NotEquals) == 0) {
+            cond->mode.fields.op = AI_COMPARE_NOT_EQUAL;
+        } else {
+            cond->arg = AIScriptCopyString(word, lbl_80408CB8, lbl_80408CBC);
+            NuFParGetWord(parser);
+            if (NuStrICmp(word, str_ScriptToken_Assign) == 0 || NuStrICmp(word, str_ScriptToken_Equals) == 0) {
+                cond->mode.fields.op = AI_COMPARE_EQUAL;
+            } else if (NuStrICmp(word, str_ScriptToken_LessThan) == 0) {
+                cond->mode.fields.op = AI_COMPARE_LESS;
+            } else if (NuStrICmp(word, str_ScriptToken_GreaterThan) == 0) {
+                cond->mode.fields.op = AI_COMPARE_GREATER;
+            } else if (NuStrICmp(word, str_ScriptToken_NotEquals) == 0) {
+                cond->mode.fields.op = AI_COMPARE_NOT_EQUAL;
+            }
+        }
+
+        NuFParGetWord(parser);
+        param = NuStrIStr(word, str_ScriptToken_ParamLower);
+        if (param != NULL) {
+            cond->mode.fields.param_idx = NuAToI(param);
+            if (cond->mode.fields.param_idx < 4) {
+                cond->mode.bits |= AI_COND_USES_PARAM;
+            }
+        } else {
+            for (i = 0; i < 4; i++) {
+                if (lbl_80408CC0->params[i].name != NULL && strcasecmp(lbl_80408CC0->params[i].name, word) == 0) {
+                    cond->mode.bits |= AI_COND_USES_PARAM;
+                    cond->mode.fields.param_idx = i;
+                    break;
+                }
+            }
+        }
+        if (!(cond->mode.bits & AI_COND_USES_PARAM)) {
+            cond->param_value = fn_800077E8(word);
+        }
+
+        NuFParGetWord(parser);
+        if (NuStrICmp(word, str_ScriptToken_Goto) == 0) {
+            NuFParGetWord(parser);
+            cond->state_name = AIScriptCopyString(word, lbl_80408CB8, lbl_80408CBC);
+        } else if (NuStrICmp(word, str_ScriptToken_And) == 0) {
+            cond->mode.bits |= AI_COND_AND;
+        }
+    }
 }
 
 void fn_8007C534(struct nufpar_s *parser)
