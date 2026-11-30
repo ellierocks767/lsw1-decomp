@@ -6782,3 +6782,67 @@ void fn_800FF9FC(u8 *actor)
     fn_800EB3B8(actor, pressedAttack);
     FallLandCode(actor);
 }
+
+extern f32 lbl_804098B4;
+extern f32 lbl_801A9974[];
+
+void fn_801026C4(u8 *actor)
+{
+    f32 gravity;
+    f32 timer;
+    f32 zero;
+    s16 animation;
+    u8 *motion26;
+    u8 *refreshed26;
+    u8 *motion1B;
+    u8 *updated1B;
+    u8 *refreshed1B;
+    u8 *inputMotion;
+    u8 *input;
+
+    ResetCode(actor);
+    if ((*(u8 **)(actor + 0xEEC))[0x7DF] != 0x1B) {
+        gravity = lbl_804098B4;
+    } else {
+        gravity = 0.0f;
+    }
+    ApplyGravity((s32)actor, 0, 0, gravity, 8.0f);
+
+    motion26 = *(u8 **)(actor + 0xEEC);
+    if (motion26[0x7DF] == 0x26) {
+        timer = *(f32 *)(motion26 + 0x714);
+        zero = 0.0f;
+        if (timer > zero) {
+            *(f32 *)(motion26 + 0x714) = timer - lbl_80408E9C;
+        }
+        refreshed26 = *(u8 **)(actor + 0xEEC);
+        if (*(f32 *)(refreshed26 + 0x714) <= zero && actor[0x285] != 0) {
+            ((s8 *)refreshed26)[0x7DF] = -1;
+            *(f32 *)(actor + 0x78) = zero;
+            *(f32 *)(actor + 0x80) = zero;
+        }
+    }
+
+    motion1B = *(u8 **)(actor + 0xEEC);
+    if (motion1B[0x7DF] == 0x1B) {
+        animation = *(s16 *)(motion1B + 0x7A6);
+        if ((*(s32 **)(*(u8 **)(actor + 0x60) + 0xC))[animation] == 0 ||
+            fn_80095630(actor + 8, animation, 1, 0) != 0) {
+            updated1B = *(u8 **)(actor + 0xEEC);
+            *(f32 *)(updated1B + 0x714) -= lbl_80408E9C;
+            refreshed1B = *(u8 **)(actor + 0xEEC);
+            if (*(f32 *)(refreshed1B + 0x714) <= lbl_801A9974[0]) {
+                ((s8 *)refreshed1B)[0x7DF] = -1;
+            } else if ((u32)(*(u16 *)(actor + 0x1074) - 0x1D) <= 1) {
+                fn_801044F0(actor);
+            }
+        }
+    }
+
+    inputMotion = *(u8 **)(actor + 0xEEC);
+    input = *(u8 **)(inputMotion + 0x61C);
+    fn_800F99D4(actor, *(s32 *)(input + 8) & 0x40, 0, 0, 0, 1);
+    if (*(s32 *)(actor + 0x20C) & 0x01000000) {
+        ForceCode(actor, 0, 0, -1, 0);
+    }
+}
