@@ -3273,3 +3273,7 @@ reason = "best 188/212: 3 extra-insn gaps (target lwz r0/mr r11,r0 for slotIds[0
 [[parked]]
 function = "SmashForce"
 reason = "best 247/299 (251 only with do-while wrap): saved regs r24-r31 vs target r26-r31 (target arg0=r30 hit=r29 src=r28; mine arg0=r29 hit=r28 src=r30), entry-find loop rotation differs (target keeps ok in r8/cr7 across loop); next: permuter run on SmashForce seed, try goto-style loop and reordering hit/ok decls"
+
+[[parked]]
+function = "fn_8010286C"
+reason = "best 115/116: the ForceCode argument moves for actor and held input are swapped; next: inspect ProDG scheduler RTL for argument preparation after the actor flag test"
