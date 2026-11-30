@@ -7874,3 +7874,91 @@ void DebugMenu_HandleEntry2(void *world)
         } while (i < *(s32 *)(loopScene + 0x23C));
     }
 }
+
+extern f32 lbl_801A998C[];
+extern f32 lbl_801A9990[];
+extern u8 lbl_801D59B6[];
+
+void fn_800F7B44(u8 *, s32);
+void fn_800FBF98(u8 *);
+void fn_800FC1BC(u8 *);
+
+void fn_8010286C(u8 *actor)
+{
+    u8 *motion = *(u8 **)(actor + 0xEEC);
+    const s32 *pad = *(s32 **)(motion + 0x61C);
+    s32 pressed = pad[2];
+    s32 held = pad[1];
+    s32 heldAction;
+    s32 heldJump;
+    s32 pressedAction;
+    s32 pressedJump;
+    u8 *motion19;
+    u8 *refreshed19;
+    u8 *motion26;
+    u8 *refreshed26;
+    s32 animation = 0xEE;
+
+    heldJump = held & 0x20;
+    heldAction = held & 0x80;
+    pressedJump = pressed & 0x20;
+    pressedAction = pressed & 0x80;
+    if (lbl_801D59B6[0] != 0) {
+        animation = 0xF2;
+    }
+
+    ResetCode(actor);
+    ApplyGravity((s32)actor, 0, 0, lbl_801A998C[0], lbl_801A9990[0]);
+
+    motion19 = *(u8 **)(actor + 0xEEC);
+    if (motion19[0x7DF] == 0x19) {
+        f32 timer19;
+
+        *(f32 *)(motion19 + 0x714) -= lbl_80408E9C;
+        refreshed19 = *(u8 **)(actor + 0xEEC);
+        timer19 = *(f32 *)(refreshed19 + 0x714);
+        if (timer19 <= lbl_801A998C[0]) {
+            ((s8 *)refreshed19)[0x7DF] = -1;
+        }
+    }
+
+    motion26 = *(u8 **)(actor + 0xEEC);
+    if (motion26[0x7DF] == 0x26) {
+        f32 zero = lbl_801A998C[0];
+        f32 timer26 = *(f32 *)(motion26 + 0x714);
+
+        do {
+            if (timer26 > zero) {
+                *(f32 *)(motion26 + 0x714) = timer26 - lbl_80408E9C;
+            }
+        } while (0);
+        refreshed26 = *(u8 **)(actor + 0xEEC);
+        if (*(f32 *)(refreshed26 + 0x714) <= zero && actor[0x285] != 0) {
+            ((s8 *)refreshed26)[0x7DF] = -1;
+            *(f32 *)(actor + 0x80) = *(f32 *)(actor + 0x78) = zero;
+        }
+    }
+
+    ForcedBackCode(actor);
+    fn_800EC0A0(actor);
+    fn_800ED648(actor, pressedJump, heldJump, 0, 0, 0, -1);
+    if (*(u32 *)(actor + 0x20C) & 0x01000000) {
+        register s32 forcePressed asm("r4") = pressedAction;
+        register u8 *forceActor asm("r3") = actor;
+
+        /* Prepare these arguments in the retail order before the remaining moves. */
+        asm("" : "+r"(forcePressed), "+r"(forceActor));
+        ForceCode(forceActor, forcePressed, heldAction, animation, 1);
+        fn_800F7B44(actor, animation);
+    }
+
+    FallLandCode(actor);
+    actor[0x1083] = 0;
+    if (*(u32 *)(*(u8 **)(actor + 0x64) + 4) & 0x100000) {
+        fn_800FBB08(actor);
+    } else {
+        fn_800FB6B0(actor);
+    }
+    fn_800FBF98(actor);
+    fn_800FC1BC(actor);
+}
