@@ -3281,3 +3281,7 @@ reason = "best 115/116: the ForceCode argument moves for actor and held input ar
 [[parked]]
 function = "fn_8010859C"
 reason = "best 87/89: active-list address computes into r26 and copies to r3, while retail computes into r3 and copies to r26 before fn_800076C4; next: compare ProDG allocation RTL for the argument and loop-carried list pointer"
+
+[[parked]]
+function = "fn_80107A6C"
+reason = "best 94/100: reloads each animation pointer with an add plus displaced load instead of a precomputed base and indexed load; next: compare ProDG CSE RTL for typed record indexing and loop induction"
