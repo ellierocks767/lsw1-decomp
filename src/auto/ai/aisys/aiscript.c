@@ -4,6 +4,18 @@
 /* AI script loader (`AIScript*`, `ScriptKeyword_*`). Shapes follow OpenSaga's
  * src/legoapi/ai/core/aisysall.cpp (a later engine); offsets are from GC accesses. */
 
+struct AIACTIONDEF_s {
+    char *name;
+    u8 unk4[4];
+};
+
+struct AIACTION_s {
+    u8 node[8];
+    char **params;
+    s32 param_count;
+    struct AIACTIONDEF_s *def;
+};
+
 struct AIPARAM_s {
     char *name;
     f32 default_val;
@@ -17,7 +29,7 @@ struct AILIST_s {
 struct AISTATE_s {
     u8 node[8];
     struct AILIST_s conditions; /* 0x08 */
-    u8 unk10[8];
+    struct AILIST_s actions; /* 0x10 */
     char *name; /* 0x18 */
     struct AILIST_s ref_scripts; /* 0x1C */
 };
@@ -100,10 +112,12 @@ extern s32 lbl_80408C98;
 extern s32 lbl_80408C9C;
 extern s32 lbl_80408CA4;
 extern s32 lbl_80408CB4;
+extern struct AIACTIONDEF_s lbl_801BC288[];
 extern u32 *lbl_80408CB8; /* load_buff */
 extern u32 *lbl_80408CBC; /* load_endbuff */
 extern struct AISCRIPT_s *lbl_80408CC0; /* load_aiscript */
 extern struct AISTATE_s *lbl_80408CC4; /* load_aistate */
+extern struct AIACTIONDEF_s *lbl_80408CCC;
 extern struct AILIST_s *lbl_80408CD0; /* load_refscripthdr */
 extern struct AILIST_s *lbl_80408CD4; /* load_conditionshdr */
 extern void *lbl_8040AF28;
@@ -138,6 +152,27 @@ static inline char *AIScriptCopyString(char *str, u32 *buf, u32 *buf_end)
         }
     }
     return dst;
+}
+
+static inline struct AIACTIONDEF_s *AIActionFind(char *name)
+{
+    struct AIACTIONDEF_s *def;
+
+    if (lbl_80408CCC != NULL) {
+        for (def = lbl_80408CCC; def->name != NULL; def++) {
+            if (NuStrICmp(name, def->name) == 0) {
+                return def;
+            }
+        }
+    }
+
+    for (def = lbl_801BC288; def->name != NULL; def++) {
+        if (NuStrICmp(name, def->name) == 0) {
+            return def;
+        }
+    }
+
+    return NULL;
 }
 
 void fn_8007AC0C(void)
@@ -466,4 +501,51 @@ struct AISCRIPT_s *AIScriptLoadScp(char *name, char *path, u32 *buf, u32 *buf_en
         }
     }
     return script;
+}
+
+void fn_8007C534(struct nufpar_s *parser)
+{
+    while (fn_80006398(parser) != 0) {
+        char *param_word;
+        struct AIACTIONDEF_s *def;
+        struct AIACTION_s *action;
+        char params[16][64]; /* Retail allocates 0x400 bytes but checks a 64-token limit. */
+        s32 count;
+        s32 i;
+
+        NuFParGetWord(parser);
+        if (NuStrICmp((char *)parser->word.b, str_ScriptToken_CloseBrace) == 0) {
+            return;
+        }
+
+        def = AIActionFind((char *)parser->word.b);
+        if (def == NULL) {
+            continue;
+        }
+
+        action = AIScriptBufferAlloc(lbl_80408CB8, lbl_80408CBC, sizeof(*action));
+        if (action == NULL) {
+            continue;
+        }
+
+        count = 0;
+        memset(action, 0, sizeof(*action));
+        fn_80007610(&lbl_80408CC4->actions, action);
+        action->def = def;
+
+        param_word = (char *)parser->word.b;
+        while (NuFParGetWord(parser) != 0 && count < 64) {
+            NuStrCpy(params[count++], param_word);
+        }
+
+        if (count != 0) {
+            action->params = AIScriptBufferAlloc(lbl_80408CB8, lbl_80408CBC, count * sizeof(*action->params));
+            if (action->params != NULL) {
+                action->param_count = count;
+                for (i = 0; i < count; i++) {
+                    action->params[i] = AIScriptCopyString(params[i], lbl_80408CB8, lbl_80408CBC);
+                }
+            }
+        }
+    }
 }
