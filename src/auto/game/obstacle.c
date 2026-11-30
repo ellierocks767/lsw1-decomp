@@ -7140,3 +7140,81 @@ void fn_800EBF2C(u8 *world)
         }
     }
 }
+
+void fn_801093A4(u8 *, u8 *);
+void *fn_80105DEC(u8 *, const char *);
+
+static inline u8 *FindObstacleState(u8 *world, s32 group, s32 state)
+{
+    u8 *entry = *(u8 **)(world + 0x238);
+    s32 i;
+
+    if (entry != NULL) {
+        for (i = 0; i < *(s32 *)(world + 0x23C); i++) {
+            if ((s8)entry[0x71] == group && (s8)entry[0x72] == state) {
+                return entry;
+            }
+            entry += *(u16 *)(entry + 0x1C);
+        }
+    }
+    return NULL;
+}
+
+static inline void SetObstacleStateVisibility(u8 *obstacle, s32 visible)
+{
+    s32 i = 0;
+
+    if (i < obstacle[0x1E]) {
+        u8 *object = obstacle + 0xA8;
+        struct ObstacleFlagEntry *flags = (void *)(obstacle + 0xD8);
+
+        do {
+            if ((flags++->flags & 0x18) == 0) {
+                fn_80013200(object, visible);
+            }
+            i++;
+            object += 0x34;
+        } while (i < obstacle[0x1E]);
+    }
+}
+
+void fn_801052F0(u8 *world)
+{
+    u8 *obstacle = *(u8 **)(world + 0x238);
+    s32 i;
+
+    if (obstacle != NULL) {
+        i = 0;
+        if (i < *(s32 *)(world + 0x23C)) {
+            do {
+                if ((s8)obstacle[0x71] != -1 && !(*(u32 *)(obstacle + 0x18) & 0x20000) &&
+                    fn_80105194((struct Fn80105194Self *)obstacle) != 0) {
+                    s32 next = (s8)obstacle[0x73];
+                    u8 *nextObstacle;
+
+                    if (next == -1) {
+                        next = (s8)obstacle[0x72] + 1;
+                    }
+                    nextObstacle = FindObstacleState(world, (s8)obstacle[0x71], next);
+                    if (nextObstacle != NULL) {
+                        u8 *states = world + 0x250;
+                        u16 sound;
+                        *(u32 *)(obstacle + 0x18) |= 0x20000;
+                        SetObstacleStateVisibility(obstacle, 0);
+                        sound = *(u16 *)(obstacle + 0x28);
+                        if ((u16)(sound + 2) > 1) {
+                            fn_8006DE5C((s16)sound, (s32)(obstacle + 0x38));
+                        }
+                        fn_80105DEC(obstacle, NULL);
+                        *(u32 *)(nextObstacle + 0x18) &= ~0x20000U;
+                        SetObstacleStateVisibility(nextObstacle, 1);
+                        fn_801093A4(world, nextObstacle);
+                        states[(s8)obstacle[0x71]] = next;
+                    }
+                }
+                i++;
+                obstacle += *(u16 *)(obstacle + 0x1C);
+            } while (i < *(s32 *)(world + 0x23C));
+        }
+    }
+}
