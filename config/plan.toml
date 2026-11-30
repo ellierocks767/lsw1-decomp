@@ -3285,3 +3285,7 @@ reason = "best 87/89: active-list address computes into r26 and copies to r3, wh
 [[parked]]
 function = "fn_80107A6C"
 reason = "best 94/100: reloads each animation pointer with an add plus displaced load instead of a precomputed base and indexed load; next: compare ProDG CSE RTL for typed record indexing and loop induction"
+
+[[parked]]
+function = "fn_80107BFC"
+reason = "best 102/106: initial animation-pointer lookup uses an add and displaced load before a separate reload base, versus an indexed load with a preserved base copy; next: compare ProDG CSE and allocation RTL for first lookup versus reload paths"
