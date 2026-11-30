@@ -3293,3 +3293,7 @@ reason = "best 102/106: initial animation-pointer lookup uses an add and displac
 [[parked]]
 function = "InitObstacles"
 reason = "best 92/96: retail hoists lis for the reset-timer address before the outer loop and uses a low relocation on lfs; explicit pointer creates an extra addi and direct array load materializes lis inside the loop; next: inspect pre-loop ProDG RTL for high/lo_sum expansion and induction-variable allocation"
+
+[[parked]]
+function = "fn_80105C74"
+reason = "best 78/94: call-live bitset address and chunk quotient allocate to the wrong registers, and byte copy loop folds the 0x98 offset after adding the index; next: use separate loop base temporaries and compare ProDG RTL for bitset address liveness across __ashldi3"
