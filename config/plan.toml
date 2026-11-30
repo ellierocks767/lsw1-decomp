@@ -3289,3 +3289,7 @@ reason = "best 92/96: retail hoists lis for the reset-timer address before the o
 [[parked]]
 function = "fn_80105C74"
 reason = "best 78/94: call-live bitset address and chunk quotient allocate to the wrong registers, and byte copy loop folds the 0x98 offset after adding the index; next: use separate loop base temporaries and compare ProDG RTL for bitset address liveness across __ashldi3"
+
+[[parked]]
+function = "DebugMenu_HandleEntry2"
+reason = "Best 58/58 with one unverified reference: ProDG materializes the address of its FLT_MAX pool entry, which strict verification cannot tie to lbl_801A9BF0. A direct named reference reaches 56/58 by hoisting the load and adding an fmr. Next: test a loop preheader that materializes the named address after the outer count guard and dereferences it only after the inner count guard."
