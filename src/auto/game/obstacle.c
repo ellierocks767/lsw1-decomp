@@ -7003,3 +7003,68 @@ void *ObjectControllerCreate(void *pool, char *name)
     }
     return controller;
 }
+
+/* The loop advances a separate cursor beginning at each entry's flags byte. */
+struct ObstacleFlagEntry {
+    u8 flags;
+    u8 pad[0x33];
+};
+
+void fn_8010500C(void *world)
+{
+    u8 *obstacle = *(u8 **)((u8 *)world + 0x238);
+    u8 *counts;
+    s32 i;
+
+    memset((u8 *)world + 0x250, 0, 0x40);
+    memset((u8 *)world + 0x290, 0, 0x40);
+    if (obstacle != NULL) {
+        i = 0;
+        if (i < *(s32 *)((u8 *)world + 0x23C)) {
+            do {
+                if ((s8)obstacle[0x71] != -1) {
+                    if (obstacle[0x72] == 0) {
+                        s32 j = 0;
+                        counts = (u8 *)world + 0x290;
+                        *(u32 *)(obstacle + 0x18) &= ~0x20000U;
+                        if (j < obstacle[0x1E]) {
+                            u8 *entry = obstacle + 0xA8;
+                            struct ObstacleFlagEntry *flags = (void *)(obstacle + 0xD8);
+                            do {
+                                if ((flags++->flags & 0x18) == 0) {
+                                    fn_80013200(entry, 1);
+                                }
+                                j++;
+                                entry += 0x34;
+                            } while (j < obstacle[0x1E]);
+                        }
+                    } else {
+                        s32 j = 0;
+                        counts = (u8 *)world + 0x290;
+                        *(u32 *)(obstacle + 0x18) |= 0x20000U;
+                        if (j < obstacle[0x1E]) {
+                            u8 *entry = obstacle + 0xA8;
+                            struct ObstacleFlagEntry *flags = (void *)(obstacle + 0xD8);
+                            do {
+                                if ((flags++->flags & 0x18) == 0) {
+                                    fn_80013200(entry, 0);
+                                }
+                                j++;
+                                entry += 0x34;
+                            } while (j < obstacle[0x1E]);
+                        }
+                    }
+                    {
+                        u8 index = obstacle[0x71];
+                        u8 state = obstacle[0x72];
+                        if ((s8)state + 1 > counts[(s8)index]) {
+                            counts[(s8)index] = state + 1;
+                        }
+                    }
+                }
+                i++;
+                obstacle += *(u16 *)(obstacle + 0x1C);
+            } while (i < *(s32 *)((u8 *)world + 0x23C));
+        }
+    }
+}
