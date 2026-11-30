@@ -16,10 +16,12 @@ retried without m2c's declaration. No model or agent is involved.
 m2c also reads the unit source, preprocessed, as `--context`: its structs, globals and
 prototypes (including the unit's headers) type the draft's field accesses and calls. Each
 target is drafted with and without that context and the better-scoring draft is kept, so
-typing a header can only raise the sweep's yield. One further draft passes
-`--stack-structs` (cached with the other m2c output). It is kept only when it scores
-strictly better (`better`); an m2c error, or text already queued, leaves the existing
-drafts. m2c declares only the arguments a function reads, so each draft is also scored
+typing a header can only raise the sweep's yield. With `--stack-structs` one further
+draft passes m2c's `--stack-structs` (cached with the other m2c output). It is kept only
+when it scores strictly better (`better`); an m2c error, or text already queued, leaves
+the existing drafts. It is off by default: on 2026-11-30 it was kept 0 times in 307
+(docs/workflow_gaps.md, gap 7), and each use costs another m2c run and ProDG score.
+m2c declares only the arguments a function reads, so each draft is also scored
 with its signature padded to the registers those arguments arrive in (`pad_signature`),
 keeping the better score.
 Each draft's callee declarations are then repaired (`fix_prototypes`: the unit's or the
@@ -463,6 +465,9 @@ def repair_draft(name: str, source: str, body: str, asm_text: str, unit_text: st
     return res, out
 
 
+STACK_STRUCTS = False  # set by --stack-structs
+
+
 def sweep_one(t: dict) -> dict:
     name, source = t["name"], t["source"]
     row = {"name": name, "unit": t["unit"], "source": source, "size": t["size"]}
@@ -476,7 +481,8 @@ def sweep_one(t: dict) -> dict:
         sized = draft(name, context, sized=True)
         if sized != plain:  # scored only where the width casts change the draft
             drafts.append((context, sized, False))
-    queue_stack_struct_draft(name, ctx, drafts)  # one extra run; errors are not queued
+    if STACK_STRUCTS:
+        queue_stack_struct_draft(name, ctx, drafts)  # one extra run; errors are not queued
     for context, (status, body), from_stack in drafts:
         if status != "ok":
             res = {"verdict": status.upper()}
@@ -619,6 +625,8 @@ def main(argv=None) -> int:
                     help="sweep every ready target (next_target.py --all), not only the plan item")
     ap.add_argument("--include-defined", action="store_true",
                     help="with --unit, also sweep functions that already have a C definition")
+    ap.add_argument("--stack-structs", action="store_true",
+                    help="also score an m2c --stack-structs draft (kept 0/307 on 2026-11-30; off by default)")
     ap.add_argument("--max-size", default="0x100000", help="largest function to sweep")
     ap.add_argument("-j", type=int, default=shared_jobs.default_jobs(),
                     help="parallel jobs (default: LSW1_JOBS or cores / active worktrees)")
@@ -630,8 +638,9 @@ def main(argv=None) -> int:
                     help="resweep only the targets the last results.json gave VERDICT, or the named "
                          "target (repeatable, e.g. COMPILE-ERROR), and merge the new rows into it")
     args = ap.parse_args(argv)
-    global USE_CACHE
+    global USE_CACHE, STACK_STRUCTS
     USE_CACHE = not args.no_cache
+    STACK_STRUCTS = args.stack_structs
     if not (draft_fn.m2c_dir() / "m2c.py").is_file():
         print("error: m2c not fetched; run bash tools/fetch_m2c.sh", file=sys.stderr)
         return 2

@@ -214,7 +214,8 @@ The shared 2026-11-10 results were not modified. Over 307 functions the alternat
 kept **0** times. Where it compiled and lost, exact instructions were lower by 906
 across 76 drafts, unchanged on 137, and it did not score on 80. The kept draft's exact
 count and compile errors are the existing pipeline's. Full-sweep cold/warm times were
-not remeasured.
+not remeasured. Because it never won, the draft is opt-in
+(`sweep.py --stack-structs`) and a default sweep pays nothing for it.
 
 ## 8. Functions without a source unit are not swept
 
