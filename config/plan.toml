@@ -1517,7 +1517,7 @@ functions = [
   "UpdateDoorObstacleAllPlayers",
   "fn_801070BC",
   "DebugMenu_HandleEntry2",
-  "fn_80107828",
+  "fn_80107828", # r0 retains raw counts and thresholds, and r30 retains the loop counters.
   "fn_80107A6C",
   "fn_80107BFC",
   "fn_80107DA4",
@@ -3309,3 +3309,15 @@ reason = "best 111/170: named float loads and scene lookup align; saved update/h
 [[parked]]
 function = "UpdateDoorObstacleAllPlayers"
 reason = "best 115/117: range arithmetic and control flow align, but fsubs is scheduled before fadds; next: bias the independent far addition ahead of the near subtraction without moving the count initializer"
+
+[[parked]]
+function = "fn_80105DEC"
+reason = "best 133/207: typed animation-time frame and matrix copy; next: reproduce the inlined name lookup join that moves the result through r3 before testing r27"
+
+[[parked]]
+function = "fn_801031E0"
+reason = "best 125/173: stack vector slots and loop-invariant speed threshold recovered; next: preserve the vector aggregate stores at +0x8 and +0x10 across the scalar calls"
+
+[[parked]]
+function = "CheckObstacles"
+reason = "best 107/293: corrected floor-test return and part float loads; next: recover the missing condition-register live ranges and early TriggerObstacle exit from the inner scan"
