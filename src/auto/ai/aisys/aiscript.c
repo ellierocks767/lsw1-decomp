@@ -695,3 +695,59 @@ void fn_8007C534(struct nufpar_s *parser)
         }
     }
 }
+
+void AIScriptXRefScript(struct nufpar_s *parser)
+{
+    struct AIREFSCRIPT_s *ref;
+    u32 orig_buf;
+    s32 done = 0;
+
+    if (lbl_80408CD0 == NULL) {
+        return;
+    }
+
+    orig_buf = *lbl_80408CB8;
+    ref = AIScriptBufferAlloc(lbl_80408CB8, lbl_80408CBC, sizeof(*ref));
+    if (ref == NULL) {
+        return;
+    }
+
+    memset(ref, 0, sizeof(*ref));
+    while (!done && fn_80006398(parser) != 0) {
+        while (!done && NuFParGetWord(parser) != 0) {
+            char *word = (char *)parser->word.b;
+            char *value;
+
+            if (NuStrICmp(word, str_ScriptToken_CloseBrace) == 0) {
+                done = 1;
+            } else if ((value = NuStrIStr(word, str_ScriptSource_Script)) != NULL) {
+                value += sizeof("Script");
+                ref->name = AIScriptCopyString(value, lbl_80408CB8, lbl_80408CBC);
+            } else if ((value = NuStrIStr(word, str_ScriptState_ReturnState)) != NULL) {
+                value += sizeof("ReturnState");
+                ref->return_state_name = AIScriptCopyString(value, lbl_80408CB8, lbl_80408CBC);
+            } else if (NuStrICmp(word, str_ScriptSection_Conditions) == 0) {
+                lbl_80408CD4 = &ref->conditions;
+                AIScriptParseConditions(parser);
+                lbl_80408CD4 = NULL;
+            } else if (NuStrIStr(word, str_ScriptSource_Source) != NULL) {
+                if (NuStrIStr(word, str_ScriptSource_Global) != NULL) {
+                    ref->check_global_scripts = 1;
+                } else if (NuStrIStr(word, str_ScriptSource_Level) != NULL) {
+                    ref->check_level_scripts = 1;
+                }
+            }
+        }
+    }
+
+    if (ref->name != NULL) {
+        if (!ref->check_global_scripts && !ref->check_level_scripts) {
+            ref->check_global_scripts = 1;
+            ref->check_level_scripts = 1;
+        }
+        fn_80007610(lbl_80408CD0, ref);
+    } else {
+        fn_8000995C(str_SourceFile_AIScriptC, 0x4B8)(str_ScriptCmd_xRefScript);
+        *lbl_80408CB8 = orig_buf;
+    }
+}
