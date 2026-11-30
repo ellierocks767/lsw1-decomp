@@ -4,6 +4,7 @@ Review of 2026-11-10 over the session threads of 2026-10-30 to 2026-11-10, PRs #
 #108, CI history and the tools, extended on 2026-11-12 with the first [workflow
 metrics](workflow_metrics.md) baseline. Each gap has its evidence and its state. Update
 the state when a gap closes; delete the row when nothing remains to say.
+Candidate fixes for the open rows are ranked in the [tooling survey](tooling_survey.md).
 
 ## Ranking rule
 
@@ -43,9 +44,9 @@ median of 48 distinct candidates per park.
 | 4 | [`tools/sweep.py` is one module that every sprint edits](#4-toolssweeppy-is-one-module-that-every-sprint-edits) | none (merge friction) | fixed, #109, #114 |
 | 5 | [The plan document carries results, and its next lead is not done](#5-the-plan-document-carries-results-and-its-next-lead-is-not-done) | start to first compiling score | fixed, #113, #116 |
 | 6 | [Smaller recurring friction](#6-smaller-recurring-friction) | mixed | partly fixed |
-| 7 | [Sweep runtime and cache invalidation](#7-sweep-runtime-and-cache-invalidation) | score and build latency | partly fixed, #119 |
-| 8 | [Functions without a source unit are not swept](#8-functions-without-a-source-unit-are-not-swept) | matched bytes per child-hour | open |
-| 9 | [Strict-only functions wait on `.rodata` layout](#9-strict-only-functions-wait-on-rodata-layout) | promoted bytes | partly fixed, numath promoted |
+| 7 | [Sweep runtime and cache invalidation](#7-sweep-runtime-and-cache-invalidation) | score and build latency | partly fixed, #119; `--stack-structs` draft measured 2026-11-30, kept 0/307 |
+| 8 | [Functions without a source unit are not swept](#8-functions-without-a-source-unit-are-not-swept) | matched bytes per child-hour | config and force swept 2026-11-30; new strict matches 0 |
+| 9 | [Strict-only functions wait on `.rodata` layout](#9-strict-only-functions-wait-on-rodata-layout) | promoted bytes | partly fixed, numath promoted; string/double repair added, 0 further promotions (432 functions / 214,732 B strict-only) |
 | 10 | [Verification counts were mistaken for new progress](#10-verification-counts-were-mistaken-for-new-progress) | matched bytes per child-hour (accounting) | accounting fixed, #163; the structural brief is in [sprint workflow](sprint_workflow.md#matching-brief) |
 | 11 | [Search attempts mostly fail to compile](#11-search-attempts-mostly-fail-to-compile) | compile-error rate | fixed: searches refuse a failing seed and stop error runs; replay 47.1% → 4.1% (11×); measured 0.5%, searches 1 / 5,036; aisys pointer drafts 4/4 → 0/4 errors |
 | 12 | [Functions are parked before 25 distinct hypotheses](#12-functions-are-parked-before-25-distinct-hypotheses) | distinct candidates; park recovery | fixed: `sprint_finish.py` refuses parks under 25; measured median 48, 3 of 3 parks at the floor |
@@ -68,6 +69,7 @@ median of 48 distinct candidates per park.
 | 29 | [Automatic ordering crossed dependencies](#29-automatic-ordering-crossed-dependencies) | usable search candidates | direct scalar/call/repeated-lvalue barriers added; native fixture wrong results 12/24 → 0/2; aliases still require review |
 | 30 | [Parallel worktrees oversubscribed the cores](#30-parallel-worktrees-oversubscribed-the-cores) | score and build latency | fixed: `tools/jobs.py` divides cores across active worktrees (floor 2); 17-worktree sweep fan-out 272 → 34 jobs |
 | 31 | [Finished claims blocked the next item in local sweeps](#31-finished-claims-blocked-the-next-item-in-local-sweeps) | candidates routed to the active sweep | fixed: `socksys-2` candidates 0 → 8 in the same worktree |
+| 32 | [Plateaued farm targets get no structural suggestions](#32-plateaued-farm-targets-get-no-structural-suggestions) | park recovery | tool ready, off by default; 0 `suggest` events in the farm log |
 
 ## 1. Stale task packs change scores
 
@@ -206,12 +208,47 @@ Still open: the key covers the whole unit source, so applying one match rescores
 neighbours, and a cold run is now mostly ProDG compiles. A narrower key needs every
 declaration the body can see; measure a resweep after an applied match before changing it.
 
+**`--stack-structs` draft (2026-11-30).** One extra m2c draft per target, cached like
+the sized-deref draft and kept only when it scores strictly more exact instructions.
+An m2c error leaves the drafts already queued. Private `LSW1_SWEEP_CACHE`
+(`work/sweep-cache` in the worktree); results in that worktree's `work/sweep/results.json`.
+The shared 2026-11-10 results were not modified. Over 307 functions the alternative was
+kept **0** times. Where it compiled and lost, exact instructions were lower by 906
+across 76 drafts, unchanged on 137, and it did not score on 80. The kept draft's exact
+count and compile errors are the existing pipeline's. Full-sweep cold/warm times were
+not remeasured. Because it never won, the draft is opt-in
+(`sweep.py --stack-structs`) and a default sweep pays nothing for it.
+
 ## 8. Functions without a source unit are not swept
 
 The blocker report records 131 unswept functions (131,080 bytes) without C source.
 They need source-unit scaffolding and compiler wiring before the sweep can draft
 them. This is missing coverage, not a compile-error repair; prioritize units by
 expected matching yield and preserve the existing split boundaries.
+
+**Resweep (2026-11-30).** `auto/game/config` and `auto/game/force` have C and had no
+rows in the 2026-11-10 results. `--include-defined` sweeps a unit's existing
+definitions as well as its undefined functions. Same private cache and results path
+as the stack-struct measurement above.
+
+| Slice | Functions | Bytes | Exact instructions | Compile errors | Strict matches |
+|---|---:|---:|---|---|---|
+| config + force, before | 63 | 91,180 | 0 (no rows) | 0 recorded | 0 |
+| config + force, after | 20 + 43 | 58,204 + 32,976 | 2,267 + 3,579 = 5,846 | 6 + 3 = 9 (and 1 unhandled) | 6 functions, 788 B, already strict in source |
+| `draft:sp-local` still undefined, before | 244 | 325,328 | 35,197 | 0 | 0 |
+| `draft:sp-local` still undefined, after | 244 | 325,328 | 34,979 | 16 | 0 |
+
+The six strict matches were not applied: `verify_fn.py --build --strict-symbols` already
+passes on the current source for `fn_8010C920` (248 B), `LoadLevelConfigFile` (144 B),
+`LoadForceFile` (168 B), `fn_80126F7C` (96 B), `fn_80126E74` (84 B) and `fn_80126A54`
+(48 B). New strict matches: **0**.
+
+Of the 492 mismatch drafts in the 2026-11-10 `draft:sp-local` class, 246 now have C
+and 2 are no longer symbols, so the resweep is the 244 that are still undefined. On
+the 228 that compile both times, exact instructions rose by 2,210 (164 functions) and
+fell by 316 (20). The 16 new errors dropped 2,112 exact from the old rows; those
+drafts now fail against source that has changed since 2026-11-10. The stack-struct
+alternative was not the body that was kept. No new strict match came from the class.
 
 ## 9. Strict-only functions wait on `.rodata` layout
 
@@ -225,11 +262,33 @@ Retail-order definitions, the shared `VuMath.h` header and `rodata_layout.py
 placeholders` reproduced and promoted `nutrig`, `nugraph_1`, `nugraph_3` and `nuvec`
 (40 functions, 10,012 bytes).
 
-Open: the other units are not code-complete, and most reference strings through
-`extern lbl_` names that have to become literals first. Steps 1 and 3 of the mechanism
-still raise strict-only functions in incomplete units once the functions before them
-emit their pools. `nustring` also needs its string order explained and its range start
-corrected.
+`float_literals` now also rewrites a string or double `lbl_` when `rodata_layout.carve`
+agrees with no relocation hint. A printable run shorter than eight characters stays a
+label: that is the classifier's float case (0.9f reads as `?fff`). A `.double` whose
+bytes carve as a string stays a label too. Tests: `tests/test_sweep_literals.py`.
+
+**nustring order (2026-11-30).** The referenced prefix is file-scope, not definition
+order of the later functions. `__FILE__` and `NuHexStringToI: Invalid character` are
+0x54 bytes, then `fn_800077E8`'s pool (`0.0f`, `1.0f`, `-1.0f`, `10.0f`, and the
+`lfd` constant at `0x8018D8F0`), then stripped `NuStringTable*` strings, then
+`NuStrCatW`'s `"."` and `String buff overrun.`. `nuqt.c`, `nurdpf.c` and `nurdpi.c`
+follow as stripped TUs, each opened by a `VuMath.h` copy. That is the ProDG order
+once dead-stripped functions sit between survivors.
+
+The range still starts at `0x8018D88C`, one `VuMath.h` copy (0x4C) after the copy at
+`0x8018D840` that opens the TU. `0x8018D88C` is 4 mod 8, so the `lfd` constant, which
+is absolutely 8-aligned, sits at section offset `0x64`. ProDG aligns a double to the
+section, so placing the leading strings puts that double 4 bytes later. The trial
+dropped literal alignment from 3/4 functions to 1/4 and was not kept. No split change.
+
+The same 4-mod-8 double blocks `NuHGobjEval` (`fn_8001AF8C`, section `0x80190374`).
+The fresh survey's other strict-only units still have text order different from
+retail, or they are not code-complete. `nucamera`'s `.rodata` already matches
+(14/14 literals aligned); its strict-only function is not this gap.
+
+Before → after, `matching_progress.py --strict-gap` on this build: 432 functions /
+214,732 bytes → the same. Promoted by this pass: 0 functions, 0 bytes. The report's
+99–100% band is 405 functions / 209,440 bytes.
 
 ## 10. Verification counts were mistaken for new progress
 
@@ -396,6 +455,14 @@ At that cost 4,790 variant scores take about 10 minutes of compile time. Latency
 what limits a pass now; hypothesis quality is. Keep the gap open for the sweep (gap 7),
 where builds are long.
 
+**Score CLI replay (2026-11-30).** Across eight ProDG functions and four alternating
+before/after repetitions, median CLI latency went from 184 to 177 ms for JSON scores,
+246 to 192 ms for the full diff, and 301 to 198 ms for the compact diff. All 96 paired
+calls returned identical output and status. Scoring skips disassembly, and both diff
+formats render the initial strict comparison. In a separate profile of one JSON score,
+loading the symbol table took 105 ms and compilation took 19 ms. Reusing the parsed
+symbol table across candidates is the next latency improvement to measure.
+
 ## 14. Bench logs were polluted and lost
 
 Two problems damaged the logs:
@@ -546,9 +613,11 @@ at 145 candidates with labels.
 `tools/sweep_repairs/literals.py` adds a final-stage `float_literals` repair. It reads
 every single-`.float` 4-byte `.rodata` object from the retail assembly and rewrites a
 label as the shortest C literal that rounds to the same bits, but only when every use is
-`label[0]`. It produces the all-literal draft first, then each label alone. Near
-`FLT_MAX`, dtk prints `3.4028235e38`, which is out of range for `struct.pack` and makes old
-GCC warn, so the repair writes the truncated `3.4028234e+38f` instead.
+`label[0]`. The same repair rewrites a `.string` or `.double` label when
+`rodata_layout.carve` agrees (gap 9). It produces the all-literal draft first, then each
+label alone. Near `FLT_MAX`, dtk prints `3.4028235e38`, which is out of range for
+`struct.pack` and makes old GCC warn, so the repair writes the truncated `3.4028234e+38f`
+instead.
 
 Before → after (same unit source, nuportal sweep, exact instructions):
 `NuAnimCurveEval` 33 → 36, `NuAnimCurveSetApplyBlendToJoint2` 256 → 258,
@@ -745,3 +814,23 @@ command returned zero candidates before the fix and eight afterward. The finishe
 claim sorted ahead of the unfinished one and supplied the local item filter.
 Processing unfinished claims first restored the next item's targets while
 preserving both ownership records for sibling worktrees.
+
+## 32. Plateaued farm targets get no structural suggestions
+
+The farm only randomises a seed. A target can sit on one score for thousands of
+iterations (`NuPPLoadBuffer` was still at permuter score 145, base score 145, after
+14,340 iterations in the shared farm log). Nothing in that loop asks for a different
+type, signedness, declaration order, temporary, volatile, loop shape or inline helper.
+
+`tools/farm_suggest.py` is that step, off unless `LSW1_FARM_SUGGEST_CMD` or
+`--model-cmd` is set. The unattended farm, its systemd unit and its quota do not
+call it. A round appends a `suggest` line to the farm `yield.log`, which
+`farm_yield.history` reads, and permwatch labels the target `model suggestions`.
+Kept candidates become `output-*` seeds so the next random run starts from the best
+of them. A score of 0 is the existing `permuter-wins` item.
+
+Before: 0 `suggest` lines in the shared farm `yield.log`. After: still 0 there.
+`cursor-agent`, `claude` and `codex` are installed on this machine and none was
+logged in, so no live round was run and park recovery is unchanged. The measurement
+is a later match of a function that has a `suggest` line, counted by the park
+recovery metric.

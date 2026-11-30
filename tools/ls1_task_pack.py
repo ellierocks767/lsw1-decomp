@@ -6,6 +6,7 @@ Output (work/<FunctionName>/ by default; ignored by git):
   context.md         — Struct definitions, signatures, types
   donor_evidence.md  — Pinned OpenSaga leads, the Japanese PC x86 pair, limits and review instructions
   jp_x86.s           — Annotated Japanese PC x86 body of the paired function (only when paired)
+  jp_ghidra.c        — 32-bit MSVC x86 decompile when the pair's audit is supported (cache; no Ghidra here)
   asm.s              — Extracted assembly for the function (current build units only)
   asm.stamp          — Written by tools/pack_asm.py, which refreshes asm.s after a rebuild
   related_symbols.md — Callers, callees, Mac hints, data refs
@@ -35,9 +36,10 @@ from collections import defaultdict
 from pathlib import Path
 
 try:
-    from . import opensaga, pc_gc_anchors, pc_gc_body
+    from . import opensaga, pc_decomp_cache, pc_gc_anchors, pc_gc_body
 except ImportError:
     import opensaga
+    import pc_decomp_cache
     import pc_gc_anchors
     import pc_gc_body
 
@@ -447,8 +449,12 @@ Write a matching C function for `{name}` in the LEGO Star Wars: The Video Game
 
 Read `docs/code_matching_workflow.md`. Establish a compiled baseline, then change one
 source-level hypothesis per attempt. Record each with `tools/hillclimb.py try`
-using `--unit`, `--source` and `--hypothesis`. Keep the best source, inspect the
-first differing instructions, and park the target at the experiment budget.
+using `--unit`, `--source` and `--hypothesis`. Read the mismatch with
+`python3 tools/score_fn.py {name} src/UNIT.c --diff-json`: the first line is the
+same `!!` row as `--diff`, then the shorter objdiff ranges. `--diff` remains for a
+listing of only a few instructions. Accept a candidate only with
+`verify_fn.py --strict-symbols` (an objdiff percent is not a match). Park the
+target at the experiment budget.
 A strict function match is VERIFIED; only linked retail-range checks make it
 PROMOTED. Screenshots and mnemonic similarity are not acceptance evidence.
 Read `donor_evidence.md` before drafting game/Nu2 code. Inspect the listed donor
@@ -472,6 +478,11 @@ shows named globals, loops and switches. Neither is matching source.
   by MSVC. Read it for branch-heavy code, switches, call-order doubts, unknown globals or
   constants and suspected inlines; skip it for straight-line leaves. Its offsets, registers
   and frame never transfer. An inferred pair is flagged at the top; check it first.
+- `jp_ghidra.c` is present only when that pair's audit is `supported`. It is 32-bit MSVC
+  x86. Struct offsets, calling convention and register use do not transfer; only control
+  flow, constants and strings are evidence. Target assembly decides. A large body is a
+  path to the shared cache, not a guess. Weak, partial, unchecked and missing pairs have
+  no PC decompile.
 
 ## Constraints
 
@@ -829,10 +840,11 @@ def gen_index(tasks, out_root):
 # ── main ─────────────────────────────────────────────────────────────
 
 def write_donor_evidence(name, addr, task_dir):
-    """donor_evidence.md plus the paired JP x86 body (jp_x86.s) when there is one."""
+    """donor_evidence.md, jp_x86.s when paired, and jp_ghidra.c for a supported audit."""
     body = pc_gc_body.write_task_body(name, task_dir)
     (task_dir / "donor_evidence.md").write_text(
         opensaga.markdown(name) + pc_gc_anchors.donor_markdown(addr, body))
+    pc_decomp_cache.install(name, task_dir, addr)
 
 
 def generate_object_pack(name, addr, size, out_root, mac_hits, callee_list, asm,

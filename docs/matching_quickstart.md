@@ -99,9 +99,12 @@ one, the first draft copies the shared seed; with no seed, run `tools/ghidra_dec
 
 When the target has a Japanese PC pair, the task pack and `draft_fn.py` also write
 `work/NAME/jp_x86.s`: the MSVC x86 body with paired names, aligned call lists, switch
-tables and an audit verdict. After the opt-in `tools/ghidra_decompile.py setup-pc`,
-`draft_fn.py` adds `jp_ghidra.c`. `next_target.py --jp-paired` lists paired targets
-([PC builds](research.md#pc-builds)).
+tables and an audit verdict. When that audit is `supported`, they also include
+`jp_ghidra.c` from the shared batch cache (`tools/ghidra_decompile.py cache-pc`):
+a 32-bit MSVC x86 decompile. Only its control flow, constants and strings are
+evidence. Struct offsets, calling convention and register use do not transfer, and
+target assembly decides. Other audits add no decompile. `next_target.py --jp-paired`
+lists paired targets ([PC builds](research.md#pc-builds)).
 
 ## 4. Score candidates (fast loop)
 
@@ -111,14 +114,17 @@ python3 tools/score_fn.py NAME src/UNIT.c
 
 It takes well under a second and prints the verdict, score, exact instructions
 and the first difference. Change one source choice per attempt, guided by that
-first difference. `--diff` adds the disassembled TARGET/MINE listing (mismatched rows
-marked `!!`) instead of hex words. `--body try.c` scores `try.c`, one full definition
+first difference. `--diff-json` prints that same first `!!` row, then compact
+objdiff ranges (77,247 B down to 10,281 B on the
+[measured near misses](tooling_survey.md#7-json-diffs)). `--diff`
+is the full TARGET/MINE listing, and the fallback when objdiff-cli is missing.
+`--body try.c` scores `try.c`, one full definition
 of NAME plus any new externs, in place of NAME in the unit source without editing it.
 Externs and `struct` definitions the unit already declares are dropped from the body, so
 m2c's guessed prototypes cannot conflict. `--apply` writes it in only on a strict MATCH:
 
 ```sh
-python3 tools/score_fn.py NAME src/UNIT.c --body /tmp/try.c --diff --apply
+python3 tools/score_fn.py NAME src/UNIT.c --body /tmp/try.c --diff-json --apply
 ```
 
 When the draft is close, try the known cheap rewrites in one run (declaration order of

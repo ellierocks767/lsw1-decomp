@@ -105,6 +105,72 @@ void fn_8010CA18(s32 movie, void **buffer, void **bufferEnd)
     fn_800A1C70(2);
 }
 
+extern struct NULEVELINFO_s *lbl_8040B250;
+extern s32 NuStrICmp(char *, char *);
+struct fn_800CCA80_area {
+    u8 pad0[4];
+    u32 flags;
+    u8 pad8[4];
+    char *unkC;
+    u8 pad10[0x34];
+    s8 key;
+    s8 chapter;
+    u8 pad46[0xA8 - 0x46];
+};
+extern struct fn_800CCA80_area lbl_801D68E0[];
+
+void fn_8010CCA0(const u8 *text)
+{
+    char name[128];
+    char *buffer;
+    s32 length;
+    u8 character;
+    u8 *entryNameSlot;
+    u8 *table;
+    s32 level;
+    s32 limit;
+
+    if (*text == '"') {
+        ++text;
+        length = 0;
+        /* Keep the initial scan as an indexed load before setting up buffer. */
+        asm("" : "+r"(length) : "r"(text));
+        character = text[length];
+        asm volatile("" : : "r"(character) : "r10");
+        buffer = name;
+        if (character != '"') {
+        scan:
+            if ((u32)(character - 'a') <= 'z' - 'a' ||
+                (u32)(character - 'A') <= 'Z' - 'A' ||
+                (u32)(character - '0') <= '9' - '0' || character == '_') {
+                buffer[length] = text[length];
+                ++length;
+                /* Keep the signed comparison against 127 in ProDG. */
+                if (length < (limit = 127)) {
+                    character = text[length];
+                    if (character != '"')
+                        goto scan;
+                }
+            }
+        }
+        buffer[length] = '\0';
+        if (length > 0) {
+            level = 0;
+            table = (u8 *)&lbl_801D68E0;
+            entryNameSlot = table + (u32)&((struct fn_800CCA80_area *)0)->unkC;
+            do {
+                char *entryName = *(char **)entryNameSlot;
+                entryNameSlot += sizeof(lbl_801D68E0[0]);
+                if (NuStrICmp(entryName, name) == 0) {
+                    lbl_8040B250->unk46 = level;
+                    return;
+                }
+                ++level;
+            } while (level < 127);
+        }
+    }
+}
+
 #include "game/gamemenu.h"
 
 struct NUCREDITENTRY_s {
@@ -173,35 +239,30 @@ void LoadLevelConfigFile(struct lbl_80409410_s *level)
     }
 }
 
-extern s32 NuStrICmp(const char *, const char *);
 extern s32 NuAToI(char *);
-extern const char str_GameVar_COINTOTAL[], str_GameVar_LEVEL[], str_GameVar_NOSOUND[];
 extern s32 lbl_8040B258;
 extern char lbl_801DC9F4[];
+extern char str_GameVar_COINTOTAL[], str_GameVar_LEVEL[], str_GameVar_NOSOUND[];
 
-s32 fn_8011A83C(s32 *count, char ***args)
+s32 fn_8011A83C(s32 *argc, char ***argv)
 {
-    s32 coins;
-
     lbl_8040B258 = 0;
-    if (NuStrICmp(**args, str_GameVar_COINTOTAL) == 0) {
-        ++*args;
-        if (--*count != 0) {
-            coins = lbl_8040B258 = NuAToI(**args);
-            if (coins < 0) {
-                coins = 0;
-            }
-            if (coins > 1000000000) {
-                coins = 1000000000;
-            }
-            lbl_8040B258 = coins;
+    if (NuStrICmp(**argv, str_GameVar_COINTOTAL) == 0) {
+        ++*argv;
+        if (--*argc != 0) {
+            s32 total = lbl_8040B258 = NuAToI(**argv);
+
+            if (total < 0)
+                total = 0;
+            if (total > 1000000000)
+                total = 1000000000;
+            lbl_8040B258 = total;
         }
-    } else if (NuStrICmp(**args, str_GameVar_LEVEL) == 0) {
-        ++*args;
-        if (--*count != 0) {
-            NuStrCpy(lbl_801DC9F4, **args);
-        }
-    } else if (NuStrICmp(**args, str_GameVar_NOSOUND) == 0) {
+    } else if (NuStrICmp(**argv, str_GameVar_LEVEL) == 0) {
+        ++*argv;
+        if (--*argc != 0)
+            NuStrCpy(lbl_801DC9F4, **argv);
+    } else if (NuStrICmp(**argv, str_GameVar_NOSOUND) == 0) {
         lbl_804086E8 = 1;
     } else {
         return 0;

@@ -7140,3 +7140,987 @@ void fn_800EBF2C(u8 *world)
         }
     }
 }
+
+void fn_801093A4(u8 *, u8 *);
+void *fn_80105DEC(u8 *, const char *);
+
+static inline u8 *FindObstacleState(u8 *world, s32 group, s32 state)
+{
+    u8 *entry = *(u8 **)(world + 0x238);
+    s32 i;
+
+    if (entry != NULL) {
+        for (i = 0; i < *(s32 *)(world + 0x23C); i++) {
+            if ((s8)entry[0x71] == group && (s8)entry[0x72] == state) {
+                return entry;
+            }
+            entry += *(u16 *)(entry + 0x1C);
+        }
+    }
+    return NULL;
+}
+
+static inline void SetObstacleStateVisibility(u8 *obstacle, s32 visible)
+{
+    s32 i = 0;
+
+    if (i < obstacle[0x1E]) {
+        u8 *object = obstacle + 0xA8;
+        struct ObstacleFlagEntry *flags = (void *)(obstacle + 0xD8);
+
+        do {
+            if ((flags++->flags & 0x18) == 0) {
+                fn_80013200(object, visible);
+            }
+            i++;
+            object += 0x34;
+        } while (i < obstacle[0x1E]);
+    }
+}
+
+void fn_801052F0(u8 *world)
+{
+    u8 *obstacle = *(u8 **)(world + 0x238);
+    s32 i;
+
+    if (obstacle != NULL) {
+        i = 0;
+        if (i < *(s32 *)(world + 0x23C)) {
+            do {
+                if ((s8)obstacle[0x71] != -1 && !(*(u32 *)(obstacle + 0x18) & 0x20000) &&
+                    fn_80105194((struct Fn80105194Self *)obstacle) != 0) {
+                    s32 next = (s8)obstacle[0x73];
+                    u8 *nextObstacle;
+
+                    if (next == -1) {
+                        next = (s8)obstacle[0x72] + 1;
+                    }
+                    nextObstacle = FindObstacleState(world, (s8)obstacle[0x71], next);
+                    if (nextObstacle != NULL) {
+                        u8 *states = world + 0x250;
+                        u16 sound;
+                        *(u32 *)(obstacle + 0x18) |= 0x20000;
+                        SetObstacleStateVisibility(obstacle, 0);
+                        sound = *(u16 *)(obstacle + 0x28);
+                        if ((u16)(sound + 2) > 1) {
+                            fn_8006DE5C((s16)sound, (s32)(obstacle + 0x38));
+                        }
+                        fn_80105DEC(obstacle, NULL);
+                        *(u32 *)(nextObstacle + 0x18) &= ~0x20000U;
+                        SetObstacleStateVisibility(nextObstacle, 1);
+                        fn_801093A4(world, nextObstacle);
+                        states[(s8)obstacle[0x71]] = next;
+                    }
+                }
+                i++;
+                obstacle += *(u16 *)(obstacle + 0x1C);
+            } while (i < *(s32 *)(world + 0x23C));
+        }
+    }
+}
+
+s32 fn_80107BFC(void *, void *, s32);
+
+void fn_80105500(u8 *world, s32 group, s32 state)
+{
+    u8 *obstacle = *(u8 **)(world + 0x238);
+
+    if (obstacle != NULL) {
+        u8 *selected = NULL;
+        s32 i = 0;
+
+        if (i < *(s32 *)(world + 0x23C)) {
+            do {
+                if ((s8)obstacle[0x71] == group) {
+                    fn_80105DEC(obstacle, NULL);
+                    fn_801093A4(world, obstacle);
+                    if ((s8)obstacle[0x72] == state) {
+                        selected = obstacle;
+                    } else {
+                        *(u32 *)(obstacle + 0x18) |= 0x20000;
+                        SetObstacleStateVisibility(obstacle, 0);
+                    }
+                }
+                i++;
+                obstacle += *(u16 *)(obstacle + 0x1C);
+            } while (i < *(s32 *)(world + 0x23C));
+        }
+        if (selected != NULL) {
+            *(u32 *)(selected + 0x18) &= ~0x20000U;
+            SetObstacleStateVisibility(selected, 1);
+            if (*(u32 *)(selected + 0x18) & 0x40000) {
+                u8 *counts = world + 0x290;
+                s32 index = (s8)selected[0x71];
+                s32 stage = (s8)selected[0x72];
+
+                if (stage + 1 == counts[index] && selected[0x22] == 2) {
+                    fn_80107BFC(world, selected, 0);
+                }
+            }
+        }
+    }
+}
+
+struct nuvec_s {
+    f32 x, y, z;
+};
+
+struct NUOBSTACLETRAJECTORY_s {
+    u8 pad0[0x78];
+    struct nuvec_s velocity;
+    u8 pad84[0xC];
+    struct nuvec_s position;
+};
+
+void NuVecScaleAccum(struct nuvec_s *, struct nuvec_s *,
+                     struct nuvec_s *, f32);
+f32 fn_8000CB50(struct nuvec_s *);
+extern const f32 lbl_801A9A20[];
+extern f32 lbl_801A9A24[];
+
+void fn_80103A78(struct nuvec_s *out, struct nuvec_s *start,
+                 struct NUOBSTACLETRAJECTORY_s *target, f32 speed, f32 gravity)
+{
+    struct nuvec_s end;
+    struct nuvec_s delta;
+    struct nuvec_s flatStart;
+    f32 time;
+    f32 heightSpeed;
+    f32 xSpeed;
+    u16 angle;
+    s32 i;
+
+    end = target->position;
+    for (i = 0; i < 3; i++) {
+        flatStart.x = start->x;
+        flatStart.z = start->z;
+        flatStart.y = lbl_801A9A20[0];
+        NuVecSub(&delta, &end, &flatStart);
+        NuVecScaleAccum(&end, &target->position, &target->velocity, fn_8000CB50(&delta) / speed);
+    }
+
+    time = NuVecXZDist(&end, start, NULL) / speed;
+    heightSpeed = (end.y - start->y) / (time + lbl_80408E9C) - gravity * lbl_801A9A24[0] * time;
+    angle = fn_8000ABDC(end.x - start->x, end.z - start->z);
+    xSpeed = NuSinApprox(angle) * speed;
+    out->y = heightSpeed;
+    out->x = xSpeed;
+    out->z = NuCosApprox(angle) * speed;
+}
+
+extern const f32 lbl_801A9A28[];
+extern f32 lbl_801A9A2C[];
+
+void fn_80103BC8(struct nuvec_s *out, struct nuvec_s *start,
+                 struct nuvec_s *position, struct nuvec_s *velocity,
+                 f32 speed, f32 gravity)
+{
+    struct nuvec_s end;
+    struct nuvec_s delta;
+    struct nuvec_s flatStart;
+    f32 time;
+    f32 heightSpeed;
+    f32 xSpeed;
+    u16 angle;
+    s32 i;
+
+    end = *position;
+    for (i = 0; i < 3; i++) {
+        flatStart.x = start->x;
+        flatStart.z = start->z;
+        flatStart.y = lbl_801A9A28[0];
+        NuVecSub(&delta, &end, &flatStart);
+        NuVecScaleAccum(&end, position, velocity, fn_8000CB50(&delta) / speed);
+    }
+
+    time = NuVecXZDist(&end, start, NULL) / speed;
+    heightSpeed = (end.y - start->y) / (time + lbl_80408E9C) - gravity * lbl_801A9A2C[0] * time;
+    angle = fn_8000ABDC(end.x - start->x, end.z - start->z);
+    xSpeed = NuSinApprox(angle) * speed;
+    out->y = heightSpeed;
+    out->x = xSpeed;
+    out->z = NuCosApprox(angle) * speed;
+}
+
+extern s32 lbl_801A9BB0[];
+extern s32 lbl_801A9BBC[];
+extern const f32 lbl_801A9BC8[];
+extern const f32 lbl_801A9BCC[];
+extern const f32 lbl_801A9BD0[];
+
+void CloseDoorObstacle(const char *name, u8 *door)
+{
+    register u32 flags asm("r0");
+    u32 savedFlags;
+    s32 changed;
+    s32 i;
+
+    if (name != NULL) {
+        door = scene_find(lbl_80409410, name);
+    }
+    if (door == NULL) {
+        return;
+    }
+
+    flags = *(u32 *)(door + 0x18);
+    savedFlags = flags;
+    asm("" : "+r"(savedFlags) : "r"(flags));
+    if (flags & 0x1000) {
+        f32 timer = *(f32 *)(door + 0x90);
+        if (timer > lbl_801A9BC8[0]) {
+            *(f32 *)(door + 0x90) = timer - lbl_80408E9C;
+            return;
+        }
+    }
+
+    flags = (savedFlags | 0x80) ^ 0x80;
+    flags &= ~0x1000;
+    flags &= ~0x20;
+    *(u32 *)(door + 0x18) = flags;
+    changed = 0;
+    i = 0;
+    if (changed < door[0x1E]) {
+        f32 end = lbl_801A9BCC[0];
+        s32 offset = 0;
+        struct ObstacleFlagEntry *entries = (void *)(door + 0xD8);
+
+        do {
+            if ((entries++->flags & 0x18) == 0) {
+                u8 *part;
+                u8 *base = door + 0xB4;
+                register u8 *copy asm("r11") = base;
+                asm("" : "+r"(base));
+                part = *(u8 **)(base + offset);
+                if (part != NULL) {
+                    f32 speed;
+                    if (*(s32 *)(part + 0x50) >= 0 && *(f32 *)(part + 0x4C) > end) {
+                        speed = *(f32 *)(part + 0x54);
+                        changed = 1;
+                    } else if (*(u32 *)(door + 0x18) & 0x800) {
+                        part = *(u8 **)(copy + offset);
+                        if (!(*(f32 *)(part + 0x4C) > end)) {
+                            goto nextPart;
+                        }
+                        speed = *(f32 *)(part + 0x54);
+                    } else {
+                        goto nextPart;
+                    }
+                    *(f32 *)(part + 0x40) = -speed;
+                    part = *(u8 **)(copy + offset);
+                    *(u32 *)(part + 0x50) |= 0x80000000;
+                }
+            }
+nextPart:
+            i++;
+            offset += 0x34;
+        } while (i < door[0x1E]);
+    }
+
+    if (changed != 0) {
+        s16 sound;
+        flags = *(u32 *)(door + 0x18);
+        if (flags & 0x80) {
+            return;
+        }
+        sound = *(s16 *)(door + 0x28);
+        if (sound == -2) {
+            return;
+        }
+        if (sound != -1) {
+            fn_8006DE5C(sound, (s32)(door + 0x38));
+        } else if (flags & 0x10000000) {
+            fn_8006DCD4(lbl_801A9BB0, door + 0x38);
+        } else if (!(flags & 0x40) || !(*(f32 *)(door + 0x48) < lbl_801A9BD0[0])) {
+            fn_8006DCD4(lbl_801A9BBC, door + 0x38);
+        }
+    }
+}
+
+extern const f32 lbl_801A9B48[];
+extern const f32 lbl_801A9B4C[];
+
+void fn_801056B0(u8 *world)
+{
+    struct nuvec_s origin;
+    struct nuvec_s lo;
+    struct nuvec_s hi;
+    u8 *entry = *(u8 **)(world + 0x238);
+
+    if (entry != NULL) {
+        s32 count = *(s32 *)(world + 0x23C);
+        s32 i = 0;
+        if (i < count) {
+            f32 extent = lbl_801A9B48[0];
+            do {
+                s32 next = i + 1;
+                if (entry[0x22] == 1 && (*(u32 *)(entry + 0x18) & 0x10)) {
+                    u8 *anchor = *(u8 **)(entry + 0x68);
+                    if (anchor != NULL) {
+                        struct nuvec_s *source = *(struct nuvec_s **)(anchor + 8);
+                        u8 *closest = NULL;
+                        s32 j = 0;
+                        f32 best = lbl_801A9B4C[0];
+                        u8 *candidate;
+                        f32 originX, originY, originZ;
+
+                        origin = *source;
+                        originX = origin.x;
+                        originY = origin.y;
+                        originZ = origin.z;
+                        lo.x = originX - extent;
+                        lo.y = originY - extent;
+                        lo.z = originZ - extent;
+                        hi.x = originX + extent;
+                        hi.y = originY + extent;
+                        hi.z = originZ + extent;
+                        candidate = *(u8 **)(world + 0x238);
+                        if (j < count) {
+                            do {
+                                if (j != i) {
+                                    f32 x = ((struct nuvec_s *)(candidate + 0x38))->x;
+                                    if (x >= ((const volatile struct nuvec_s *)&lo)->x && x <= ((const volatile struct nuvec_s *)&hi)->x) {
+                                        f32 y = ((struct nuvec_s *)(candidate + 0x38))->y;
+                                        if (y >= ((const volatile struct nuvec_s *)&lo)->y && y <= ((const volatile struct nuvec_s *)&hi)->y) {
+                                            f32 z = ((struct nuvec_s *)(candidate + 0x38))->z;
+                                            if (z >= ((const volatile struct nuvec_s *)&lo)->z && z <= ((const volatile struct nuvec_s *)&hi)->z) {
+                                                f32 distance = fn_8000CD08(candidate + 0x38, &origin, NULL);
+                                                if (distance < best) {
+                                                    best = distance;
+                                                    closest = candidate;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                j++;
+                                candidate += *(u16 *)(candidate + 0x1C);
+                            } while (j < *(s32 *)(world + 0x23C));
+                        }
+
+                        if (closest != NULL) {
+                            *(u32 *)(closest + 0x18) |= 0x10000000;
+                        }
+                    }
+                }
+                i = next;
+                entry += *(u16 *)(entry + 0x1C);
+                count = *(s32 *)(world + 0x23C);
+            } while (i < count);
+        }
+    }
+}
+
+void fn_8010682C(u8 *world)
+{
+    s32 notified[256];
+    u8 *obstacle = *(u8 **)(world + 0x238);
+
+    if (obstacle != NULL) {
+        s32 index;
+        /* Retail clears 0xFF bytes of the word-indexed table. */
+        memset(notified, 0, 0xFF);
+        for (index = 0; index < *(s32 *)(world + 0x23C); index++) {
+            s32 pending = 0;
+            if (!(*(u32 *)(obstacle + 0x18) & 0x20000)) {
+                s32 finished;
+                s32 i;
+                if (obstacle[0x1F] != 0) {
+                    i = 0;
+                    if (i < obstacle[0x1E]) {
+                        u32 complete = 2;
+                        u8 *part = obstacle;
+                        /* Materialize the state before copying the part cursor. */
+                        asm("" : "+r"(part) : "r"(complete));
+                        do {
+                            if ((part[0xD8] & 0x18) == 0 && part[0xD9] == 1) {
+                                pending++;
+                                if (*(s32 *)(*(u8 **)(part + 0xB4) + 0x50) >= 0) {
+                                    part[0xD9] = complete;
+                                    obstacle[0x20]++;
+                                }
+                            }
+                            i++;
+                            part += 0x34;
+                        } while (i < obstacle[0x1E]);
+                    }
+                    if (obstacle[0x20] == pending && obstacle[0x1F] != 2) {
+                        u16 sound = *(u16 *)(obstacle + 0x28);
+                        obstacle[0x1F] = 2;
+                        if ((u16)(sound + 2) > 1) {
+                            fn_8006DE5C((s16)sound, (s32)(obstacle + 0x38));
+                        }
+                    }
+                }
+                finished = 0;
+                i = 0;
+                if (finished < obstacle[0x1E]) {
+                    u8 *object = obstacle + 0xA8;
+                    u8 *part = obstacle;
+                    do {
+                        u8 flags = part[0xD8];
+                        u32 mask = flags & 0x18;
+                        /* Keep the mask separate from its test. */
+                        asm("" : "+r"(mask));
+                        if (mask == 0) {
+                            u8 *animation = *(u8 **)(part + 0xB4);
+                            if (animation != NULL && *(s32 *)(animation + 0x50) < 0) {
+                                s16 next = *(s16 *)(part + 0xDA);
+                                finished = 1;
+                                if (next != -1 && (flags & 0x40)) {
+                                    fn_8010439C(object, next);
+                                }
+                            }
+                        }
+                        i++;
+                        object += 0x34;
+                        part += 0x34;
+                    } while (i < obstacle[0x1E]);
+                }
+                if (finished != 0 && notified[index] == 0) {
+                    s16 sound;
+                    notified[index] = 1;
+                    sound = *(s16 *)(obstacle + 0x2C);
+                    if (sound != -1 && !(*(u32 *)(obstacle + 0x18) & 0x08000000)) {
+                        *(u32 *)(obstacle + 0x18) |= 0x08000000;
+                        fn_8006DE5C(sound, (s32)(obstacle + 0x38));
+                    }
+                }
+            }
+            obstacle += *(u16 *)(obstacle + 0x1C);
+        }
+    }
+}
+
+extern const f32 lbl_801A9BF4[];
+
+struct ObstacleDoorGroup {
+    u8 *door;
+    u16 size;
+    u8 partCount;
+    u8 flags;
+    u8 required;
+    u8 pad[3];
+    u8 *conditions[2];
+    u8 *parts[0];
+};
+
+void fn_80107828(u8 *world)
+{
+    struct ObstacleDoorGroup *group = *(struct ObstacleDoorGroup **)(world + 0x248);
+    s32 i;
+
+    if (group == NULL) {
+        return;
+    }
+
+    for (i = 0; i < *(s32 *)(world + 0x24C); i++) {
+        if (!(*(u32 *)(group->door + 0x18) & 0x20)) {
+            register s32 j asm("r30") = 0;
+            u32 lastCount;
+            register u32 loadedCount asm("r0");
+            u8 **condition;
+            s32 required;
+            u8 *door;
+            u32 flags;
+
+            /* The timer loop compares the raw count and carries a copy into both scans. */
+            loadedCount = group->partCount;
+            lastCount = loadedCount;
+            asm("" : "+r"(lastCount) : "r"(loadedCount));
+            if (j < (s32)loadedCount) {
+                f32 frame = lbl_80408E9C;
+                u8 **part = group->parts;
+                f32 zero = lbl_801A9BF4[0];
+                do {
+                    *(f32 *)(*part + 0xA4) -= frame;
+                    if (*(f32 *)(*part + 0xA4) < zero) {
+                        *(f32 *)(*part + 0xA4) = zero;
+                    }
+                    j++;
+                    part++;
+                    loadedCount = group->partCount;
+                    lastCount = loadedCount;
+                    asm("" : "+r"(lastCount) : "r"(loadedCount));
+                } while (j < (s32)loadedCount);
+            }
+            if (lbl_804091F8 != 0) {
+                register u32 rawRequired asm("r0") = group->required;
+                s32 marked;
+                register u32 limited asm("r0");
+
+                required = rawRequired;
+                asm("" : "+r"(required) : "r"(rawRequired));
+                if (rawRequired == 0) {
+                    goto allParts;
+                }
+                limited = (u8)lastCount;
+                asm("" : "+r"(limited));
+                marked = 0;
+                if (limited != 0) {
+                    register s32 remaining asm("r30") = limited;
+                    u8 **part = group->parts;
+                    do {
+                        if (*(u32 *)(*part++ + 0x18) & 0x80) {
+                            marked++;
+                        }
+                        /* Keep the countdown in a GPR instead of CTR. */
+                        asm("" : "+r"(remaining));
+                    } while (--remaining != 0);
+                }
+                if (marked < required) {
+                    goto nextGroup;
+                }
+            } else {
+                register u32 limited asm("r0");
+allParts:
+                limited = (u8)lastCount;
+                asm("" : "+r"(limited));
+                j = 0;
+                if (j < (s32)limited) {
+                    s32 partCount = limited;
+                    u8 **part;
+
+                    asm("" : "+r"(partCount));
+                    part = group->parts;
+                    do {
+                        if (!(*(u32 *)(*part++ + 0x18) & 0x80)) {
+                            goto nextGroup;
+                        }
+                        j++;
+                    } while (j < partCount);
+                }
+            }
+
+            j = 0;
+            condition = group->conditions;
+            do {
+                u8 *obstacle = *condition++;
+                if (obstacle != NULL && !(*(u16 *)(obstacle + 0x20) & 1)) {
+                    goto nextGroup;
+                }
+                j++;
+            } while (j <= 1);
+
+            door = group->door;
+            flags = *(u32 *)(door + 0x18);
+            if (flags & 8) {
+                *(u32 *)(door + 0x18) = flags ^ 8;
+            }
+            if (!(group->flags & 1)) {
+                *(u32 *)(group->door + 0x18) |= 0x20;
+            }
+            OpenDoorObstacle(0, group->door, 1, 0, lbl_801A9BF4[0]);
+            if (!(group->flags & 1)) {
+                j = 0;
+                if (j < group->partCount) {
+                    u8 **part = group->parts;
+                    do {
+                        *(u32 *)(*part + 0x18) |= 0x20;
+                        j++;
+                        OpenDoorObstacle(0, *part++, 1, 0, lbl_801A9BF4[0]);
+                    } while (j < group->partCount);
+                }
+            }
+        }
+nextGroup:
+        group = (struct ObstacleDoorGroup *)((u8 *)group + group->size);
+    }
+}
+
+void *fn_8001384C(void *);
+extern f32 lbl_801A8FDC[];
+extern f32 lbl_801A8FE0[];
+extern s32 lbl_8040A728;
+
+u8 *fn_800EB1F0(u8 *actor)
+{
+    u8 *scene;
+    register u8 *currentScene asm("r9");
+    register f32 bestDistanceSquared asm("fr30");
+    f32 radiusSquared;
+    f32 excludedFrame;
+    s32 index;
+    s32 bestIndex;
+    s32 count;
+    u8 *entry;
+
+    currentScene = lbl_80409410;
+    entry = *(u8 **)(currentScene + 0x220);
+    scene = currentScene;
+    if (entry != NULL) {
+        radiusSquared = 2.0f * *(f32 *)(actor + 0xBC);
+        radiusSquared *= radiusSquared;
+        index = 0;
+        bestDistanceSquared = lbl_801A8FDC[0];
+        asm("" : "+f"(bestDistanceSquared));
+        bestIndex = -1;
+        if (index < *(s32 *)(scene + 0x224)) {
+            excludedFrame = lbl_801A8FE0[0];
+            do {
+                void *special = entry + 0x10;
+                u8 *animation;
+
+                if (fn_800130F4(special) == 0 ||
+                    (animation = fn_8001384C(special)) == NULL ||
+                    (*(s32 *)(animation + 0x50) >= 0 && *(f32 *)(animation + 0x4C) != excludedFrame)) {
+                    s32 useEntryRange = entry[0xC] & 2;
+                    f32 distanceSquared = fn_8000CD08(actor + 0x90, *(u8 **)(*(u8 **)entry + 8), NULL);
+
+                    if (useEntryRange) {
+                        if (distanceSquared < *(f32 *)(entry + 8)) {
+                            goto check_first;
+                        }
+                    } else if (distanceSquared < radiusSquared) {
+check_first:
+                        if (bestIndex == -1 || distanceSquared < bestDistanceSquared) {
+                            bestDistanceSquared = distanceSquared;
+                            lbl_8040A728 = 0;
+                            bestIndex = index;
+                        }
+                    }
+                    if (!(entry[0xC] & 1)) {
+                        u8 *path = *(u8 **)entry;
+                        distanceSquared = fn_8000CD08(actor + 0x90,
+                                              *(u8 **)(path + 8) + (*(s16 *)path - 1) * *(s16 *)(path + 2),
+                                              NULL);
+                        if (useEntryRange) {
+                            if (distanceSquared < *(f32 *)(entry + 8)) {
+                                goto check_last;
+                            }
+                        } else if (distanceSquared < radiusSquared) {
+check_last:
+                            if (bestIndex == -1 || distanceSquared < bestDistanceSquared) {
+                                bestDistanceSquared = distanceSquared;
+                                lbl_8040A728 = 1;
+                                bestIndex = index;
+                            }
+                        }
+                    }
+                }
+                index++;
+                entry += 0x1C;
+                currentScene = lbl_80409410;
+                count = *(s32 *)(currentScene + 0x224);
+                scene = currentScene;
+            } while (index < count);
+        }
+        if (bestIndex != -1) {
+            goto found;
+        }
+    }
+    return NULL;
+
+found:
+    return *(u8 **)(scene + 0x220) + bestIndex * 0x1C;
+}
+
+extern const f32 lbl_801A9BF0[];
+
+void DebugMenu_HandleEntry2(void *world)
+{
+    u8 *obstacle = *(u8 **)((u8 *)world + 0x238);
+    u8 *scene;
+    s32 i;
+
+    if (obstacle == NULL) {
+        return;
+    }
+
+    scene = lbl_80409410;
+    i = 0;
+    if (i < *(s32 *)(scene + 0x23C)) {
+        const f32 *endTime = lbl_801A9BF0;
+        u8 *loopScene = scene;
+
+        /* Keep the scene pointer copy after the outer guard. */
+        asm("" : "+r"(loopScene));
+
+        do {
+            if (obstacle[0x22] == 1) {
+                u32 flags = *(u32 *)(obstacle + 0x18);
+
+                if (flags & 8) {
+                    if (flags & 0x04000000) {
+                        flags &= ~8U;
+                    } else {
+                        s32 j = 0;
+                        if (j < obstacle[0x1E]) {
+                            f32 time = *endTime;
+                            struct ObstacleFlagEntry *entries = (void *)(obstacle + 0xD8);
+                            s32 offset = 0;
+
+                            do {
+                                if ((entries++->flags & 0x18) == 0) {
+                                    u8 *base = obstacle + 0xB4;
+                                    u8 *part = *(u8 **)(base + offset);
+
+                                    if (part != NULL) {
+                                        *(u32 *)(part + 0x50) |= 0x80000000;
+                                        part = *(u8 **)(base + offset);
+                                        *(f32 *)(part + 0x4C) = time;
+                                    }
+                                }
+                                j++;
+                                offset += 0x34;
+                            } while (j < obstacle[0x1E]);
+                        }
+                        flags = *(u32 *)(obstacle + 0x18) | 0xA8;
+                    }
+                    *(u32 *)(obstacle + 0x18) = flags;
+                }
+            }
+            i++;
+            obstacle += *(u16 *)(obstacle + 0x1C);
+        } while (i < *(s32 *)(loopScene + 0x23C));
+    }
+}
+
+extern f32 lbl_801A998C[];
+extern f32 lbl_801A9990[];
+extern u8 lbl_801D59B6[];
+
+void fn_800F7B44(u8 *, s32);
+void fn_800FBF98(u8 *);
+void fn_800FC1BC(u8 *);
+
+void fn_8010286C(u8 *actor)
+{
+    u8 *motion = *(u8 **)(actor + 0xEEC);
+    const s32 *pad = *(s32 **)(motion + 0x61C);
+    s32 pressed = pad[2];
+    s32 held = pad[1];
+    s32 heldAction;
+    s32 heldJump;
+    s32 pressedAction;
+    s32 pressedJump;
+    u8 *motion19;
+    u8 *refreshed19;
+    u8 *motion26;
+    u8 *refreshed26;
+    s32 animation = 0xEE;
+
+    heldJump = held & 0x20;
+    heldAction = held & 0x80;
+    pressedJump = pressed & 0x20;
+    pressedAction = pressed & 0x80;
+    if (lbl_801D59B6[0] != 0) {
+        animation = 0xF2;
+    }
+
+    ResetCode(actor);
+    ApplyGravity((s32)actor, 0, 0, lbl_801A998C[0], lbl_801A9990[0]);
+
+    motion19 = *(u8 **)(actor + 0xEEC);
+    if (motion19[0x7DF] == 0x19) {
+        f32 timer19;
+
+        *(f32 *)(motion19 + 0x714) -= lbl_80408E9C;
+        refreshed19 = *(u8 **)(actor + 0xEEC);
+        timer19 = *(f32 *)(refreshed19 + 0x714);
+        if (timer19 <= lbl_801A998C[0]) {
+            ((s8 *)refreshed19)[0x7DF] = -1;
+        }
+    }
+
+    motion26 = *(u8 **)(actor + 0xEEC);
+    if (motion26[0x7DF] == 0x26) {
+        f32 zero = lbl_801A998C[0];
+        f32 timer26 = *(f32 *)(motion26 + 0x714);
+
+        do {
+            if (timer26 > zero) {
+                *(f32 *)(motion26 + 0x714) = timer26 - lbl_80408E9C;
+            }
+        } while (0);
+        refreshed26 = *(u8 **)(actor + 0xEEC);
+        if (*(f32 *)(refreshed26 + 0x714) <= zero && actor[0x285] != 0) {
+            ((s8 *)refreshed26)[0x7DF] = -1;
+            *(f32 *)(actor + 0x80) = *(f32 *)(actor + 0x78) = zero;
+        }
+    }
+
+    ForcedBackCode(actor);
+    fn_800EC0A0(actor);
+    fn_800ED648(actor, pressedJump, heldJump, 0, 0, 0, -1);
+    if (*(u32 *)(actor + 0x20C) & 0x01000000) {
+        register s32 forcePressed asm("r4") = pressedAction;
+        register u8 *forceActor asm("r3") = actor;
+
+        /* Prepare these arguments in the retail order before the remaining moves. */
+        asm("" : "+r"(forcePressed), "+r"(forceActor));
+        ForceCode(forceActor, forcePressed, heldAction, animation, 1);
+        fn_800F7B44(actor, animation);
+    }
+
+    FallLandCode(actor);
+    actor[0x1083] = 0;
+    if (*(u32 *)(*(u8 **)(actor + 0x64) + 4) & 0x100000) {
+        fn_800FBB08(actor);
+    } else {
+        fn_800FB6B0(actor);
+    }
+    fn_800FBF98(actor);
+    fn_800FC1BC(actor);
+}
+
+s32 fn_800076CC(s32 *, s32 *);
+s32 fn_800131B8(struct nuhspecial_s *);
+
+void fn_8010859C(void *controllerPool)
+{
+    register s32 *firstList asm("r3");
+    s32 *activeList;
+    u8 *entry;
+
+    if (controllerPool == NULL) {
+        return;
+    }
+
+    firstList = (s32 *)((u8 *)controllerPool + 0x10);
+    /* Form the initial call argument before preserving the list cursor. */
+    asm("" : : "r"(firstList));
+    activeList = firstList;
+    entry = (u8 *)fn_800076C4(firstList);
+    if (entry != NULL) {
+        do {
+            struct nuhspecial_s *special = (void *)(entry + 8);
+            u32 flags;
+            u16 mask;
+            s32 i;
+
+            if (*(s32 *)(entry + 0x15C) < 0 && fn_800131B8(special) == 0) {
+                flags = 0;
+            } else {
+                u8 *animation = fn_8001384C(special);
+                s32 frame;
+                s32 index;
+                s32 bit;
+                u8 *frameMasks;
+
+                if (animation != NULL) {
+                    frame = (s32)*(f32 *)(animation + 0x4C);
+                } else {
+                    frame = 1;
+                }
+                if (frame <= 0) {
+                    frame = 1;
+                } else if (frame > 0x400) {
+                    frame = 0x400;
+                }
+
+                frame--;
+                bit = frame / 32;
+                index = frame;
+                frameMasks = entry + 0xDC;
+                /* Each word holds the same frame offset from all groups of 32. */
+                flags = *(u32 *)(frameMasks + ((index - bit * 32) << 2)) & (1U << bit);
+            }
+            if (flags != 0) {
+                mask = *(u16 *)(entry + 0xD8);
+            } else {
+                mask = *(u16 *)(entry + 0xDA);
+            }
+
+            i = 0;
+            if (i < *(s32 *)(entry + 0x14)) {
+                struct nuhspecial_s *active = (void *)(entry + 0x18);
+                struct nuhspecial_s *inactive = active;
+
+                do {
+                    if ((mask >> i) & 1) {
+                        fn_80013200(active, 1);
+                    } else {
+                        fn_80013200(inactive, 0);
+                    }
+                    i++;
+                    inactive++;
+                    active++;
+                } while (i < *(s32 *)(entry + 0x14));
+            }
+
+            entry = (u8 *)fn_800076CC(activeList, (s32 *)entry);
+        } while (entry != NULL);
+    }
+}
+
+extern f32 lbl_801A9BD4[];
+extern f32 lbl_801A9BD8[];
+
+void UpdateDoorObstacleAllPlayers(u8 *door)
+{
+    f32 wide = *(f32 *)(door + 0x48);
+    f32 radius;
+    f32 margin;
+    f32 farRadius;
+    f32 nearRadius;
+    s32 close;
+    s32 nearCount;
+    s32 open;
+    s32 farCount;
+    s32 eligible;
+    u8 *player;
+    s32 i;
+
+    radius = wide > lbl_801A9BD4[0] ? wide : *(f32 *)(door + 0x44);
+
+    close = 0;
+    nearCount = 0;
+    margin = radius * lbl_801A9BD8[0];
+    open = 0;
+    nearRadius = radius - margin;
+    farCount = 0;
+    farRadius = radius + margin;
+    eligible = 0;
+    nearRadius *= nearRadius;
+    player = lbl_80409430;
+    farRadius *= farRadius;
+    i = 0;
+
+    if (i < lbl_8040B058) {
+        do {
+            if (*(s32 *)(player + 0x20C) < 0 && ((s8 *)player)[0x284] != -1
+                && (*(u32 *)(player + 0x105C) & 1)) {
+                s8 room;
+
+                eligible++;
+                if ((*(u32 *)(door + 0x18) & 0x40) && player[0x285] == 0
+                    && (*(u8 **)(player + 0xEEC))[0x7CB] != 1) {
+                    close = 1;
+                    break;
+                }
+
+                room = ((s8 *)door)[0x21];
+                if (room != -1) {
+                    if (!player[0x107C] || ((s8 *)player)[0x650] != room) {
+                        close = 1;
+                        break;
+                    }
+                } else {
+                    f32 distance = fn_8000CD08(player + 0x6C, door + 0x38, NULL);
+
+                    if (distance < nearRadius) {
+                        nearCount++;
+                    } else if (distance > farRadius) {
+                        farCount++;
+                    }
+                }
+            }
+            i++;
+            player += 0x1098;
+        } while (i < lbl_8040B058);
+    }
+
+    if (!open && !close) {
+        if (nearCount == eligible) {
+            open = 1;
+        } else if (farCount == eligible) {
+            close = 1;
+        }
+    }
+
+    if (open) {
+        OpenDoorObstacle(0, door, 1, 0, lbl_801A9BD4[0]);
+    } else if (close) {
+        CloseDoorObstacle(NULL, door);
+    }
+}

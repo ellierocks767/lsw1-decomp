@@ -96,13 +96,16 @@ or plateau handoff; record reusable GC facts in shared headers/evidence pages.
 See the [end-to-end workflow](symbol_donors/opensaga_matching.md#end-to-end-workflow).
 Its expansion gate requires strict matches, not partial scores.
 
-`jp_x86.s` (and `jp_ghidra.c` after `setup-pc`) is the same function from the
-Japanese PC exe ([PC builds](research.md#pc-builds)). Read it for branch-heavy
-code, switches, unknown globals or constants and suspected inlines; skip it for
-straight-line leaves and anything about types, offsets, frames or argument
-counts, which do not transfer (x86 argument counts were 58% right). Check the
-header first: an inferred or `weak` pair needs the calls and constants compared
-with GC before use. In `--donor-note`, give the x86 address and pairing method,
+`jp_x86.s` (and `jp_ghidra.c` when the pair's audit is `supported`) is the same
+function from the Japanese PC exe ([PC builds](research.md#pc-builds)). The
+decompile is 32-bit MSVC x86 from the shared `cache-pc` batch, not a per-pack
+Ghidra run. Read either for branch-heavy code, switches, unknown globals or
+constants and suspected inlines; skip them for straight-line leaves and anything
+about types, offsets, frames, calling convention or register use, which do not
+transfer (x86 argument counts were 58% right). Only control flow, constants and
+strings are evidence, and target assembly decides. Check the header first: an
+inferred or `weak` pair needs the calls and constants compared with GC before
+use, and a weak pair has no `jp_ghidra.c`. In `--donor-note`, give the x86 address and pairing method,
 the facts confirmed against GC (for example, "case values 0..5 as x86"), and any
 differences, or "JP pair not read" when you skipped it.
 
@@ -343,7 +346,7 @@ python3 tools/pattern_library.py show re4:game/cam_ctrl.cpp:IsChangeCamera__13Ca
 - `similar` ranks corpus functions by mnemonic 3-gram overlap, then by sequence
   similarity of operand shapes. It helps you choose a control-flow skeleton for a draft.
 - `window` takes `--len` instructions around `--at`, which is usually the first mismatch
-  `verify_fn.py` or `score_fn.py --diff` reports. It returns the longest corpus runs
+  `verify_fn.py` or `score_fn.py --diff-json` reports. It returns the longest corpus runs
   with the same mnemonics, ranked by how many operands also have the same shape. Each
   hit prints its instructions and the source lines that produced them.
 
@@ -454,8 +457,7 @@ ways and falls back to the wrapper, with a warning, if the objects differ. `--ru
 reuses an existing directory unless `--force` is given.
 
 **Focus the search.** Whole-function random mutation rarely lands a one-slot schedule
-fix. Mark the region that differs in a copy of the candidate and pass it with
-`--source`:
+fix. Markers already in the candidate (`--source` or `--body`) are kept:
 
 ```c
 /* permute: begin */      /* only randomize these lines: PERM_RANDOMIZE(...) */
@@ -466,11 +468,26 @@ fix. Mark the region that differs in a copy of the candidate and pass it with
 /* permute: end */
 ```
 
-The markers become PERM macros in `base.c`. Setup writes a marker-free `base_plain.c`
-for scoring the base. With a focus region, the 180 s burst on `fn_80025FA0` ran 8.5k
-iterations, against about 550 with the old compile step and no focus. Use `--climb`
-above for pure statement order: the permuter samples line orders at random, and for
-12 lines it found nothing that climbing found in 495 compiles.
+With no markers, setup inserts `/* permute: begin */` … `/* permute: end */` around
+the innermost compound statement that contains the first `score_fn.py --diff`
+disagreement. The line is the stabs record from a second `cc1 -gstabs` compile,
+used only when those instruction words match the plain `-O2` object. When that
+line is the function body itself, or the map does not line up, the region stays
+the whole function. The markers become PERM macros in `base.c`. Setup writes a
+marker-free `base_plain.c` for scoring the base. `compile.sh` strips `PERM_RANDOMIZE`
+and `PERM_LINESWAP` when they are still in the file, so `farm_suggest.py` can compile
+`base.c`; the permuter expands the macros before it calls `compile.sh`.
+
+`settings.toml` sets `[weight_overrides] perm_temp_for_expr = 5`. The pinned permuter's
+GCC default is 100 out of 273, and that pass is about half of successful mutations
+(0.49–0.55 over 250 trials on the farm bases `fn_800A1EE8`, `fn_80006398` and
+`NuPPLoadBuffer`). Weight 5 brings the share to 0.05–0.08 on those same bases. A
+real match can still introduce a temporary; it is no longer the common mutation.
+
+With a focus region, the 180 s burst on `fn_80025FA0` ran 8.5k iterations, against
+about 550 with the old compile step and no focus. Use `--climb` above for pure
+statement order: the permuter samples line orders at random, and for 12 lines it
+found nothing that climbing found in 495 compiles.
 
 **Read setup's warnings before running.** `permute_setup.py` warns when:
 
@@ -479,7 +496,8 @@ above for pure statement order: the permuter samples line orders at random, and 
 - the function still has m2c names (`temp_r3`, `var_f31`). Rename or fold the
   temporaries and drop redundant casts first, so mutations act on real structure
   rather than on m2c noise.
-- there is no focus region.
+- there is no focus region (the differing block could not be located, so the
+  search is the whole function).
 
 Scoring uses a verifier-backed dumper rather than normalised objects. The
 permuter's objdump scorer compares relocation symbol names (`.rodata+0x8` never
@@ -524,6 +542,33 @@ against `base.c`: the normalised target body, every changed top-level declaratio
 arithmetic, removed `volatile` and locals read before assignment. A changed
 prototype with an identical body is a real result: the `fn_800FC5C0` match came from
 `fn_80095558` returning `void`.
+
+**Model suggestions are opt-in.** The farm's random search spends no tokens.
+`tools/farm_suggest.py` is a separate command for a target whose best score has
+plateaued. It sends the current best source and the `score_fn.py --diff` listing to
+a model command (`--model-cmd` or `LSW1_FARM_SUGGEST_CMD`) and scores the candidates
+the command prints. Nothing is invoked unless that command is set, and
+`permute_farm.sh` does not set it.
+
+```sh
+# claude -p reads the prompt on stdin. --bare --tools "" does not load this checkout or edit files.
+# Haiku is the cheap model. Skip this until `claude auth status` reports logged in.
+export LSW1_FARM_SUGGEST_CMD='claude -p --bare --model haiku --tools ""'
+python3 tools/farm_suggest.py NuPPLoadBuffer --farm "$(python3 tools/shared_work.py)/permute-farm"
+```
+
+The command must print exactly `--candidates` whole files (default 8, at most 10)
+between `===CANDIDATE n===` lines and a final `===END===`, with no other text. A
+candidate that compiles and scores at least as well as the seed (permuter score,
+lower better) is saved under `NAME/suggest/bases/` and as `output-SCORE-N`. The best
+of those replaces `base.c`, so the next random run starts from it. A score of 0 is
+`output-0*`, which is already the `permuter-wins` item: port it with
+`permute_review.py NAME --root FARM`. Each round is a `suggest` line in the farm's
+`yield.log`. permwatch shows the search mode `model suggestions`. Rounds per target
+(default 3), prompt size (default 48 KiB) and the model timeout (default 180 s) are
+bounded. While a permuter is running for that target the new base stays under
+`suggest/bases/` and the next `farm_yield.prepare` installs it; that step does not
+call a model.
 
 Record a candidate with
 `hillclimb.py try` when it improves the incumbent or settles a hypothesis;
