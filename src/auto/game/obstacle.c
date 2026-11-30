@@ -7260,3 +7260,50 @@ void fn_80105500(u8 *world, s32 group, s32 state)
         }
     }
 }
+
+struct nuvec_s {
+    f32 x, y, z;
+};
+
+struct NUOBSTACLETRAJECTORY_s {
+    u8 pad0[0x78];
+    struct nuvec_s velocity;
+    u8 pad84[0xC];
+    struct nuvec_s position;
+};
+
+void NuVecScaleAccum(struct nuvec_s *, struct nuvec_s *,
+                     struct nuvec_s *, f32);
+f32 fn_8000CB50(struct nuvec_s *);
+extern const f32 lbl_801A9A20[];
+extern f32 lbl_801A9A24[];
+
+void fn_80103A78(struct nuvec_s *out, struct nuvec_s *start,
+                 struct NUOBSTACLETRAJECTORY_s *target, f32 speed, f32 gravity)
+{
+    struct nuvec_s end;
+    struct nuvec_s delta;
+    struct nuvec_s flatStart;
+    f32 time;
+    f32 heightSpeed;
+    f32 xSpeed;
+    u16 angle;
+    s32 i;
+
+    end = target->position;
+    for (i = 0; i < 3; i++) {
+        flatStart.x = start->x;
+        flatStart.z = start->z;
+        flatStart.y = lbl_801A9A20[0];
+        NuVecSub(&delta, &end, &flatStart);
+        NuVecScaleAccum(&end, &target->position, &target->velocity, fn_8000CB50(&delta) / speed);
+    }
+
+    time = NuVecXZDist(&end, start, NULL) / speed;
+    heightSpeed = (end.y - start->y) / (time + lbl_80408E9C) - gravity * lbl_801A9A24[0] * time;
+    angle = fn_8000ABDC(end.x - start->x, end.z - start->z);
+    xSpeed = NuSinApprox(angle) * speed;
+    out->y = heightSpeed;
+    out->x = xSpeed;
+    out->z = NuCosApprox(angle) * speed;
+}
