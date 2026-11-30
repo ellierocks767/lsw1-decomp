@@ -3348,3 +3348,15 @@ reason = "best 204/273: text and glyph stack arrays now have the retail extents,
 [[parked]]
 function = "fn_8007B298"
 reason = "best 246/631: Mac prototype order and GC buffer extents recover most of the frame, but glyph-loop and line-wrap control flow still diverge. Next: rebuild the repeated glyph conversion as a typed helper and verify the wrap loop against the GC branch targets."
+
+[[parked]]
+function = "fn_80128D58"
+reason = "best 716/989: four 64-pointer rows and the post-NuVecDot reload recover the 0x4a0 frame and three saved FPRs (29 distinct builds, work/fn_80128D58/try-entry-call.c); list cursors and counts still allocate differently; next: materialize the four cursor lifetimes before AISys setup, then recover which cursors stay live through the two scans"
+
+[[parked]]
+function = "fn_80127FF8"
+reason = "best 479/856: native u64 shifts and mask argument plus a three-float distance vector bring the body to 866 instructions, but the frame is 0x98 instead of 0x88 with a condition-register spill (36 distinct builds, work/fn_80127FF8/best-body.c); next: recover full-width awareness loads, updates, and the shared opponent-selection loop latch as one lifetime per mask"
+
+[[parked]]
+function = "fn_8012AD98"
+reason = "best 533/993: widening the 0x8000 guard restores the branch discarded by the draft, and typing the connection flags and vector recovers the 0x50 frame; 962 of 993 instructions remain emitted (37 distinct builds, work/fn_8012AD98/try-connection.c); next: type the 0x58 node and connection records throughout, then trace shared switch exits and their status writes"
