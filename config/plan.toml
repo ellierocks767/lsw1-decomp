@@ -2620,7 +2620,7 @@ reason = "draft 79/208 not hand-attempted (time limit spent on fn_8013EA90); nex
 
 [[parked]]
 function = "fn_8013C620"
-reason = "code 51/51 but MATCH (unverified references): 0.0f literal is address-taken (lis/addi r30, lfs 0(r30)) so strict check cannot compare it to lbl_801AEC5C; extern lbl_801AEC5C[] form scores 30/51; next: a const/static rodata form that keeps the address hoist and names the symbol"
+reason = "retried: best 51/51, with one unverified reference: the load through r30 keeps an unsized .rodata pool entry for lbl_801AEC5C. A named const array reached 42/51: ProDG folded the low half of the address into lfs and reallocated the outer-loop index. Separate loads, guarded loops, and empty pointer barriers also changed the instruction sequence. next: compare ProDG RTL for the literal and named array from expand through loop optimization, then target the first pass that changes the materialized address to a low-half load."
 
 [[parked]]
 function = "fn_8004A6A4"
