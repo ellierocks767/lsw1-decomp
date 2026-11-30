@@ -7341,3 +7341,97 @@ void fn_80103BC8(struct nuvec_s *out, struct nuvec_s *start,
     out->x = xSpeed;
     out->z = NuCosApprox(angle) * speed;
 }
+
+extern s32 lbl_801A9BB0[];
+extern s32 lbl_801A9BBC[];
+extern const f32 lbl_801A9BC8[];
+extern const f32 lbl_801A9BCC[];
+extern const f32 lbl_801A9BD0[];
+
+void CloseDoorObstacle(const char *name, u8 *door)
+{
+    register u32 flags asm("r0");
+    u32 savedFlags;
+    s32 changed;
+    s32 i;
+
+    if (name != NULL) {
+        door = scene_find(lbl_80409410, name);
+    }
+    if (door == NULL) {
+        return;
+    }
+
+    flags = *(u32 *)(door + 0x18);
+    savedFlags = flags;
+    asm("" : "+r"(savedFlags) : "r"(flags));
+    if (flags & 0x1000) {
+        f32 timer = *(f32 *)(door + 0x90);
+        if (timer > lbl_801A9BC8[0]) {
+            *(f32 *)(door + 0x90) = timer - lbl_80408E9C;
+            return;
+        }
+    }
+
+    flags = (savedFlags | 0x80) ^ 0x80;
+    flags &= ~0x1000;
+    flags &= ~0x20;
+    *(u32 *)(door + 0x18) = flags;
+    changed = 0;
+    i = 0;
+    if (changed < door[0x1E]) {
+        f32 end = lbl_801A9BCC[0];
+        s32 offset = 0;
+        struct ObstacleFlagEntry *entries = (void *)(door + 0xD8);
+
+        do {
+            if ((entries++->flags & 0x18) == 0) {
+                u8 *part;
+                u8 *base = door + 0xB4;
+                register u8 *copy asm("r11") = base;
+                asm("" : "+r"(base));
+                part = *(u8 **)(base + offset);
+                if (part != NULL) {
+                    f32 speed;
+                    if (*(s32 *)(part + 0x50) >= 0 && *(f32 *)(part + 0x4C) > end) {
+                        speed = *(f32 *)(part + 0x54);
+                        changed = 1;
+                    } else if (*(u32 *)(door + 0x18) & 0x800) {
+                        part = *(u8 **)(copy + offset);
+                        if (!(*(f32 *)(part + 0x4C) > end)) {
+                            goto nextPart;
+                        }
+                        speed = *(f32 *)(part + 0x54);
+                    } else {
+                        goto nextPart;
+                    }
+                    *(f32 *)(part + 0x40) = -speed;
+                    part = *(u8 **)(copy + offset);
+                    *(u32 *)(part + 0x50) |= 0x80000000;
+                }
+            }
+nextPart:
+            i++;
+            offset += 0x34;
+        } while (i < door[0x1E]);
+    }
+
+    if (changed != 0) {
+        s16 sound;
+        flags = *(u32 *)(door + 0x18);
+        if (flags & 0x80) {
+            return;
+        }
+        sound = *(s16 *)(door + 0x28);
+        if (sound == -2) {
+            return;
+        }
+        if (sound != -1) {
+            fn_8006DE5C(sound, (s32)(door + 0x38));
+        } else if (flags & 0x10000000) {
+            fn_8006DCD4(lbl_801A9BB0, door + 0x38);
+        } else if (!(flags & 0x40) || !(*(f32 *)(door + 0x48) < lbl_801A9BD0[0])) {
+            fn_8006DCD4(lbl_801A9BBC, door + 0x38);
+        }
+    }
+}
