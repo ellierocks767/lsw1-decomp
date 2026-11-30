@@ -8042,3 +8042,85 @@ void fn_8010859C(void *controllerPool)
         } while (entry != NULL);
     }
 }
+
+extern f32 lbl_801A9BD4[];
+extern f32 lbl_801A9BD8[];
+
+void UpdateDoorObstacleAllPlayers(u8 *door)
+{
+    f32 wide = *(f32 *)(door + 0x48);
+    f32 radius;
+    f32 margin;
+    f32 farRadius;
+    f32 nearRadius;
+    s32 close;
+    s32 nearCount;
+    s32 open;
+    s32 farCount;
+    s32 eligible;
+    u8 *player;
+    s32 i;
+
+    radius = wide > lbl_801A9BD4[0] ? wide : *(f32 *)(door + 0x44);
+
+    close = 0;
+    nearCount = 0;
+    margin = radius * lbl_801A9BD8[0];
+    open = 0;
+    nearRadius = radius - margin;
+    farCount = 0;
+    farRadius = radius + margin;
+    eligible = 0;
+    nearRadius *= nearRadius;
+    player = lbl_80409430;
+    farRadius *= farRadius;
+    i = 0;
+
+    if (i < lbl_8040B058) {
+        do {
+            if (*(s32 *)(player + 0x20C) < 0 && ((s8 *)player)[0x284] != -1
+                && (*(u32 *)(player + 0x105C) & 1)) {
+                s8 room;
+
+                eligible++;
+                if ((*(u32 *)(door + 0x18) & 0x40) && player[0x285] == 0
+                    && (*(u8 **)(player + 0xEEC))[0x7CB] != 1) {
+                    close = 1;
+                    break;
+                }
+
+                room = ((s8 *)door)[0x21];
+                if (room != -1) {
+                    if (!player[0x107C] || ((s8 *)player)[0x650] != room) {
+                        close = 1;
+                        break;
+                    }
+                } else {
+                    f32 distance = fn_8000CD08(player + 0x6C, door + 0x38, NULL);
+
+                    if (distance < nearRadius) {
+                        nearCount++;
+                    } else if (distance > farRadius) {
+                        farCount++;
+                    }
+                }
+            }
+            i++;
+            player += 0x1098;
+        } while (i < lbl_8040B058);
+    }
+
+    if (!open && !close) {
+        if (nearCount == eligible) {
+            open = 1;
+        } else if (farCount == eligible) {
+            close = 1;
+        }
+    }
+
+    if (open) {
+        OpenDoorObstacle(0, door, 1, 0, lbl_801A9BD4[0]);
+    } else if (close) {
+        CloseDoorObstacle(NULL, door);
+    }
+}
