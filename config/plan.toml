@@ -2498,7 +2498,7 @@ reason = "best 249/284 (284 vs 284 insns, permuter 1530): f28/f29 swap in quadra
 
 [[parked]]
 function = "fn_800A1EE8"
-reason = "best 26/27: mr r3, r0 scheduled before stw r0, lbl_80408F7C before bl memset (permuter 1750 iters stuck); next: check memset declaration or heap-reset macro/inline"
+reason = "Verified 27/27. A scoped memset prototype removes crclr; an r0 pin with an empty tied operand schedules the lbl_80408F7C store before the argument move. Assignment and temporary variants in natural C stayed at 26/27. Next: recover the original buffer-reset inline and remove the pin."
 
 [[parked]]
 function = "fn_8009E8B4"
