@@ -2255,3 +2255,46 @@ void fn_8011C090(u8 *text)
         }
     }
 }
+
+extern s32 PauseMenu_HandleEntry1(const char *);
+
+static inline void CutSetQuotedNameId(u8 *text, s16 *nameId)
+{
+    if (*text == '"') {
+        char name[32];
+        char *buffer;
+        s32 length;
+        u8 character;
+
+        ++text;
+        length = 0;
+        /* Keep ProDG's initial indexed read ahead of the buffer address. */
+        asm("" : "+r"(length) : "r"(text));
+        character = text[length];
+        asm volatile("" : : "r"(character) : "r10");
+        buffer = name;
+
+        if (character != '"') {
+            s32 limit = sizeof(name) - 1;
+            do {
+                if (!((u32)(character - 'a') <= 'z' - 'a' ||
+                      (u32)(character - 'A') <= 'Z' - 'A' ||
+                      (u32)(character - '0') <= '9' - '0' || character == '_')) {
+                    break;
+                }
+                buffer[length] = text[length];
+            } while (++length < limit && (character = text[length]) != '"');
+        }
+        buffer[length] = '\0';
+        if (length > 0) {
+            *nameId = PauseMenu_HandleEntry1(name);
+        }
+    }
+}
+
+void fn_8011BCBC(u8 *text)
+{
+    if (lbl_8040A764 != 0) {
+        CutSetQuotedNameId(text, (s16 *)(lbl_8040A75C + 0xBC));
+    }
+}
