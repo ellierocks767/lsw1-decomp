@@ -8503,3 +8503,136 @@ s32 fn_800FBB08(void *arg0) {
         }
     }
 }
+
+s32 fn_8006DE88(s32, void *, f32);
+extern f32 lbl_80409888;
+
+typedef struct {
+    f32 x;
+    f32 y;
+    f32 z;
+} Vec3_FDDF4;
+
+void fn_800FDDF4(u8 *arg0) {
+    u8 *ai;
+    s16 anim;
+
+    ai = *(u8 **)(arg0 + 0xEEC);
+    if (*(s8 *)(ai + 0x7DF) == 0x19) {
+        *(u16 *)(arg0 + 0x4E) = *(u16 *)(ai + 0x7A6);
+    } else if (*(s8 *)(ai + 0x7DF) == 0x20) {
+        *(u16 *)(arg0 + 0x4E) = 0x2F;
+    } else {
+        s8 st;
+        fn_800FC4F4(arg0);
+        st = *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF);
+        if (st == 0) {
+            fn_800FB024(arg0);
+        } else if (st == 0x17) {
+            *(u16 *)(arg0 + 0x4E) = 0x4E;
+        } else {
+            s32 hasBlock = 0;
+            if ((lbl_80409740[st] & 8) &&
+                *(s32 *)(*(u8 **)(*(u8 **)(arg0 + 0x60) + 0xC) + 0x18) != 0) {
+                hasBlock = 1;
+            }
+            if (hasBlock) {
+                *(u16 *)(arg0 + 0x4E) = 6;
+            } else if (fn_800FB26C(arg0) == 0) {
+                if (*(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 0x1F || *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 0x27) {
+                    if ((*(u8 **)(arg0 + 0xEEC))[0x7CB] == 1) {
+                        *(u16 *)(arg0 + 0x4E) = 0x5D;
+                    } else {
+                        u16 a = 0xD;
+                        if (*(s32 *)(*(u8 **)(*(u8 **)(arg0 + 0x60) + 0xC) + 0xAC) != 0) {
+                            a = 0x2B;
+                        }
+                        *(u16 *)(arg0 + 0x4E) = a;
+                    }
+                } else if (*(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 0x21 || *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 0x22 ||
+                           *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 0x16 || *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 9) {
+                    u8 *ai3 = *(u8 **)(arg0 + 0xEEC);
+                    if (ai3[0x7CB] == 1) {
+                        *(u16 *)(arg0 + 0x4E) = 0x5D;
+                    } else if (ai3[0x7B4] != 0 && *(s32 *)(*(u8 **)(*(u8 **)(arg0 + 0x60) + 0xC) + 0xAC) != 0) {
+                        *(u16 *)(arg0 + 0x4E) = 0x2B;
+                    } else {
+                        *(u16 *)(arg0 + 0x4E) = 0xD;
+                    }
+                } else if (*(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 0xD || *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 0x1C) {
+                    *(u16 *)(arg0 + 0x4E) = *(u16 *)(*(u8 **)(arg0 + 0xEEC) + 0x796);
+                } else if (*(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 8) {
+                    *(u16 *)(arg0 + 0x4E) = 0x13;
+                } else if (*(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 7) {
+                    *(u16 *)(arg0 + 0x4E) = 0x12;
+                } else if (*(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 0xA) {
+                    *(u16 *)(arg0 + 0x4E) = 0x1C;
+                } else if (*(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 5) {
+                    *(u16 *)(arg0 + 0x4E) = *(u16 *)(*(u8 **)(arg0 + 0xEEC) + 0x798);
+                } else if (*(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 0x13) {
+                    *(u16 *)(arg0 + 0x4E) = *(u16 *)(*(u8 **)(arg0 + 0xEEC) + 0x7A6);
+                } else if (*(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == -1 && (*(u8 **)(arg0 + 0xEEC))[0x7CB] == 1) {
+                    if (*(f32 *)(*(u8 **)(*(u8 **)(arg0 + 0xEEC) + 0x61C) + 0x28) > 0.0f) {
+                        *(u16 *)(arg0 + 0x4E) = 0x29;
+                    } else {
+                        *(u16 *)(arg0 + 0x4E) = 0x11;
+                    }
+                } else if (*(s16 *)(arg0 + 0x4E) != 6) {
+                    u8 *pad = *(u8 **)(*(u8 **)(arg0 + 0xEEC) + 0x61C);
+                    if (!(*(u32 *)(pad + 0x58) & 0x4000) && *(f32 *)(pad + 0x28) > 0.0f) {
+                        *(u16 *)(arg0 + 0x4E) = 5;
+                    } else if ((*(u8 **)(arg0 + 0xEEC))[0x7B4] != 0) {
+                        *(u16 *)(arg0 + 0x4E) = 0x1C;
+                    }
+                }
+            }
+        }
+        fn_800F8618(arg0);
+    }
+    fn_800A5C64(arg0);
+    anim = *(s16 *)(arg0 + 0x4E);
+    if (anim == 6 ||
+        ((*(u32 *)(*(u8 **)(arg0 + 0x64) + 4) & 0x20) && (anim == 0x2C || anim == 0x5A || anim == 0x5B)) ||
+        (*(s16 *)(arg0 + 0x1074) == 0x4A && (*(u8 **)(arg0 + 0xEEC))[0x7B4] == 0 && anim == 0x54)) {
+        *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x778) += lbl_80408E9C;
+    } else {
+        *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x778) = 0.0f;
+    }
+
+    if (*(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x6BC) > 0.0f &&
+        (*(s32 *)((u8 *)lbl_80409410 + 0x19C) != 9 || *(s8 *)(arg0 + 0x284) != -1)) {
+        s32 sfx;
+        if (*(s16 *)(arg0 + 0x1074) == 0x71) {
+            sfx = PauseMenu_HandleEntry1("Grv_GuardWeaponLp");
+        } else if (*(u32 *)(*(u8 **)(arg0 + 0x64) + 4) & 4) {
+            sfx = PauseMenu_HandleEntry1("SaberLoopB");
+        } else {
+            sfx = PauseMenu_HandleEntry1("SaberLoopJ");
+        }
+        fn_8006DE88(sfx, arg0 + 0x90, *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x6BC));
+    }
+
+    if (arg0[0x28F] == 0 && (*(u8 **)(arg0 + 0xEEC))[0x7D5] == 0) {
+        if ((arg0[0x45] == 0 &&
+             (*(s16 *)(arg0 + 0x4A) == 0x11 || *(s16 *)(arg0 + 0x4A) == 0x4E ||
+              *(s16 *)(arg0 + 0x4A) == 0x5D || *(s16 *)(arg0 + 0x4A) == 0x29)) ||
+            (arg0[0x45] != 0 &&
+             (*(s16 *)(arg0 + 0x46) == 0x11 || *(s16 *)(arg0 + 0x46) == 0x4E ||
+              *(s16 *)(arg0 + 0x46) == 0x5D || *(s16 *)(arg0 + 0x46) == 0x29))) {
+            Vec3_FDDF4 emitPos;
+            Vec3_FDDF4 pos;
+            pos.x = *(f32 *)(arg0 + 0x1AC);
+            pos.y = *(f32 *)(arg0 + 0x1B0) - lbl_80409888 * 0.75f;
+            pos.z = *(f32 *)(arg0 + 0x1B4);
+            emitPos = pos;
+            fn_80095A44(
+                *(s32 *)((u8 *)lbl_80409410 + 0x1B8),
+                0x33,
+                (s32)&emitPos,
+                fn_800957E0(96.0f, lbl_80408E9C),
+                NULL
+            );
+            fn_8006DCD4((s32 *)"Yoda_HoverLp", arg0 + 0x90);
+        }
+    }
+}
