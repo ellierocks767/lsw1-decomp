@@ -4,6 +4,8 @@
     python3 tools/sweep.py                          # all ready targets, report only
     python3 tools/sweep.py --max-size 0x400 -j 16   # bound the sweep
     python3 tools/sweep.py --unit auto/game/ --apply
+    python3 tools/sweep.py --unit auto/game/config --include-defined
+    python3 tools/sweep.py --all --retry fn_8005A3F8
 
 For each `next_target.py` target this runs m2c in `--valid-syntax` mode on the retail
 assembly, rewrites m2c's macros into plain C, and scores the draft with `score_fn.py
@@ -14,9 +16,14 @@ retried without m2c's declaration. No model or agent is involved.
 m2c also reads the unit source, preprocessed, as `--context`: its structs, globals and
 prototypes (including the unit's headers) type the draft's field accesses and calls. Each
 target is drafted with and without that context and the better-scoring draft is kept, so
-typing a header can only raise the sweep's yield. m2c declares only the arguments a
-function reads, so each draft is also scored with its signature padded to the registers
-those arguments arrive in (`pad_signature`), keeping the better score.
+typing a header can only raise the sweep's yield. With `--stack-structs` one further
+draft passes m2c's `--stack-structs` (cached with the other m2c output). It is kept only
+when it scores strictly better (`better`); an m2c error, or text already queued, leaves
+the existing drafts. It is off by default: on 2026-11-30 it was kept 0 times in 307
+(docs/workflow_gaps.md, gap 7), and each use costs another m2c run and ProDG score.
+m2c declares only the arguments a function reads, so each draft is also scored
+with its signature padded to the registers those arguments arrive in (`pad_signature`),
+keeping the better score.
 Each draft's callee declarations are then repaired (`fix_prototypes`: the unit's or the
 repo's prototype, or a variadic/unprototyped one where the target sets cr1eq) and its
 undeclared stack slots folded into arrays (`stack_arrays`), keeping the better score.
@@ -32,10 +39,15 @@ refreshed from the current build first (tools/pack_asm.py). A full sweep (no `--
 `kickoff.py` reads to tell whether the results are stale.
 
 m2c output and score verdicts are cached in `~/.cache/lsw1/sweep` (`LSW1_SWEEP_CACHE`),
-shared by every checkout. A verdict's key covers the scoring tools, the unit source, its
-preprocessed headers, the target assembly and the body; an m2c key covers the m2c commit,
-flags, assembly and context text. sweep.py's own rewrites always rerun, so a sweep.py
-change needs no invalidation. `--no-cache` bypasses both.
+shared by every checkout. A verdict's key covers the scoring tools, the whole unit
+source and its preprocessed headers, the target assembly and the body. `--narrow-cache`
+replaces the unit source with the declarations and macro state the candidate can see.
+That key is not the default: score_fn compiles the whole translation unit, so a neighbour
+body that fails to compile changes every verdict, and the narrow key does not see that
+body. MWCC (`-inline auto`) and a failed preprocess stay on the whole-unit key either way.
+With `--narrow-cache`, the m2c key also drops function bodies; m2c's typemap records
+signatures, globals and types, not those bodies. sweep.py's own rewrites always rerun,
+so a sweep.py change needs no invalidation. `--no-cache` bypasses both.
 """
 from __future__ import annotations
 
@@ -121,20 +133,42 @@ def warm_m2c_cache(context: Path) -> None:
                     "--context", str(context), str(warm)], capture_output=True)
 
 
+def m2c_cmd(context: Path | None = None, sized: bool = False, stack_structs: bool = False) -> list[str]:
+    """m2c invocation for one draft. SIZED is an environment variable, not a flag;
+    `--stack-structs` is a flag and therefore part of the m2c cache key."""
+    cmd = [sys.executable, str(draft_fn.m2c_dir() / "m2c.py"), "-t", draft_fn.TARGET, "--valid-syntax"]
+    if stack_structs:
+        cmd.append("--stack-structs")
+    if context is not None:
+        cmd += ["--context", str(context)]
+    return cmd
+
+
 def m2c_output(cmd: list[str], asm: Path, context: Path | None, sized: bool = False) -> str:
     """m2c's C for ASM ('' on failure), cached in CACHE_ROOT/m2c by m2c commit, flags
-    (SIZED included), asm and context text: sweep.py's own post-processing still reruns."""
+    (SIZED included; `--stack-structs` is already in CMD), asm and the context's
+    declarations. Function bodies are not part of the key: m2c keeps the signature only.
+    sweep.py's own post-processing still reruns."""
     h = hashlib.sha256(m2c_version().encode())
+    # The full context is the default. --narrow-cache drops function bodies: m2c keeps
+    # the signature only, and a body that fails to parse would otherwise be a stale hit.
+    if context and NARROW_CACHE:
+        ctx_key = context_digest(context)
+    else:
+        ctx_key = file_digest(context) if context else ""
     for part in (" ".join(cmd[2:-1] if context else cmd[2:]) + (" sized" if sized else ""), asm.read_text(),
-                 file_digest(context) if context else ""):
+                 ctx_key):
         h.update(len(part).to_bytes(8, "little") + part.encode())
     digest = h.hexdigest()
     path = CACHE_ROOT / "m2c" / digest[:2] / f"{digest}.c"
     if USE_CACHE:
         try:
-            return path.read_text()
+            cached = path.read_text()
         except OSError:
-            pass
+            CACHE_STATS["m2c_miss"] += 1
+        else:
+            CACHE_STATS["m2c_hit"] += 1
+            return cached
     env = {**os.environ, "M2C_SIZED_DEREFS": "1"} if sized else None
     r = subprocess.run(cmd + [str(asm.resolve())], capture_output=True, text=True, env=env)
     out = "" if r.returncode or not r.stdout.strip() else r.stdout
@@ -175,21 +209,21 @@ def file_digest(path: Path) -> str:
     return _DIGESTS[key]
 
 
-def draft(name: str, context: Path | None = None, sized: bool = False) -> tuple[str, str]:
+def draft(name: str, context: Path | None = None, sized: bool = False,
+          stack_structs: bool = False) -> tuple[str, str]:
     """(status, C body) for NAME; status is 'ok', 'no-asm', 'm2c-failed' or 'unhandled'.
 
     SIZED sets M2C_SIZED_DEREFS (tools/patches/m2c-sized-derefs.patch): `*(a + b)` derefs
-    keep their load width as `*(u8 *)(a + b)`, which the C types may otherwise lose."""
+    keep their load width as `*(u8 *)(a + b)`, which the C types may otherwise lose.
+    STACK_STRUCTS passes `--stack-structs`, which emits the inferred frame struct. A
+    failing run returns 'm2c-failed' and the caller keeps the draft it already has."""
     task = OUT / name
     asm = pack_asm.ensure_asm(name, OUT, asm_only=True)  # created when missing, refreshed from the build when stale
     if not asm.is_file() or not asm.read_text().strip():
         return "no-asm", ""
-    m2c = draft_fn.m2c_dir()
     m2c_in = task / "asm_m2c.s"
     m2c_in.write_text(prepare_asm(asm.read_text()))
-    cmd = [sys.executable, str(m2c / "m2c.py"), "-t", draft_fn.TARGET, "--valid-syntax"]
-    if context is not None:
-        cmd += ["--context", str(context)]
+    cmd = m2c_cmd(context, sized, stack_structs)
     raw = m2c_output(cmd, m2c_in, context, sized)
     if not raw:
         return "m2c-failed", ""
@@ -203,6 +237,17 @@ def draft(name: str, context: Path | None = None, sized: bool = False) -> tuple[
     body = draft_fn.clean(body, name, asm.read_text())
     body = body.replace('#include "types.h"\n', "", 1).strip() + "\n"
     return "ok", body
+
+
+def queue_stack_struct_draft(name: str, context: Path | None, drafts: list) -> None:
+    """Append one `--stack-structs` draft to DRAFTS.
+
+    Each item is `(context, (status, body), from_stack)`. An m2c error, or text already
+    queued, appends nothing: the existing drafts stay the candidates."""
+    got = draft(name, context, stack_structs=True)
+    if got[0] != "ok" or any(got == item[1] for item in drafts):
+        return
+    drafts.append((context, got, True))
 
 
 CONFLICT = re.compile(r"conflicting types for [`'‘](\w+)|redefinition of [`'‘](\w+)|"
@@ -258,7 +303,11 @@ SCORE_TOOLS = ("score_fn.py", "prodg_cc.py", "verify_fn.py", "verify_unit.py", "
 SCORE_CONFIG: tuple[str, ...] = ()
 CACHED_VERDICTS = {"MATCH", "MISMATCH", "COMPILE-ERROR"}
 USE_CACHE = True
+# Opt-in. The whole unit stays the default key: see score_key.
+NARROW_CACHE = False
 _TOOLS_DIGEST: list[str] = []
+# Disk lookups only. The in-run _SCORES map is not counted again.
+CACHE_STATS = {"score_hit": 0, "score_miss": 0, "m2c_hit": 0, "m2c_miss": 0}
 
 
 def target_object(source: str) -> Path:
@@ -267,10 +316,445 @@ def target_object(source: str) -> Path:
     return ROOT / "build/GL5E4F/obj" / (rel.relative_to("src") if rel.is_relative_to("src") else rel).with_suffix(".o")
 
 
+# File-scope names that never declare a symbol the body can call or read.
+_KEYWORDS = frozenset("""
+auto break case char const continue default do double else enum extern float for goto if
+inline int long register return short signed sizeof static struct switch typedef union
+unsigned void volatile while restrict _Bool _Complex _Imaginary asm __asm __asm__
+__inline __inline__ __attribute__ __attribute
+""".split())
+_FUNC_HEAD = re.compile(
+    r"^(?=[A-Za-z_])(?P<head>[^\n;{}()=]*\b(?P<name>\w+)\s*\((?P<params>[^;{}]*)\)\s*)\{",
+    re.M)
+_IDENT = re.compile(r"\b[A-Za-z_]\w*\b")
+_PREPROCESSED: dict[tuple[str, int, int], str | None] = {}
+_CONTEXT_DIGESTS: dict[tuple[Path, int, int], str] = {}
+_MWCC_UNSET = object()
+_MWCC_SOURCES: list = [set(), _MWCC_UNSET]  # ({paths}, ninja cache key)
+# id(preprocessed text) -> (text object, per-function view). The text is kept so a
+# freed string cannot reuse the id. Per function: (prefix, bound names, later decls).
+_PREFIX_CACHE: dict[int, tuple] = {}
+
+
+class _Fn:
+    __slots__ = ("name", "start", "brace", "end", "inline")
+
+    def __init__(self, name: str, start: int, brace: int, end: int, inline: bool):
+        self.name = name
+        self.start = start
+        self.brace = brace
+        self.end = end
+        self.inline = inline
+
+
+def _skip_literal(text: str, i: int) -> int:
+    """Index just after a string, character, or comment that starts at I."""
+    if text.startswith("//", i):
+        nxt = text.find("\n", i)
+        return len(text) if nxt < 0 else nxt
+    if text.startswith("/*", i):
+        nxt = text.find("*/", i + 2)
+        return len(text) if nxt < 0 else nxt + 2
+    quote = text[i]
+    i += 1
+    while i < len(text):
+        if text[i] == "\\":
+            i += 2
+            continue
+        if text[i] == quote:
+            return i + 1
+        i += 1
+    return i
+
+
+def _match_brace(text: str, open_at: int) -> int | None:
+    """Index just after the `}` that closes the `{` at OPEN_AT, skipping literals."""
+    depth = 0
+    i = open_at
+    while i < len(text):
+        c = text[i]
+        if c in "\"'" or text.startswith(("//", "/*"), i):
+            i = _skip_literal(text, i)
+            continue
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    return None
+
+
+def _function_spans(text: str) -> list[_Fn]:
+    """Top-level function definitions. A parameter list with nested parentheses is left
+    in place: missing one keeps its body in the key, which can only miss the cache."""
+    spans = []
+    for m in _FUNC_HEAD.finditer(text):
+        if spans and m.start() < spans[-1].end:
+            continue
+        end = _match_brace(text, m.end() - 1)
+        if end is None:
+            continue
+        spans.append(_Fn(m.group("name"), m.start(), m.end() - 1, end, "inline" in m.group("head")))
+    return spans
+
+
+def _directive_lines(body: str) -> str:
+    """Preprocessor lines in BODY, including `\\` continuations. A `#define` inside an
+    earlier function is visible to everything after it."""
+    lines = body.splitlines(keepends=True)
+    kept: list[str] = []
+    i = 0
+    while i < len(lines):
+        if re.match(r"[ \t]*#", lines[i]):
+            kept.append(lines[i])
+            while lines[i].rstrip("\r\n").endswith("\\") and i + 1 < len(lines):
+                i += 1
+                kept.append(lines[i])
+        i += 1
+    return "".join(kept)
+
+
+def strip_function_bodies(text: str, *, keep_inline: bool = False, keep_directives: bool = False) -> str:
+    """TEXT with function bodies removed. Signatures stay, so a neighbour's statements
+    cannot change the key. `inline` bodies stay when KEEP_INLINE: GCC 2.95 -O2 will
+    inline them into a later caller. KEEP_DIRECTIVES retains `#` lines from the bodies."""
+    parts: list[str] = []
+    pos = 0
+    for fn in _function_spans(text):
+        if keep_inline and fn.inline:
+            continue
+        parts.append(text[pos:fn.brace + 1])
+        if keep_directives:
+            parts.append(_directive_lines(text[fn.brace + 1:fn.end - 1]))
+        parts.append(text[fn.end - 1:fn.end])
+        pos = fn.end
+    parts.append(text[pos:])
+    return "".join(parts)
+
+
+def _mask_disabled(text: str) -> str:
+    """Drop lines in a constant-false preprocessor branch (`#if 0` / a taken `#if 1`'s else).
+
+    The condition is only the literals 0 and 1, matching the branches score_fn.py ignores
+    when it splices a body. Any other condition is kept: the preprocessed text has already
+    resolved it, and a raw branch that is not obviously dead stays in the key."""
+    kept: list[str] = []
+    branches: list[tuple[bool, bool]] = []
+    for line in text.splitlines(keepends=True):
+        directive = re.match(r"^[ \t]*#\s*(if|ifdef|ifndef|else|elif|endif)\b(.*)", line)
+        if directive:
+            op, value = directive.groups()
+            if op == "if":
+                branches.append((value.strip() == "0", value.strip() == "1"))
+            elif op in ("ifdef", "ifndef"):
+                branches.append((False, False))
+            elif op in ("else", "elif") and branches:
+                _, taken = branches[-1]
+                condition = value.strip()
+                disabled = taken or (op == "elif" and condition == "0")
+                branches[-1] = (disabled, taken or op == "else" or condition == "1")
+            elif op == "endif" and branches:
+                branches.pop()
+        if any(disabled for disabled, _ in branches):
+            continue
+        kept.append(line)
+    return "".join(kept)
+
+
+def _mentioned(text: str) -> set[str]:
+    return {m.group(0) for m in _IDENT.finditer(text) if m.group(0) not in _KEYWORDS}
+
+
+def _bound_names(text: str) -> set[str]:
+    """File-scope names TEXT declares: functions, typedefs, objects, tags and enumerators."""
+    names = {fn.name for fn in _function_spans(text)}
+    for m in re.finditer(r"\b(?:struct|union|enum)\s+(\w+)", text):
+        if m.group(1) not in _KEYWORDS:
+            names.add(m.group(1))
+    for m in re.finditer(r"\benum\b[^{;]*\{([^}]*)\}", text, re.S):
+        names.update(ident for ident in re.findall(r"\b([A-Za-z_]\w*)\b", m.group(1))
+                     if ident not in _KEYWORDS)
+    depth = 0
+    pending: str | None = None
+    i = 0
+    while i < len(text):
+        c = text[i]
+        if c in "\"'" or text.startswith(("//", "/*"), i):
+            i = _skip_literal(text, i)
+            pending = None
+            continue
+        if c in "{(":
+            if depth == 0 and c == "(" and pending and pending not in _KEYWORDS:
+                names.add(pending)
+            depth += 1
+            pending = None
+            i += 1
+            continue
+        if c in "})":
+            depth = max(0, depth - 1)
+            pending = None
+            i += 1
+            continue
+        if depth == 0 and (c.isalnum() or c == "_"):
+            j = i + 1
+            while j < len(text) and (text[j].isalnum() or text[j] == "_"):
+                j += 1
+            pending = text[i:j]
+            i = j
+            continue
+        if depth == 0 and c in ";,=[":
+            if pending and pending not in _KEYWORDS:
+                names.add(pending)
+            pending = None
+        elif depth == 0 and c not in " \t\n\r*&":
+            pending = None
+        i += 1
+    return names
+
+
+def _split_top(text: str) -> list[tuple[int, str]]:
+    """Top-level declarations and definitions, with the index each one starts at.
+
+    A `{` after `)` is a function body and ends the chunk at its `}`. Any other `{`
+    (struct, enum, initializer) stays inside the declaration through the `;`."""
+    chunks: list[tuple[int, str]] = []
+    i, n = 0, len(text)
+    while i < n:
+        while i < n and text[i] in " \t\r\n":
+            i += 1
+        if i >= n:
+            break
+        start = i
+        if text[i] == "#":
+            while i < n and text[i] != "\n":
+                if text[i] == "\\" and i + 1 < n and text[i + 1] == "\n":
+                    i += 2
+                    continue
+                i += 1
+            i = min(n, i + 1)
+            chunks.append((start, text[start:i]))
+            continue
+        depth = 0
+        while i < n:
+            c = text[i]
+            if c in "\"'" or text.startswith(("//", "/*"), i):
+                i = _skip_literal(text, i)
+                continue
+            if c == "{":
+                if depth == 0 and text[start:i].rstrip().endswith(")"):
+                    end = _match_brace(text, i)
+                    if end is None:
+                        chunks.append((start, text[start:]))
+                        return chunks
+                    chunks.append((start, text[start:end]))
+                    i = end
+                    break
+                depth += 1
+            elif c == "}":
+                depth = max(0, depth - 1)
+            elif c == ";" and depth == 0:
+                i += 1
+                chunks.append((start, text[start:i]))
+                break
+            i += 1
+        else:
+            chunks.append((start, text[start:]))
+            break
+    return chunks
+
+
+def _as_prototype(chunk: str) -> str:
+    """The declaration form of a function definition, without its body."""
+    fn = _function_spans(chunk.lstrip())
+    if not fn:
+        return chunk if chunk.endswith("\n") else chunk + "\n"
+    sig = chunk.lstrip()[:fn[0].brace].rstrip()
+    # Keep a leading newline-free declaration. The signature includes the parameter list.
+    return sig + ";\n"
+
+
+def _chunk_entry(chunk: str) -> tuple[str, frozenset[str], frozenset[str]] | None:
+    """(text to hash, file-scope names it binds, names the hashed text mentions).
+
+    A non-inline function contributes its prototype only. Preprocessor lines are not
+    declarations of a later region: a macro after the function is not in scope."""
+    if chunk.lstrip().startswith("#"):
+        return None
+    fn = _function_spans(chunk.lstrip())
+    if fn and not chunk.lstrip().startswith(("struct", "union", "enum", "typedef")):
+        emit = chunk if fn[0].inline else _as_prototype(chunk)
+        # Only the function name is file-scope. Names inside the body are not visible
+        # to a neighbour, and treating them as bound would hide a later declaration.
+        binds = frozenset({fn[0].name})
+    else:
+        emit = chunk if chunk.endswith("\n") else chunk + "\n"
+        binds = frozenset(_bound_names(chunk))
+    return emit, binds, frozenset(_mentioned(emit))
+
+
+def _unit_views(text: str) -> dict[str, tuple[str, frozenset[str], tuple]]:
+    """Per function: (prefix, names bound there, later declaration entries).
+
+    One pass over the file. `()` is the view used when NAME is not defined and the
+    candidate is appended after every declaration."""
+    masked = _mask_disabled(text)
+    spans = _function_spans(masked)
+    parts: list[str] = []
+    pos = 0
+    start_at: dict[str, int] = {}
+    built = 0
+    for fn in spans:
+        gap = masked[pos:fn.start]
+        parts.append(gap)
+        built += len(gap)
+        start_at.setdefault(fn.name, built)
+        if fn.inline:
+            piece = masked[fn.start:fn.end]
+        else:
+            piece = (masked[fn.start:fn.brace + 1]
+                     + _directive_lines(masked[fn.brace + 1:fn.end - 1])
+                     + masked[fn.end - 1:fn.end])
+        parts.append(piece)
+        built += len(piece)
+        pos = fn.end
+    parts.append(masked[pos:])
+    stripped = "".join(parts)
+    entries_at: list[tuple[int, tuple]] = []
+    for at, chunk in _split_top(masked):
+        entry = _chunk_entry(chunk)
+        if entry is not None:
+            entries_at.append((at, entry))
+    views: dict[str, tuple[str, frozenset[str], tuple]] = {}
+    running: set[str] = set()
+    ei = 0
+    for fn in spans:
+        if fn.name in views:
+            continue
+        while ei < len(entries_at) and entries_at[ei][0] < fn.start:
+            running |= entries_at[ei][1][1]
+            ei += 1
+        later = tuple(entry for at, entry in entries_at[ei:] if at >= fn.end)
+        views[fn.name] = (stripped[:start_at[fn.name]], frozenset(running), later)
+    # Appended candidate: every declaration is in the prefix, nothing is "later".
+    while ei < len(entries_at):
+        running |= entries_at[ei][1][1]
+        ei += 1
+    views[""] = (stripped, frozenset(running), ())
+    return views
+
+
+def _prefix_view(text: str, name: str):
+    """(prefix, names it binds, later declarations) for NAME in TEXT."""
+    cached = _PREFIX_CACHE.get(id(text))
+    if cached is None or cached[0] is not text:
+        cached = (text, _unit_views(text))
+        _PREFIX_CACHE[id(text)] = cached
+    views = cached[1]
+    if name in views:
+        return views[name]
+    return views[""]
+
+
+def visible_context(text: str, name: str, body: str) -> str:
+    """Declarations and macro state BODY can see when it is compiled as NAME.
+
+    The preprocessed text before NAME, with other function bodies removed, plus later
+    declarations BODY names. An `inline` function BODY calls is kept whole, wherever
+    it stands: its body is part of the caller's codegen. A declaration NAME cannot see
+    (after it and unreferenced, or under `#if 0`) is left out. When nothing here names
+    the dependency, the whole text is the context — a missed declaration is a stale score."""
+    prefix, bound, entries = _prefix_view(text, name)
+    need = _mentioned(body) - _KEYWORDS - bound
+    if not need or not entries:
+        return prefix
+    selected = [False] * len(entries)
+    changed = True
+    while changed:
+        changed = False
+        for index, (_, binds, mentioned) in enumerate(entries):
+            if selected[index] or not (binds & need):
+                continue
+            selected[index] = True
+            need |= mentioned - _KEYWORDS - bound
+            changed = True
+    return prefix + "".join(emit for index, (emit, _, _) in enumerate(entries) if selected[index])
+
+
+def context_digest(path: Path) -> str:
+    """sha256 of PATH with function bodies removed, for the m2c cache key."""
+    st = path.stat()
+    key = (path, st.st_mtime_ns, st.st_size)
+    if key not in _CONTEXT_DIGESTS:
+        _CONTEXT_DIGESTS[key] = hashlib.sha256(
+            strip_function_bodies(path.read_text()).encode()).hexdigest()
+    return _CONTEXT_DIGESTS[key]
+
+
+def inlines_across_unit(source: str) -> bool:
+    """True when score_fn.py compiles SOURCE with MWCC.
+
+    MWCC's `-inline auto` may inline a callee defined anywhere in the translation unit,
+    so the score key keeps the whole unit. With no `mwcc` edge, score_fn.py uses ProDG
+    or SN (GCC 2.95 -O2), which inline only an `inline` body already in scope."""
+    ninja = ROOT / "build.ninja"
+    try:
+        st = ninja.stat()
+        key = (ninja, st.st_mtime_ns, st.st_size)
+    except OSError:
+        key = None
+    if _MWCC_SOURCES[1] != key:
+        found: set[str] = set()
+        try:
+            lines = ninja.read_text(errors="replace").splitlines()
+        except OSError:
+            lines = []
+        for line in lines:
+            if line.startswith("build ") and ": mwcc " in line:
+                found.update(part for part in line.split() if part.endswith(".c"))
+        _MWCC_SOURCES[0] = found
+        _MWCC_SOURCES[1] = key
+    return source in _MWCC_SOURCES[0]
+
+
+def score_preprocessed(source: str) -> str | None:
+    """SOURCE preprocessed with macro definitions kept (`cpp -dD`), cached per sweep.
+
+    Host cpp, same include and `-D__attribute__(x)=` as `unit_context`. The `-dD` lines
+    are the macros a candidate body is expanded with; `-P` alone drops them, so a macro
+    used only by the candidate would not change the key. None if cpp fails."""
+    path = ROOT / source
+    try:
+        st = path.stat()
+    except OSError:
+        return None
+    key = (source, st.st_mtime_ns, st.st_size)
+    with _CONTEXT_LOCK:
+        if key not in _PREPROCESSED:
+            try:
+                r = subprocess.run(CPP + ["-dD", source], cwd=ROOT, capture_output=True, text=True)
+            except OSError:
+                r = None
+            _PREPROCESSED[key] = r.stdout if r is not None and r.returncode == 0 else None
+        return _PREPROCESSED[key]
+
+
+def _whole_unit_parts(name: str, source: str, body: str, obj: Path, asm: Path) -> tuple | None:
+    """The default key material: every byte of the unit can change a neighbour's verdict,
+    because score_fn compiles the whole translation unit."""
+    ctx = unit_context(source)
+    if ctx is None:
+        return None
+    return (name, file_digest(ROOT / source), file_digest(ctx), file_digest(obj), file_digest(asm), body)
+
+
 def score_key(name: str, source: str, body: str) -> str | None:
-    """Digest of a score's inputs: the scoring tools, the unit source and its preprocessed headers
-    (unit_context), the unit's target object, the function's target asm and the candidate body;
-    None without them."""
+    """Digest of a score's inputs, or None when the asm or the retail object is missing.
+
+    The default is the whole unit. `--narrow-cache` uses the declarations and macros the
+    body can see, and falls back to the whole unit for an MWCC translation (`-inline auto`
+    can inline a callee defined anywhere) or when preprocessing fails."""
     if not _TOOLS_DIGEST:
         h = hashlib.sha256()
         for tool in SCORE_TOOLS:
@@ -279,12 +763,20 @@ def score_key(name: str, source: str, body: str) -> str | None:
             h.update((Path(__file__).resolve().parent.parent / flags).read_bytes())
         _TOOLS_DIGEST.append(h.hexdigest())
     asm = pack_asm.ensure_asm(name, OUT, make=False)  # keyed on the current target asm
-    ctx = unit_context(source) if asm.is_file() else None
     obj = target_object(source)
-    if ctx is None or not obj.is_file():
+    if not asm.is_file() or not obj.is_file():
         return None
+    parts = None
+    if NARROW_CACHE and not inlines_across_unit(source):
+        pre = score_preprocessed(source)
+        if pre is not None:
+            parts = (name, visible_context(pre, name, body), file_digest(obj), file_digest(asm), body)
+    if parts is None:
+        parts = _whole_unit_parts(name, source, body, obj, asm)
+        if parts is None:
+            return None
     h = hashlib.sha256(_TOOLS_DIGEST[0].encode())
-    for part in (name, file_digest(ROOT / source), file_digest(ctx), file_digest(obj), file_digest(asm), body):
+    for part in parts:
         h.update(len(part).to_bytes(8, "little") + part.encode())
     return h.hexdigest()
 
@@ -304,9 +796,13 @@ def score(name: str, source: str, body: str, apply: bool = False) -> dict:
         except (OSError, ValueError):
             _SCORES[key] = None
         if _SCORES[key] is None:
+            if USE_CACHE:
+                CACHE_STATS["score_miss"] += 1
             _SCORES[key] = _score(name, source, body)
             if path and _SCORES[key].get("verdict") in CACHED_VERDICTS:
                 write_atomic(path, json.dumps(_SCORES[key]))
+        elif USE_CACHE:
+            CACHE_STATS["score_hit"] += 1
     return strip_tmp(dict(_SCORES[key]))  # verdicts cached before strip_tmp keep the name
 
 
@@ -435,6 +931,9 @@ def repair_draft(name: str, source: str, body: str, asm_text: str, unit_text: st
     return res, out
 
 
+STACK_STRUCTS = False  # set by --stack-structs
+
+
 def sweep_one(t: dict) -> dict:
     name, source = t["name"], t["source"]
     row = {"name": name, "unit": t["unit"], "source": source, "size": t["size"]}
@@ -444,11 +943,13 @@ def sweep_one(t: dict) -> dict:
     drafts = []
     for context in [None] + ([ctx] if ctx else []):
         plain = draft(name, context)
-        drafts.append((context, plain))
+        drafts.append((context, plain, False))
         sized = draft(name, context, sized=True)
         if sized != plain:  # scored only where the width casts change the draft
-            drafts.append((context, sized))
-    for context, (status, body) in drafts:
+            drafts.append((context, sized, False))
+    if STACK_STRUCTS:
+        queue_stack_struct_draft(name, ctx, drafts)  # one extra run; errors are not queued
+    for context, (status, body), from_stack in drafts:
         if status != "ok":
             res = {"verdict": status.upper()}
         else:
@@ -458,7 +959,13 @@ def sweep_one(t: dict) -> dict:
             res, body = final_repairs(name, source, res, body,
                                       (OUT / name / "asm.s").read_text(), unit_text)
         if best is None or better(res, best[0]):
+            if from_stack:
+                res["stack_structs"] = True  # kept only when this draft scores strictly better
             best = (res, body)
+        elif from_stack:
+            # Scored and not kept: the existing draft remains. Record the alt for the
+            # before/after count; it does not change the body.
+            best[0]["stack_structs_alt"] = {"verdict": res["verdict"], "exact": res.get("exact")}
         if res["verdict"] == "MATCH":
             break
     res, body = best
@@ -543,17 +1050,49 @@ def kept_rows(previous: list[dict], unit: str, todo: list[dict]) -> list[dict]:
             and not r.get("applied")]
 
 
+def include_defined_targets(unit: str, max_size: int) -> list[dict]:
+    """Functions already defined in src/ under units starting with UNIT.
+
+    `next_target.py --all` skips those, which is why a unit that gained C after the
+    last sweep (gap 8) never appears in a plan-scoped run. Passing the names into
+    `collect` keeps them, the same way a plan item keeps its drafted functions."""
+    import next_target
+    import verify_fn as vf
+    defined = next_target.defined_in_src()
+    splits = tuple(vf.text_split_ranges())
+    names = {name for name, addr, size in next_target.read_symbols()
+             if size and size <= max_size and name in defined
+             and (found := vf.lookup_unit(addr, splits)) and found.startswith(unit)}
+    if not names:
+        return []
+    rows, _ = next_target.collect(max_size, 0, [unit], names=names)
+    return rows
+
+
 def targets(args) -> list[dict]:
     cmd = [sys.executable, str(ROOT / "tools" / "next_target.py"), "--json", "--no-remote",
            "--limit", "100000", "--max-size", args.max_size]
+    if getattr(args, "all", False) or getattr(args, "include_defined", False):
+        cmd.append("--all")
     if args.unit:
         cmd += ["--unit", args.unit]
-    return json.loads(subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, check=True).stdout)
+    rows = json.loads(subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, check=True).stdout)
+    if getattr(args, "include_defined", False) and args.unit:
+        have = {r["name"] for r in rows}
+        rows.extend(r for r in include_defined_targets(args.unit, int(args.max_size, 0))
+                    if r["name"] not in have)
+    return rows
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--unit", help="unit prefix, as for next_target.py")
+    ap.add_argument("--all", action="store_true",
+                    help="sweep every ready target (next_target.py --all), not only the plan item")
+    ap.add_argument("--include-defined", action="store_true",
+                    help="with --unit, also sweep functions that already have a C definition")
+    ap.add_argument("--stack-structs", action="store_true",
+                    help="also score an m2c --stack-structs draft (kept 0/307 on 2026-11-30; off by default)")
     ap.add_argument("--max-size", default="0x100000", help="largest function to sweep")
     ap.add_argument("-j", type=int, default=shared_jobs.default_jobs(),
                     help="parallel jobs (default: LSW1_JOBS or cores / active worktrees)")
@@ -561,12 +1100,18 @@ def main(argv=None) -> int:
     ap.add_argument("--top", type=int, default=30, help="near-misses to print")
     ap.add_argument("--no-cache", action="store_true",
                     help="rerun m2c and rescore every body instead of reusing ~/.cache/lsw1/sweep")
+    ap.add_argument("--narrow-cache", action="store_true",
+                    help="key scores on the declarations the body can see, not the whole unit. "
+                         "A neighbour body that fails to compile changes every verdict and this "
+                         "key does not see it, so the default stays the whole unit")
     ap.add_argument("--retry", metavar="VERDICT", action="append",
                     help="resweep only the targets the last results.json gave VERDICT, or the named "
                          "target (repeatable, e.g. COMPILE-ERROR), and merge the new rows into it")
     args = ap.parse_args(argv)
-    global USE_CACHE
+    global USE_CACHE, NARROW_CACHE, STACK_STRUCTS
     USE_CACHE = not args.no_cache
+    NARROW_CACHE = args.narrow_cache
+    STACK_STRUCTS = args.stack_structs
     if not (draft_fn.m2c_dir() / "m2c.py").is_file():
         print("error: m2c not fetched; run bash tools/fetch_m2c.sh", file=sys.stderr)
         return 2
@@ -632,6 +1177,14 @@ def main(argv=None) -> int:
     for r in sorted(near, key=lambda r: -r["size"] * r["closeness"])[:args.top]:
         print(f"  {r['name']:<28} {r['unit']:<28} 0x{r['size']:<5x} {r['exact']}/{r['target']}")
     print(f"results: {(OUT / 'results.json').relative_to(ROOT)}")
+    if USE_CACHE:
+        def _rate(hit: int, miss: int) -> str:
+            total = hit + miss
+            if not total:
+                return "0/0"
+            return f"{hit}/{total} ({100 * hit / total:.0f}% hit), {miss} miss"
+        print(f"cache: score {_rate(CACHE_STATS['score_hit'], CACHE_STATS['score_miss'])}; "
+              f"m2c {_rate(CACHE_STATS['m2c_hit'], CACHE_STATS['m2c_miss'])}")
     if not args.unit and not args.retry:  # a full sweep: record what it swept for kickoff.py
         head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
         (OUT / "meta.json").write_text(json.dumps({"head": head, "time": int(time.time()), "max_size": args.max_size,

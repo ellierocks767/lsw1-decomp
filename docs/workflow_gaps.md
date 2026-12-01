@@ -4,6 +4,7 @@ Review of 2026-11-10 over the session threads of 2026-10-30 to 2026-11-10, PRs #
 #108, CI history and the tools, extended on 2026-11-12 with the first [workflow
 metrics](workflow_metrics.md) baseline. Each gap has its evidence and its state. Update
 the state when a gap closes; delete the row when nothing remains to say.
+Candidate fixes for the open rows are ranked in the [tooling survey](tooling_survey.md).
 
 ## Ranking rule
 
@@ -43,9 +44,9 @@ median of 48 distinct candidates per park.
 | 4 | [`tools/sweep.py` is one module that every sprint edits](#4-toolssweeppy-is-one-module-that-every-sprint-edits) | none (merge friction) | fixed, #109, #114 |
 | 5 | [The plan document carries results, and its next lead is not done](#5-the-plan-document-carries-results-and-its-next-lead-is-not-done) | start to first compiling score | fixed, #113, #116 |
 | 6 | [Smaller recurring friction](#6-smaller-recurring-friction) | mixed | partly fixed |
-| 7 | [Sweep runtime and cache invalidation](#7-sweep-runtime-and-cache-invalidation) | score and build latency | partly fixed, #119 |
-| 8 | [Functions without a source unit are not swept](#8-functions-without-a-source-unit-are-not-swept) | matched bytes per child-hour | open |
-| 9 | [Strict-only functions wait on `.rodata` layout](#9-strict-only-functions-wait-on-rodata-layout) | promoted bytes | partly fixed, numath promoted |
+| 7 | [Sweep runtime and cache invalidation](#7-sweep-runtime-and-cache-invalidation) | score and build latency | partly fixed, #119; narrow score key is opt-in (`--narrow-cache`), measured 2026-11-30 |
+| 8 | [Functions without a source unit are not swept](#8-functions-without-a-source-unit-are-not-swept) | matched bytes per child-hour | config and force swept 2026-11-30; new strict matches 0 |
+| 9 | [Strict-only functions wait on `.rodata` layout](#9-strict-only-functions-wait-on-rodata-layout) | promoted bytes | partly fixed, numath promoted; string/double repair added, 0 further promotions (432 functions / 214,732 B strict-only) |
 | 10 | [Verification counts were mistaken for new progress](#10-verification-counts-were-mistaken-for-new-progress) | matched bytes per child-hour (accounting) | accounting fixed, #163; the structural brief is in [sprint workflow](sprint_workflow.md#matching-brief) |
 | 11 | [Search attempts mostly fail to compile](#11-search-attempts-mostly-fail-to-compile) | compile-error rate | fixed: searches refuse a failing seed and stop error runs; replay 47.1% → 4.1% (11×); measured 0.5%, searches 1 / 5,036; aisys pointer drafts 4/4 → 0/4 errors |
 | 12 | [Functions are parked before 25 distinct hypotheses](#12-functions-are-parked-before-25-distinct-hypotheses) | distinct candidates; park recovery | fixed: `sprint_finish.py` refuses parks under 25; measured median 48, 3 of 3 parks at the floor |
@@ -68,6 +69,7 @@ median of 48 distinct candidates per park.
 | 29 | [Automatic ordering crossed dependencies](#29-automatic-ordering-crossed-dependencies) | usable search candidates | direct scalar/call/repeated-lvalue barriers added; native fixture wrong results 12/24 → 0/2; aliases still require review |
 | 30 | [Parallel worktrees oversubscribed the cores](#30-parallel-worktrees-oversubscribed-the-cores) | score and build latency | fixed: `tools/jobs.py` divides cores across active worktrees (floor 2); 17-worktree sweep fan-out 272 → 34 jobs |
 | 31 | [Finished claims blocked the next item in local sweeps](#31-finished-claims-blocked-the-next-item-in-local-sweeps) | candidates routed to the active sweep | fixed: `socksys-2` candidates 0 → 8 in the same worktree |
+| 32 | [Plateaued farm targets get no structural suggestions](#32-plateaued-farm-targets-get-no-structural-suggestions) | park recovery | tool ready, off by default; 0 `suggest` events in the farm log |
 
 ## 1. Stale task packs change scores
 
@@ -202,9 +204,42 @@ Measured on 2026-11-11 over the 1,353-row sweep, one run at a time with a privat
 - Compile errors drop the temporary directory before the 1,500-character cut and start at
   a whole line, so error text no longer differs between runs or begins mid-name.
 
-Still open: the key covers the whole unit source, so applying one match rescores its
-neighbours, and a cold run is now mostly ProDG compiles. A narrower key needs every
-declaration the body can see; measure a resweep after an applied match before changing it.
+The default key still covers the whole unit. `--narrow-cache` keys a score on the
+declarations and macro state the candidate can see (preprocessed text before the
+function, inline bodies kept, later declarations the body names) and drops other
+function bodies from the m2c key as well. MWCC units and a failed preprocess stay on
+the whole-unit key.
+
+Measured 2026-11-30 in this worktree, private `LSW1_SWEEP_CACHE` under `work/`, the
+preserved cold sweep of `auto/game/levels` left untouched (`work/sweep/results.json`,
+106 functions, 1,738 s, whole-unit key). The check after that was five functions
+(`NewRumble`, `fn_800CC284`, `fn_800AFF58`, `fn_800ABE30`, and `fn_800C61DC`, which
+calls `exit_by_spline`). Cache-only wall time, hits, and the strict score:
+
+| Case | Whole-unit key | `--narrow-cache` |
+|---|---|---|
+| Cold | 4.93 s, 0/5 hit | 4.84 s, 0/5 hit |
+| Warm | 0.23 s, 5/5 hit | 0.30 s, 5/5 hit |
+| After one unrelated body edit | 6.25 s, 0/5 hit | 0.28 s, 5/5 hit |
+
+On that edit, on a visible `extern` retargeted from `s32` to `f32`, on
+`exit_by_spline`'s body (`fn_800C61DC` 49/49 MATCH → 48/49), and on a string and
+four floats planted in another function, `--narrow-cache` matched `score_fn.py`
+with the cache bypassed. It does not match when a neighbour body fails to compile:
+`NewRumble` stayed a cached MISMATCH 13/21 while the direct score was COMPILE-ERROR,
+for a broken body both before it and after it. score_fn compiles the whole
+translation unit, so that verdict is real, and the narrow key stays opt-in.
+
+**`--stack-structs` draft (2026-11-30).** One extra m2c draft per target, cached like
+the sized-deref draft and kept only when it scores strictly more exact instructions.
+An m2c error leaves the drafts already queued. Private `LSW1_SWEEP_CACHE`
+(`work/sweep-cache` in the worktree); results in that worktree's `work/sweep/results.json`.
+The shared 2026-11-10 results were not modified. Over 307 functions the alternative was
+kept **0** times. Where it compiled and lost, exact instructions were lower by 906
+across 76 drafts, unchanged on 137, and it did not score on 80. The kept draft's exact
+count and compile errors are the existing pipeline's. Full-sweep cold/warm times were
+not remeasured. Because it never won, the draft is opt-in
+(`sweep.py --stack-structs`) and a default sweep pays nothing for it.
 
 ## 8. Functions without a source unit are not swept
 
@@ -212,6 +247,30 @@ The blocker report records 131 unswept functions (131,080 bytes) without C sourc
 They need source-unit scaffolding and compiler wiring before the sweep can draft
 them. This is missing coverage, not a compile-error repair; prioritize units by
 expected matching yield and preserve the existing split boundaries.
+
+**Resweep (2026-11-30).** `auto/game/config` and `auto/game/force` have C and had no
+rows in the 2026-11-10 results. `--include-defined` sweeps a unit's existing
+definitions as well as its undefined functions. Same private cache and results path
+as the stack-struct measurement above.
+
+| Slice | Functions | Bytes | Exact instructions | Compile errors | Strict matches |
+|---|---:|---:|---|---|---|
+| config + force, before | 63 | 91,180 | 0 (no rows) | 0 recorded | 0 |
+| config + force, after | 20 + 43 | 58,204 + 32,976 | 2,267 + 3,579 = 5,846 | 6 + 3 = 9 (and 1 unhandled) | 6 functions, 788 B, already strict in source |
+| `draft:sp-local` still undefined, before | 244 | 325,328 | 35,197 | 0 | 0 |
+| `draft:sp-local` still undefined, after | 244 | 325,328 | 34,979 | 16 | 0 |
+
+The six strict matches were not applied: `verify_fn.py --build --strict-symbols` already
+passes on the current source for `fn_8010C920` (248 B), `LoadLevelConfigFile` (144 B),
+`LoadForceFile` (168 B), `fn_80126F7C` (96 B), `fn_80126E74` (84 B) and `fn_80126A54`
+(48 B). New strict matches: **0**.
+
+Of the 492 mismatch drafts in the 2026-11-10 `draft:sp-local` class, 246 now have C
+and 2 are no longer symbols, so the resweep is the 244 that are still undefined. On
+the 228 that compile both times, exact instructions rose by 2,210 (164 functions) and
+fell by 316 (20). The 16 new errors dropped 2,112 exact from the old rows; those
+drafts now fail against source that has changed since 2026-11-10. The stack-struct
+alternative was not the body that was kept. No new strict match came from the class.
 
 ## 9. Strict-only functions wait on `.rodata` layout
 
@@ -225,11 +284,33 @@ Retail-order definitions, the shared `VuMath.h` header and `rodata_layout.py
 placeholders` reproduced and promoted `nutrig`, `nugraph_1`, `nugraph_3` and `nuvec`
 (40 functions, 10,012 bytes).
 
-Open: the other units are not code-complete, and most reference strings through
-`extern lbl_` names that have to become literals first. Steps 1 and 3 of the mechanism
-still raise strict-only functions in incomplete units once the functions before them
-emit their pools. `nustring` also needs its string order explained and its range start
-corrected.
+`float_literals` now also rewrites a string or double `lbl_` when `rodata_layout.carve`
+agrees with no relocation hint. A printable run shorter than eight characters stays a
+label: that is the classifier's float case (0.9f reads as `?fff`). A `.double` whose
+bytes carve as a string stays a label too. Tests: `tests/test_sweep_literals.py`.
+
+**nustring order (2026-11-30).** The referenced prefix is file-scope, not definition
+order of the later functions. `__FILE__` and `NuHexStringToI: Invalid character` are
+0x54 bytes, then `fn_800077E8`'s pool (`0.0f`, `1.0f`, `-1.0f`, `10.0f`, and the
+`lfd` constant at `0x8018D8F0`), then stripped `NuStringTable*` strings, then
+`NuStrCatW`'s `"."` and `String buff overrun.`. `nuqt.c`, `nurdpf.c` and `nurdpi.c`
+follow as stripped TUs, each opened by a `VuMath.h` copy. That is the ProDG order
+once dead-stripped functions sit between survivors.
+
+The range still starts at `0x8018D88C`, one `VuMath.h` copy (0x4C) after the copy at
+`0x8018D840` that opens the TU. `0x8018D88C` is 4 mod 8, so the `lfd` constant, which
+is absolutely 8-aligned, sits at section offset `0x64`. ProDG aligns a double to the
+section, so placing the leading strings puts that double 4 bytes later. The trial
+dropped literal alignment from 3/4 functions to 1/4 and was not kept. No split change.
+
+The same 4-mod-8 double blocks `NuHGobjEval` (`fn_8001AF8C`, section `0x80190374`).
+The fresh survey's other strict-only units still have text order different from
+retail, or they are not code-complete. `nucamera`'s `.rodata` already matches
+(14/14 literals aligned); its strict-only function is not this gap.
+
+Before → after, `matching_progress.py --strict-gap` on this build: 432 functions /
+214,732 bytes → the same. Promoted by this pass: 0 functions, 0 bytes. The report's
+99–100% band is 405 functions / 209,440 bytes.
 
 ## 10. Verification counts were mistaken for new progress
 
@@ -396,6 +477,133 @@ At that cost 4,790 variant scores take about 10 minutes of compile time. Latency
 what limits a pass now; hypothesis quality is. Keep the gap open for the sweep (gap 7),
 where builds are long.
 
+**Score CLI replay (2026-11-30).** Across eight ProDG functions and four alternating
+before/after repetitions, median CLI latency went from 184 to 177 ms for JSON scores,
+246 to 192 ms for the full diff, and 301 to 198 ms for the compact diff. All 96 paired
+calls returned identical output and status. Scoring skips disassembly, and both diff
+formats render the initial strict comparison. In a separate profile of one JSON score,
+loading the symbol table took 105 ms and compilation took 19 ms. Reusing the parsed
+symbol table across candidates is the next latency improvement to measure.
+
+**Persistent search scorers (2026-11-30).** The two search CLIs now keep scorer
+processes alive for their current search. The workers reuse the parsed symbol table
+only when the symbol file's text is identical. Each score reads splits and opens
+target objects on the ordinary strict-verification path. Standalone scoring and the
+farm's compiler entry point continue to work without a worker pool. Set
+`LSW1_FRESH_SCORER=1` to run a fresh scorer for each variant.
+
+The retail replay used three snapshots from the sprint and farm logs. In a worktree
+with the release toolchain, split objects and retail DOL, run each command with and
+without `LSW1_FRESH_SCORER=1`. The timed replay called the same CLI entry point,
+alternated the two paths over three repetitions, and compared each candidate's
+source hash, strict report, exit status and compiled function hash. Replay inputs
+and raw reports stay local.
+
+```sh
+python3 tools/variant_search.py fn_8011A83C work/replay/near.c --limit 8 -j 2 -o work/replay/out.c
+python3 tools/variant_search.py fn_8013C620 work/replay/plateau.c --limit 8 -j 2 -o work/replay/out.c
+python3 tools/variant_search.py fn_800D963C work/replay/search.c --limit 32 -j 2 -o work/replay/out.c
+```
+
+- `near.c` is the `a738c9e017a164c2` sprint's `work/hc-gamevar-clean.c`,
+  prefixed with `typedef int s32;`, `extern s32 lbl_804086E8;`,
+  `extern s32 NuStrICmp(char *, char *);` and `extern void NuStrCpy(char *, char *);`,
+  each on its own line. SHA-256 starts with `316e89cf4132`. Seed 75/76.
+- `plateau.c` is `work/fn_8013C620/attempts/extern-const-array.c` from sprint
+  `2e0edc7a2df8bb74`, SHA-256 `03367dde010b…`. The farm stalled this target after
+  1,201 seconds on Nov 29. Replay seed 42/51.
+- `search.c` is `work/variant_search/fn_800D963C/best.c` from sprint
+  `d491e013964442ae`, SHA-256 `cceb6f3b1b11…`. Seed 79/82, 5,781 possible variants.
+
+| Case | Attempts / distinct codegen hashes / compile errors per run | Median search wall, fresh → pooled | Candidate median / p95, fresh → pooled |
+|---|---:|---:|---:|
+| Near-match | 7 / 4 / 3 | 0.562 → 0.268 s (2.10×) | 121 / 167 → 31 / 150 ms |
+| Parked | 4 / 4 / 0 | 0.617 → 0.524 s (1.18×) | 216 / 253 → 171 / 254 ms |
+| Large search | 32 / 4 / 0 | 13.334 → 11.345 s (1.18×) | 802 / 877 → 654 / 761 ms |
+
+All 129 paired attempts agreed. The three commands used zero model calls and found
+zero new strict-verified bytes. Historical model usage for preparing the inputs is
+unknown. The replay reused existing evidence, so wall times exclude worktree setup
+and original evidence gathering. The near-match sprint logged 2.2 seconds to create
+its worktree and 143.8 seconds of agent startup. That startup is outside the
+optimization.
+
+A separate instrumented four-score replay put seed compilation at approximately
+16, 119 and 830 ms per case. Fresh strict verification, including target lookup
+and symbol parsing, took 135, 120 and 204 ms. With warm symbols it took 30, 17 and
+101 ms. Parsing alone cost 104–107 ms fresh and reading the warm key cost about
+2 ms. CLI setup and other scorer work inside the timed profile accounted for about
+2–5 ms per seed after import. Generating the sampled variants took under 0.1 ms for
+the two small cases and 11 ms for 64 large-case variants.
+
+Keep pooling enabled on both search commands. The large case is still compile-bound.
+An eight-second comparison of a local alternative scheduling 20 candidates by
+rewrite option rank produced 7 distinct codegen hashes with 3 compile errors, versus
+4 hashes with zero errors at the existing order. Both searches retained 79/82 and
+verified zero new bytes, so the scheduling experiment stays out of the default.
+
+**Reduced ProDG screening (2026-11-30).** `variant_search.py --screen-finalists 4`
+replaces unrelated external function bodies with declarations for provisional compiles.
+It retains the target, static and inline helpers, and file-scope data. The seed,
+screening errors, and up to four finalists with distinct provisional reports go through
+full-unit strict scoring. Only a full-unit report can determine the saved draft or
+return a match. Promotion still requires the regular build and strict verifier.
+
+Replay the prior `fn_800D963C` levels snapshot as `work/replay/levels.c`. The second
+snapshot, `cutscene-alt.c` in the commands below, is
+`work/variant_search/fn_8003A878/best.c` from sprint `21bd695f84ea4f2f`.
+The inputs have these SHA-256 hashes:
+
+```text
+cceb6f3b1b11544ba84763f7b3d5d48359cd7cbea31386cfd65404d5a6ef15a0  levels.c
+bfc96a051678d742163c75f361422cf27822c06a975663e0788c3758d3725272  cutscene-alt.c
+```
+
+```sh
+python3 tools/variant_search.py fn_800D963C work/replay/levels.c --limit 32 -j 2 -o work/replay/out.c
+python3 tools/variant_search.py fn_8003A878 work/replay/cutscene-alt.c --limit 32 -j 2 -o work/replay/out.c
+```
+
+Repeat with `--screen-finalists 4` using the pooled scorer in both modes. In the initial
+eight-candidate instrumented profile on each target, the mean stage times were:
+
+| Case | Preprocess | cc1 | Assemble | ELF fixup | Strict verification |
+|---|---:|---:|---:|---:|---:|
+| Levels full → reduced | 7.3 → 4.3 ms | 499 → 13 ms | 14.1 → 1.1 ms | 2.7 → 1.7 ms | 35 → 27 ms |
+| Cutscene full → reduced | 2.6 → 2.2 ms | 118 → 10 ms | 3.0 → 1.0 ms | 1.7 → 1.5 ms | 13 → 8 ms |
+
+Three alternating 32-candidate runs produced:
+
+| Case | Median elapsed | Attempt median / p95 | Distinct full-unit codegen hashes | Distinct full-unit outputs per elapsed minute |
+|---|---:|---:|---:|---:|
+| Levels full → screened | 10.400 → 3.200 s | 617 / 697 → 70 / 591 ms | 4 → 4 | 23.1 → 75.0 |
+| Cutscene full → screened | 2.648 → 1.138 s | 139 / 214 → 26 / 151 ms | 11 → 5 | 249.3 → 263.6 |
+
+Attempt latency includes both provisional and full-unit attempts in screened runs.
+The output metric uses the existing sprint hash of compiled function bytes. Across
+the fixed lists, both paths agreed on verdict, status and score for all 64 candidates.
+Levels' reported literal reference moved from `.rodata+0x28` to `.rodata+0x0` and
+retained the same verified bytes and retail destination. Cutscene's successful
+provisional reports had identical reference and difference lists. Its finalist
+contains eight named REL24 calls and six SDA21 references. Levels had zero
+compile errors. One cutscene candidate failed both paths, so screening repeated that
+failure once on the full unit. Audit of candidates outside the shortlist found zero
+better strict scores among 28 dropped levels candidates and 26 dropped cutscene candidates.
+
+Under a 12-second cap (`timeout 12`), full levels scored 32 candidates in 10.68 s.
+Screening covered 128 candidates in 6.40 s with four full-unit scores. Both confirmed
+four distinct outputs (20 per budgeted minute). Under a four-second cap
+(`timeout 4`, both `--limit 46`), both cutscene runs covered 38 candidates after pruning.
+The full run took 3.08 s and confirmed eleven distinct outputs (165 per budgeted
+minute). Screening took 1.26 s and confirmed five (75 per budgeted minute).
+Both methods retained strict best scores of `[1,6,0,-79,0]` and `[1,14,0,-125,0]`
+respectively, using zero model calls and adding zero verified bytes.
+
+Keep screening opt-in. The levels replay gained 3.25× distinct full-unit outputs per
+elapsed minute at a fixed candidate count. The cutscene replay gave up six distinct
+outputs under its fixed budget, and reduced bodies can change future rankings by
+changing layout or whole-object reference evidence.
+
 ## 14. Bench logs were polluted and lost
 
 Two problems damaged the logs:
@@ -546,9 +754,11 @@ at 145 candidates with labels.
 `tools/sweep_repairs/literals.py` adds a final-stage `float_literals` repair. It reads
 every single-`.float` 4-byte `.rodata` object from the retail assembly and rewrites a
 label as the shortest C literal that rounds to the same bits, but only when every use is
-`label[0]`. It produces the all-literal draft first, then each label alone. Near
-`FLT_MAX`, dtk prints `3.4028235e38`, which is out of range for `struct.pack` and makes old
-GCC warn, so the repair writes the truncated `3.4028234e+38f` instead.
+`label[0]`. The same repair rewrites a `.string` or `.double` label when
+`rodata_layout.carve` agrees (gap 9). It produces the all-literal draft first, then each
+label alone. Near `FLT_MAX`, dtk prints `3.4028235e38`, which is out of range for
+`struct.pack` and makes old GCC warn, so the repair writes the truncated `3.4028234e+38f`
+instead.
 
 Before → after (same unit source, nuportal sweep, exact instructions):
 `NuAnimCurveEval` 33 → 36, `NuAnimCurveSetApplyBlendToJoint2` 256 → 258,
@@ -745,3 +955,224 @@ command returned zero candidates before the fix and eight afterward. The finishe
 claim sorted ahead of the unfinished one and supplied the local item filter.
 Processing unfinished claims first restored the next item's targets while
 preserving both ownership records for sibling worktrees.
+
+## 32. Plateaued farm targets get no structural suggestions
+
+The farm only randomises a seed. A target can sit on one score for thousands of
+iterations (`NuPPLoadBuffer` was still at permuter score 145, base score 145, after
+14,340 iterations in the shared farm log). Nothing in that loop asks for a different
+type, signedness, declaration order, temporary, volatile, loop shape or inline helper.
+
+`tools/farm_suggest.py` is that step, off unless `LSW1_FARM_SUGGEST_CMD` or
+`--model-cmd` is set. The unattended farm, its systemd unit and its quota do not
+call it. A round appends a `suggest` line to the farm `yield.log`, which
+`farm_yield.history` reads, and permwatch labels the target `model suggestions`.
+Kept candidates become `output-*` seeds so the next random run starts from the best
+of them. A score of 0 is the existing `permuter-wins` item.
+
+Before: 0 `suggest` lines in the shared farm `yield.log`. After: still 0 there.
+`cursor-agent`, `claude` and `codex` are installed on this machine and none was
+logged in, so no live round was run and park recovery is unchanged. The measurement
+is a later match of a function that has a `suggest` line, counted by the park
+recovery metric.
+
+### Whole-job trace and retry brief (2026-11-30)
+
+Baseline is `182fd5e` (#301 pooled scoring, #303 opt-in reduced screening,
+#304 opt-in declaration-scoped sweep cache). Timings below use the same archived
+seeds and default full-candidate searches as the pooled-scorer replay above.
+The change is off-plan tooling to make retries cheaper across units.
+
+| Archive event suffix and target | T3 request to run start | Launch to kickoff | Kickoff to first target score | Matching / finish | Target score events / codegen hashes / errors |
+|---|---:|---:|---:|---:|---:|
+| `a738c9e017a164c2`, `fn_8011A83C` | 2.1 s | 146.0 s | 11.9 s | 28.1 / 37.7 s | 3 / 2 / 0 |
+| `2e0edc7a2df8bb74`, `fn_8013C620` | 1.7 s | 90.1 s | 13.2 s | 299.6 / 40.6 s | 3 / 2 / 0 |
+| `d491e013964442ae`, `fn_800D963C` | 1.6 s | 80.9 s from T3 and bench timestamps | 703.8 s | 3627.6 / 22.1 s, entire unit | 2023 / 16 / 6 |
+
+The first two runs spent 2.2 and 1.8 s creating their worktrees. The remainder
+before kickoff includes agent setup and tool calls. The near-match checked
+kickoff twice and built twice after main advanced, then achieved its first
+strict match 21.3 s into the sprint (304 new bytes). The parked retry read the
+plan and kickoff repeatedly, consulted the existing park and target assembly,
+then spent most of matching time on the anonymous literal. The first two scores
+were 51/51 with unverified references, the last was 42/51, and it parked with
+zero new bytes. Its farm log separately records a 1,201 s stall. Ad hoc attempts
+that did not reach the bench log are outside the score-event totals.
+
+The levels run built once in 8.9 s and reran kickoff to resolve scope after
+finding an open PR on the recommended item. It delegated other unit functions.
+Its `fn_800D963C` scorer times sum to 1,559 s of work, which can overlap,
+across 2,000 variant and 23 manual score events. The function parked at 79/82.
+The unit logged 8,832 verified bytes; its new-verified attribution is unknown.
+The ledger's launch-to-finish usage snapshots moved by +5 and +11 percentage
+points across Codex accounts for near, +24 and +3 for plateau, and +44 for
+Claude on levels. These are shared-window observations, so per-thread model
+usage, turn counts and model/tool wall-time attribution are unknown. No manual
+steering appears in the sampled parent runs. Human intervention in child or
+out-of-band work is unknown.
+
+For a known seed, compare the manual evidence calls against the kickoff packet:
+
+```sh
+rg -A1 '^function = "FN"$' config/plan.toml
+python3 tools/score_fn.py FN work/replay/CASE.c --no-queue --diff-json
+python3 tools/kickoff.py --resume-target FN work/replay/CASE.c
+```
+
+Use the three searches and exact snapshot locations above. In the manual
+command substitute the literal target for FN. Local raw reports go under
+`work/replay/`. The complete seed SHA-256 values are:
+
+- near: `316e89cf41322592df177d4aa8470bfef85e9ea70dfb4695ac85e4942b10784a`
+- plateau: `03367dde010bfe1bc69249ad97e840307c82f7e301c078dfbee276766d36a114`
+- search: `cceb6f3b1b11544ba84763f7b3d5d48359cd7cbea31386cfd65404d5a6ef15a0`
+
+The packet is opt-in. It invokes the existing strict scorer once per request,
+without disassembly or queue writes, and reads the current park entry. The
+seed path and the exact score command remain explicit. Nothing is cached:
+the seed, symbols, splits and target object are read by the ordinary scorer
+for each call. Retain the standard build refresh when splits change. A packet
+is a point-in-time report. Acceptance still uses `verify_fn.py --strict-symbols`
+and promotion still follows the unit workflow.
+
+Nine alternating local preparations per target measured startup through the
+first usable report, including packet generation. The three fixed searches
+then ran once per path with a 35 s cap per search, two scorer workers, and
+zero model calls.
+
+| Case | Prep median/p95, manual → packet | Search wall, manual → packet | Attempts / hashes / errors (both) | Distinct scored hashes/min including prep, manual → packet | Best exact |
+|---|---:|---:|---:|---:|---:|
+| Near | 383/674 → 177/223 ms | 0.362 → 0.345 s | 7 / 4 / 3 | 322 → 460 | 75/76 |
+| Plateau | 281/376 → 255/279 ms | 0.600 → 0.570 s | 4 / 4 / 0 | 272 → 291 | 42/51 |
+| Broad | 2136/2351 → 796/898 ms | 12.387 → 11.750 s | 32 / 4 / 0 | 16.5 → 19.1 | 79/82 |
+
+Candidate scorer median/p95, from the bench timestamps rounded to centiseconds,
+was 20/70 → 20/50 ms for near, 110/140 → 115/130 ms for plateau, and
+710/770 → 660/720 ms for broad. Search code and inputs were identical, so these
+single-run differences measure timing noise rather than a scorer change.
+
+The minute rates use median prep plus the single search wall time. The
+manual path issues two evidence commands and the packet issues one. Bare
+`score_fn.py --no-queue --json` medians were 136, 190 and 743 ms. The packet
+adds the park and next action. It omits the compact objdiff listing, which
+remains available on demand. The first prototype retained this listing and
+regressed preparation on the near and parked seeds; the final packet reads
+the first difference from strict JSON in-process instead.
+
+All candidate event tuples (function codegen hash, verdict, exact and target
+counts) and saved winning sources agreed on paired replay. The codegen hash
+covers function bytes before relocations. It can undercount outputs that
+differ only in references and cannot stand in for a strict verdict.
+`score_fn.py FN work/replay/CASE-packet.c --compile-only -o work/replay/CASE.o`
+followed by
+`verify_fn.py FN --object work/replay/CASE.o --strict-symbols --json`
+confirmed a mismatch on every best candidate. Both paths verified zero new
+bytes. There is no measured change in live model turns or time to park.
+
+The preparation savings are small against the historical run times. To check
+the next bottleneck, replay the broad seed with `--limit 20 -j 2` and a 20 s
+cap on both paths. The experiment orders `variant_search.combos` by
+`(sum(choices), count_nonzero(choices))` before passing it to the same search.
+Default order scored four codegen hashes in 8.254 s (29/min), with zero compile
+errors. The experimental order scored seven in 8.618 s (49/min), with three
+errors. Candidate median/p95 was 730/801 ms versus 747/864 ms. Both returned
+79/82, zero verified bytes. The experiment changes which variants are tried,
+so it stays out of default scheduling. Keep the packet opt-in for named
+retries. These results do not establish a whole-job speedup.
+
+### Evidence-driven scalar float probe (2026-11-30)
+
+At baseline `d91252b`, retry packets (#306) already show the strict mismatch
+and park record. Sweep's existing float repair runs late, after other alternatives.
+The opt-in kickoff probe applies the same literal conversion rules to a narrower
+case: a current near-match, a retail `lfs` naming a single-word float pool in
+the target unit, and a matching extern whose uses in the draft are all scalar
+reads. It compiles one joint replacement through the usual scorer. It keeps
+the seed, retains the probe source and strict report, and does not apply changes.
+
+**What closed the gap in previous runs.** The development case,
+`drawViewFrustrum` (`daa11b5`), replaced three equivalent extern loads with
+literals, exposing the register and load order seen in the retail assembly.
+`NuAnimCurveEval` (`1d3f879`) also removed temporaries and moved literals to
+their consuming stores. `fn_80064670` (#297) needed aggregate-copy layout and
+an inline helper; the target uses an address/stride pattern that a float
+rewrite cannot explain. `fn_8006DA58` (#302) needed indexed halfword operand
+order and a load before mask materialization, visible in the `lhzx`/mask
+sequence. The case-boundary mismatch in `fn_80063F80` was independently
+resolved below by the existing explicit-default variant.
+
+**Why parked candidates repeated.** `fn_8013C620` reached 51/51 with an
+unverified reference; array variants changed address materialization and
+register allocation, and a scalar literal cannot preserve the address-taking
+semantics. `fn_800D963C` parked at 79/82 after 2,023 scorer calls for 16
+recorded function-byte hashes. Its remaining differences were load and
+argument scheduling. The archived 75/76 `fn_8011A83C` snapshot is a non-float
+near-match control. Neither latter seed has a confirmed scalar pool edit.
+
+**Replay.** The reference and probe each had a ceiling of 3 compiles and
+12 seconds per target, with zero model calls. The probe uses one seed
+compile and at most one additional compile. The reference is the existing
+variant search using one worker:
+
+```sh
+python3 tools/variant_search.py FN SOURCE [--body DRAFT] --limit 3 -j 1 -o work/first-pass/baseline.c
+python3 tools/kickoff.py --resume-target FN SOURCE [--body DRAFT] --float-probe work/first-pass/probe.c
+python3 tools/score_fn.py FN work/first-pass/probe.c --compile-only -o work/first-pass/probe.o
+python3 tools/verify_fn.py FN --object work/first-pass/probe.o --strict-symbols
+```
+
+The first two commands are timed; the independent verification is outside
+the budget. Use a new output filename for every probe. All unit sources
+came from the named historical revisions, with headers and the pinned
+compiler from the baseline checkout. No eventual source patch was in
+the replay inputs.
+
+- `portal-pre.c`, `portal-late.c`, and `portal-earlier.c` are
+  `src/auto/nu3d/nuportal_gen.c` from `daa11b5^`, `1d3f879^`, and
+  `b802716^`. SHA-256 prefixes: `c5227d7303c6`, `e00418392a7a`,
+  `97b9b87063a3`.
+- For the six archive cases below, use
+  `work/sweep/FN/sweep_draft.c` from the primary checkout's Nov 7 sweep
+  as `DRAFT`, and `git show COMMIT^:src/auto/UNIT.c` as `SOURCE`.
+  Draft SHA-256 prefixes are in the table.
+- The three controls use the near, plateau and search inputs and hashes
+  from the whole-job trace. Raw reports and candidate source stay local
+  in `work/first-pass/`.
+
+| Target | Input or unit parent / draft hash prefix | Attempts / distinct bodies, search → probe | Search → probe wall (s) | Outcome |
+|---|---|---:|---:|---|
+| drawViewFrustrum (development) | portal-pre | 3 / 2 → 2 / 2 | 0.47 → 0.71 | Probe matches on compile 2, 332 B |
+| NuAnimCurveEval | portal-late | 3 / 2 → 2 / 2 | 0.49 → 0.78 | Probe regresses 41/43 → 40/43, seed retained |
+| drawSquare | portal-late | 1 / 1 → 1 / 1 | 0.35 → 0.25 | Seed matches on both paths |
+| fn_8001D0D8 | portal-earlier | 0 / 0 → 1 / 1 | 0.12 → 0.29 | Search has no variants, seed 58/97, probe abstains |
+| fn_800A1C70 | e65357a^ game/main / 02c829d69fdb | 3 / 2 → 2 / 1 | 0.39 → 0.75 | Both 30/31 |
+| fn_8006DD1C | 72350d4^ gamelib/audio / b63bf139c2db | 1 / 0 → 1 / 0 | 0.27 → 0.19 | Seed compile error on both paths |
+| fn_80063F80 | 3c25452^ gamelib/debris / 73235e7f78ad | 3 / 2 → 1 / 1 | 0.42 → 0.24 | Search matches on compile 2, 264 B, probe abstains |
+| fn_800C525C | 6e9c753^ game/levels / 7e25722928b7 | 3 / 2 → 1 / 1 | 1.85 → 0.68 | 59/64, probe abstains |
+| Action_FollowPath | c39e0e7^ ai/aisys/aisys / 40a618310322 | 1 / 0 → 1 / 0 | 0.43 → 0.43 | Seed compile error on both paths |
+| fn_8007452C | 598fb85^ gui/gamemenu/apimenu / a33c747ca29d | 3 / 2 → 1 / 1 | 0.51 → 0.31 | 108/115, probe abstains |
+| fn_8013C620 | plateau | 3 / 3 → 1 / 1 | 0.58 → 0.28 | 42/51, probe abstains |
+| fn_800D963C | search | 3 / 3 → 1 / 1 | 2.37 → 1.18 | 79/82, probe abstains |
+| fn_8011A83C | near | 3 / 3 → 1 / 1 | 0.32 → 0.60 | 75/76, probe abstains |
+
+Outside development, first-compile matches were 1/12 on either path.
+Within three compiles, search matched 2/12 and the standalone probe matched
+1/12. The probe abstained on seven cases, attempted two held-out edits,
+and reported two input compile errors. No new park was recorded. The three
+winning sources passed separate `verify_fn.py --strict-symbols` checks.
+All bytes are historical replay bytes; no present-day matching progress
+was booked. Distinct bodies are hashes of compiled function bytes before
+relocations, not separate proof of strict verification.
+
+**Follow-up experiment.** The missed `NuAnimCurveEval` label begins a larger
+pool, so the narrow probe excluded it. An offline test substituted both
+constants, inlined the single-use projection load, and tried both edits
+together. None matched (40/43, 41/43, and 40/43). The branch-structure
+alternative was stronger: retail `fn_80063F80` branches on zero and adding
+`case 0:` beside the existing default gave 66/66 from 60/66. Variant search
+already generates that edit, so it needs no duplicate implementation.
+
+Keep the float probe opt-in. It recovered a known match but failed to
+improve held-out first-pass rate. The smaller budget and abstentions are
+useful observations for routing, without evidence for replacing broad
+search or claiming a general match-rate improvement.

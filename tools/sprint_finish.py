@@ -78,7 +78,9 @@ def snapshot() -> dict:
     m = report["measures"]
     ok = strict_gap.verified(path, report)
     gap = [r for r in strict_gap.candidates(report, 90.0) if r["name"] in ok]
+    pct = m.get("matched_code_percent")
     return {"functions": int(m["matched_functions"]), "code": int(float(m["matched_code"])),
+            "code_percent": None if pct is None else float(pct),
             "strict_only_functions": len(gap), "strict_only_bytes": sum(r["size"] for r in gap),
             "dol_sha1": hashlib.sha1(DOL.read_bytes()).hexdigest() if DOL.is_file() else None,
             "head": run(["git", "rev-parse", "--short", "HEAD"]).stdout.strip()}
@@ -304,12 +306,22 @@ def record_baseline(queue: list[str], allow_behind: bool = False, idle_cap: floa
     BASELINE.write_text(json.dumps(snap, indent=2))
     print(f"baseline: {snap['functions']:,} functions, {snap['code']:,} bytes, "
           f"{snap['strict_only_functions']} strict-only; saved to {BASELINE.relative_to(ROOT)}")
+    print(f"baseline hillclimb: {hillclimb_record(None, snap)}")
     # The baseline closes kickoff: a timer still in setup moves to matching here, so a
     # run that never switches by hand does not book all its matching as setup (#74).
     if timing.exists() and json.loads(timing.read_text()).get("active") == "setup":
         phase(timing, "matching", cap=idle_cap)
         print("timer: setup -> matching")
     return 0
+
+
+def hillclimb_record(base: dict | None, snap: dict) -> str:
+    """Pasteable `--metric` / `--score` line. Before percent is the kickoff baseline's
+    `code_percent`; the score is matched functions plus strict-only functions."""
+    from matching_progress import hillclimb_line
+    measures = {"matched_code_percent": snap.get("code_percent"),
+                "matched_functions": snap.get("functions") or 0}
+    return hillclimb_line(measures, snap.get("strict_only_functions") or 0, base)
 
 
 def new_verified_names(base: dict | None, results: dict[str, bool]) -> list[str] | None:
@@ -412,23 +424,30 @@ def main(argv=None) -> int:
             ap.error("--matched-from-diff needs --source (or --unit as the unit's source path)")
         args.functions = metrics.dedupe(args.functions + [
             fn for src in sources for fn in matched_from_diff(src) if fn not in parked_names])
-    if not args.functions and not args.parked and not args.deferred:
+    base = json.loads(BASELINE.read_text()) if BASELINE.is_file() else None
+    checkpoints = (base or {}).get("unattended", {}).get("outcomes", {})
+    args.functions = metrics.dedupe(args.functions + [
+        name for name, record in checkpoints.items()
+        if record["status"] == "verified" and name not in parked_names])
+    accounted = set(args.functions) | parked_names
+    blocked = {name: record["evidence"] for name, record in checkpoints.items()
+               if record["status"] == "defer" and name not in accounted}
+    if not args.functions and not args.parked and not args.deferred and not blocked:
         ap.error("name the matched functions (or use --baseline)")
 
-    base = json.loads(BASELINE.read_text()) if BASELINE.is_file() else None
     if not args.unit:
         ap.error("finish requires --unit and the complete --queue")
     if args.unit:
         queue = metrics.dedupe(args.queue or (base or {}).get("queue", []))
         if sources:
-            named = set(args.functions) | parked_names
+            named = set(args.functions) | parked_names | blocked.keys()
             prior = set().union(*(defined_at_base(src) for src in sources))
             queue, dropped = drop_prior_matches(queue, named, prior)
             if dropped:
                 print(f"queue: {', '.join(dropped)} already matched before this branch "
                       "(reverified while scoring, not progress); left out of accounting", file=sys.stderr)
         try:
-            validate_queue(queue, args.functions, args.parked, args.deferred)
+            validate_queue(queue, args.functions, args.parked, [*args.deferred, *blocked])
         except ValueError as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 2
@@ -489,7 +508,7 @@ def main(argv=None) -> int:
         failures.append("DOL hash changed")
 
     parked = [p.split("=", 1) for p in args.parked]
-    print(f"\nSprint: `{args.unit or 'UNIT'}` ({sum(results.values())} matched, {len(parked)} parked, {len(args.deferred)} deferred)\n")
+    print(f"\nSprint: `{args.unit or 'UNIT'}` ({sum(results.values())} matched, {len(parked)} parked, {len(args.deferred) + len(blocked)} deferred)\n")
     print("| Function | Result |\n|---|---|")
     for fn, ok in results.items():
         print(f"| {fn} | {'VERIFIED' if ok else '**FAILED strict check**'} |")
@@ -502,6 +521,8 @@ def main(argv=None) -> int:
         n = handoffs.get(fn)
         print(f"| {fn} | deferred: not finished this run ({n if n is not None else 'no'} distinct candidates); "
               "resume next run |")
+    for fn, note in blocked.items():
+        print(f"| {fn} | evidence-blocked: {note} |")
     if short_handoff:
         print(f"\nShort handoffs ({args.short_handoff}): {', '.join(short_handoff)}")
     print("\n- Promoted: none (promotion requires a separate complete-unit gate)")
@@ -511,8 +532,10 @@ def main(argv=None) -> int:
               f"{base['code']:,} → {snap['code']:,}{drift}; strict-only "
               f"{base['strict_only_functions']} → {snap['strict_only_functions']} functions, "
               f"{base['strict_only_bytes']:,} → {snap['strict_only_bytes']:,} bytes")
+        print(f"- Hillclimb: {hillclimb_record(base, snap)}")
     else:
         print(f"- Report: functions {snap['functions']:,}, code bytes {snap['code']:,} (no baseline saved)")
+        print(f"- Hillclimb: {hillclimb_record(None, snap)}")
     print(f"- DOL: {'byte-identical' if same_dol else 'CHANGED'} (sha1 {str(snap['dol_sha1'])[:8]}…)")
     print("- Donor: <one line, or \"no OpenSaga hits\">\n- Headers: <fields added with their consumer, or none>")
     tools = tool_commits()
@@ -530,8 +553,8 @@ def main(argv=None) -> int:
     verified_names = [fn for fn, ok in results.items() if ok]
     record = {"unit": args.unit, "verified": len(verified_names),
               "verified_bytes": sum(symbol_sizes(verified_names).values()), "parked": len(parked),
-              "deferred": len(args.deferred), "tool_commits": len(tools), "failed": failures,
-              "parked_names": [p[0] for p in parked], "deferred_names": list(args.deferred),
+              "deferred": len(args.deferred) + len(blocked), "tool_commits": len(tools), "failed": failures,
+              "parked_names": [p[0] for p in parked], "deferred_names": [*args.deferred, *blocked],
               "parked_hypotheses": evidence, "short_park": args.short_park if short else None,
               "deferred_hypotheses": handoffs, "short_handoff": args.short_handoff if short_handoff else None}
     new_names = new_verified_names(base, results)
@@ -555,6 +578,15 @@ def main(argv=None) -> int:
     else:
         if done:
             print(f"- Plan claim finished: {' '.join(done)} (held while the PR is open)")
+    if verified_names and not failures:
+        try:  # matched farm or retry wins: drop their stale [[parked]] rows (no hand edits)
+            import plan
+            gone = plan.unpark_functions(verified_names)
+        except Exception as exc:
+            print(f"- Plan parked rows: not updated ({exc})")
+        else:
+            if gone:
+                print(f"- Plan parked rows removed: {' '.join(gone)} (commit config/plan.toml with the matches)")
     if failures:
         print(f"\nFAILED: {', '.join(failures)}", file=sys.stderr)
         return 1

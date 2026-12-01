@@ -2,6 +2,7 @@
 """Start here: checkout and sweep state, the plan's next item, and the command to begin.
 
     python3 tools/kickoff.py                      # read-only report, a few seconds
+    python3 tools/kickoff.py --resume-target FN SOURCE  # live retry brief for an existing seed
     python3 tools/kickoff.py --no-remote          # without the GitHub open-PR ownership query
     python3 tools/kickoff.py --start --item ID    # claim a plan item: audit, queue, baseline, bench
     python3 tools/kickoff.py --start UNIT [FN ...] --off-plan "REASON"           # off-plan unit sprint
@@ -32,9 +33,12 @@ import argparse
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import time
+
+ENTRY_TIME = time.time()
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -404,9 +408,9 @@ def farm_port_lines(names: list[str]) -> list[str]:
     """How to port permuter farm matches: review the score-0 output, port it, verify strictly."""
     farm = plan.shared_work.farm_dir()
     head = names[0] if names else "NAME"
-    return [f"  python3 tools/permute_review.py {head} --root {farm}    # its score-0 output; port it by hand",
+    return [f"  python3 tools/permute_review.py {head} --root {farm}    # score-0 output and where it goes (may be absent from source); port it by hand",
             f"  python3 tools/verify_fn.py {head} --build --strict-symbols",
-            f"  python3 tools/sprint_finish.py --unit src/UNIT.c --matched-from-diff --merge"]
+            f"  python3 tools/sprint_finish.py --unit src/UNIT.c --matched-from-diff --merge    # drops matched [[parked]] rows; don't edit them by hand"]
 
 
 def worktree_summary() -> str | None:
@@ -452,7 +456,7 @@ def lane_table(state: dict) -> tuple[list[str], dict, dict | None, dict | None]:
     lines.append(f"  near-misses  {len(near)} fn, {near_lane['bytes']:,} B at >=90%{filt}; top {units_of(near)}"
                  f"  ->  python3 tools/sweep_permute.py --apply, or python3 tools/kickoff.py --start-lane near-misses --off-plan REASON")
     hint = (f"python3 tools/score_fn.py {drafts[0]['name']} {drafts[0]['source']} "
-            f"--body {state['sweep_dir'] / drafts[0]['name'] / 'sweep_draft.c'} --diff") if drafts else "-"
+            f"--body {state['sweep_dir'] / drafts[0]['name'] / 'sweep_draft.c'} --diff-json") if drafts else "-"
     lines.append(f"  drafts 80-90 {len(drafts)} fn, {sum(r['size'] for r in drafts):,} B; top {units_of(drafts)}"
                  f"  ->  {hint}")
     if state["units"]:
@@ -593,9 +597,69 @@ def plan_gate(lane: str, item_id: str | None, args) -> tuple[str | None, dict | 
 
 
 HARD_SIZE = 0x180  # bytes: a function this big rarely matches in one 20-minute pass
+DEFAULT_MATCHES_PER_MIN = 0.2  # bench fallback: about nine new matches in a 45-minute run
 
 
-def item_profile(rows: list[dict] | None, functions: list[str], sizes: dict[str, int]) -> list[str]:
+def matches_per_min(records: list[dict], model: str | None = None) -> float:
+    """New strict matches per active minute. Prefer this model's finished runs when they
+    cover at least 20 minutes; otherwise every finished run; otherwise the fallback."""
+
+    def take(rows: list[dict]) -> tuple[float, float]:
+        matched = active = 0.0
+        for rec in rows:
+            seconds = rec.get("active_seconds") or 0
+            got = rec.get("new_verified")
+            if got is None or seconds <= 0:
+                continue
+            matched += got
+            active += seconds
+        return matched, active
+
+    if model and model != "unknown":
+        matched, active = take([rec for rec in records if rec.get("model") == model])
+        if active >= 20 * 60 and matched:
+            return matched / (active / 60)
+    matched, active = take(records)
+    if active >= 20 * 60 and matched:
+        return matched / (active / 60)
+    return DEFAULT_MATCHES_PER_MIN
+
+
+def budget_minutes(args) -> float | None:
+    """Minutes to size a started item to. `--budget-minutes` wins, then
+    `$LSW1_BUDGET_MINUTES`, then 45. Zero or negative disables the advice."""
+    if getattr(args, "budget_minutes", None) is not None:
+        minutes = args.budget_minutes
+    elif os.environ.get("LSW1_BUDGET_MINUTES"):
+        minutes = float(os.environ["LSW1_BUDGET_MINUTES"])
+    else:
+        minutes = 45.0
+    return None if minutes <= 0 else minutes
+
+
+def budget_lines(order: list[str], rows: list[dict] | None, minutes: float | None,
+                 per_min: float) -> list[str]:
+    """How many hand functions a run of MINUTES minutes can start, cheapest first.
+    Sweep matches are applied, not counted against the budget. Empty when the budget
+    is disabled or the item already fits."""
+    if not minutes or minutes <= 0 or not order:
+        return []
+    swept = {r["name"] for r in sweep_matched(rows, order)}
+    hand = [name for name in order if name not in swept]
+    fit = max(1, int(minutes * per_min))
+    sweep_note = f" ({len(swept)} already sweep-matched)" if swept else ""
+    if len(hand) <= fit:
+        return [f"budget: {minutes:.0f} min fits this item's {len(hand)} hand function(s) "
+                f"at {per_min:.2f} new matches/min{sweep_note}"]
+    rest = hand[fit:]
+    tail = ", ".join(rest[:8]) + (" ..." if len(rest) > 8 else "")
+    return [f"budget: {minutes:.0f} min fits about {fit} of {len(hand)} hand functions "
+            f"at {per_min:.2f} new matches/min{sweep_note}. Start {', '.join(hand[:fit])}; "
+            f"defer the rest if the clock is short ({tail})."]
+
+
+def item_profile(rows: list[dict] | None, functions: list[str], sizes: dict[str, int],
+                 minutes: float | None = None, per_min: float | None = None) -> list[str]:
     """Cheapest-first order for an item plus a "hard item" warning when nothing in it looks
     quick: every function is large and none has a sweep near miss. Lines to print."""
     best = {r.get("name"): r.get("closeness") for r in rows or []}
@@ -609,6 +673,13 @@ def item_profile(rows: list[dict] | None, functions: list[str], sizes: dict[str,
                      "Expect plateaus. Stop rule: at 30 min without a strict match, park what you "
                      "tried with `tools/plan.py --park`, commit it for the PR and start the next item "
                      "(`tools/kickoff.py` ranks items with quick functions first).")
+    if rows is not None:
+        missing = [name for name in order if name not in best]
+        if missing:
+            shown = ", ".join(missing[:8]) + (" ..." if len(missing) > 8 else "")
+            lines.append(f"no sweep draft: {shown} (no sweep row; a unit with no C source is never "
+                         "drafted, docs/workflow_gaps.md#8)")
+    lines.extend(budget_lines(order, rows, minutes, per_min if per_min is not None else DEFAULT_MATCHES_PER_MIN))
     return lines
 
 
@@ -667,7 +738,8 @@ def start(lane: str, unit: str | None, names: list[str], args, item_id: str | No
             return code
     if item_id:
         sizes = {f["name"]: int(f.get("size") or 0) for f in ready_rows}
-        for line in item_profile(rows, scope or [], sizes):
+        for line in item_profile(rows, scope or [], sizes, budget_minutes(args),
+                                 matches_per_min(sb.compare(), args.model)):
             print(line)
         print(f"claim: {plan.claim(item_id)}")
     timing = ROOT / "work" / "sprint_timing.json"
@@ -699,21 +771,291 @@ def start(lane: str, unit: str | None, names: list[str], args, item_id: str | No
         first = next((r for r in ready_rows if r["name"] == head), None)
         src = (first or {}).get("source_path") or "src/UNIT.c"
         print(f"  python3 tools/next_target.py           # the item's targets, ranked")
-        print(f"  python3 tools/score_fn.py {head or 'NAME'} {src} --diff")
+        print(f"  python3 tools/score_fn.py {head or 'NAME'} {src} --diff-json")
         print(f"  python3 tools/sprint_finish.py --unit {src} --matched-from-diff --merge "
               "--parked 'FN=score: mismatch; next: idea' --deferred FN ...")
     else:
         src = f"src/{unit}.c" if unit else "src/UNIT.c"
-        print(f"  python3 tools/score_fn.py {queue[0] if queue else 'NAME'} {src} --diff")
+        print(f"  python3 tools/score_fn.py {queue[0] if queue else 'NAME'} {src} --diff-json")
         print(f"  python3 tools/sprint_finish.py --unit {src} --matched-from-diff --merge "
               "--parked 'FN=score: mismatch; next: idea' --deferred FN ...")
     return 0
+
+
+def resume_target(name: str, source: str, body: str | None, float_probe: Path | None = None) -> int:
+    """Prepare a read-only retry brief from current strict evidence and the plan."""
+    from contextlib import redirect_stdout
+    from io import StringIO
+
+    import score_fn
+    from verify_fn import EXIT_ERROR, EXIT_MATCH, EXIT_MISMATCH, EXIT_UNVERIFIED
+
+    try:
+        park = plan.parked_names(plan.load_plan()).get(name)
+    except plan.PlanError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    score = [sys.executable, "tools/score_fn.py", name, source, "--no-queue", "--json"]
+    if body:
+        score += ["--body", body]
+    with redirect_stdout(StringIO()) as output:
+        status = score_fn.main(score[2:])
+    if status not in (EXIT_MATCH, EXIT_MISMATCH, EXIT_UNVERIFIED):
+        return EXIT_ERROR
+    print(f"Target: {name}")
+    print(f"Seed command: {shlex.join(score)}")
+    report = json.loads(output.getvalue())
+    print(f"{report['verdict']}  score={report['score']}  "
+          f"exact={report['exact_insns']}/{report['target_insns']}")
+    if report["differences"]:
+        first = report["differences"][0]
+        location = (f"target #{first['index_t']}" if first["index_t"] is not None
+                    else f"candidate #{first['index_m']}")
+        print(f"First difference: {first['kind']} at {location}: {first['detail']}")
+    if status == EXIT_UNVERIFIED:
+        for reference in report["references"]:
+            print(f"Reference: {reference['reference']} ({reference['status']})")
+    if park:
+        print(f"Park history (historical, may use a different seed): {park}")
+    if float_probe and status != EXIT_MATCH:
+        if run_float_probe(name, Path(source), Path(body) if body else None,
+                           float_probe, report):
+            return 0
+    if status == EXIT_MATCH:
+        print("Next: use the project strict verification and promotion workflow.")
+    elif park and "next:" in park.lower():
+        comparison = score.copy()
+        if body:
+            comparison[-1] = "work/next-hypothesis.c"
+        else:
+            comparison[3] = "work/next-hypothesis.c"
+        print("Next: make one candidate for the park's next hypothesis, then compare it:")
+        print(f"  {shlex.join(comparison)}")
+    elif status == EXIT_UNVERIFIED:
+        print("Next: investigate the unverified relocation or data references above.")
+    elif not park:
+        search = ["python3", "tools/variant_search.py", name, source, "--limit", "8"]
+        if body:
+            search += ["--body", body]
+        print(f"Next bounded search (if the first difference suggests a source rewrite): {shlex.join(search)}")
+    else:
+        print("Next: inspect the parked results and choose a different hypothesis.")
+    return 0
+
+
+def run_float_probe(name: str, source: Path, body: Path | None, output: Path, seed: dict) -> bool:
+    """Save and score one candidate; return true only for a strict match."""
+    from contextlib import redirect_stderr, redirect_stdout
+    from io import StringIO
+
+    import float_probe
+    import score_fn
+    from verify_fn import EXIT_MATCH
+
+    if not (metrics.near_miss(seed["exact_insns"], seed["target_insns"])
+            or seed["verdict"] == "MATCH (unverified references)"):
+        print("Float probe abstained: seed is outside the near-match range.")
+        return False
+    if score_fn.unit_mw_settings(source) or score_fn.default_compiler(source) != "prodg":
+        print("Float probe abstained: only ProDG game units are supported.")
+        return False
+    rewritten, evidence, reason = float_probe.prepare(name, source, body)
+    if reason:
+        print(f"Float probe abstained: {reason}.")
+        return False
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("x") as handle:
+        handle.write(rewritten)
+    command = [sys.executable, "tools/score_fn.py", name, str(output), "--no-queue", "--json",
+               "--compiler", "prodg", "-I", str(source.resolve().parent)]
+    print("Float probe: " + ", ".join(f"{label} = {literal}" for label, literal in evidence.items()))
+    print(f"Probe command: {shlex.join(command)}")
+    with redirect_stdout(StringIO()) as result, redirect_stderr(StringIO()) as diagnostics:
+        status = score_fn.main(command[2:])
+    report = json.loads(result.getvalue()) if result.getvalue() else {"verdict": "ERROR"}
+    if diagnostics.getvalue():
+        print(diagnostics.getvalue().rstrip(), file=sys.stderr)
+    print(f"Probe result: {report['verdict']}", end="")
+    if "score" in report:
+        print(f" score={report['score']} exact={report['exact_insns']}/{report['target_insns']}", end="")
+    print()
+    next_step = ("Use the project strict verification and promotion workflow for the saved candidate."
+                 if status == EXIT_MATCH
+                 else "Keep the seed and use the probe result to narrow the remaining difference.")
+    with output.with_suffix(output.suffix + ".score.json").open("x") as handle:
+        json.dump({"candidate": str(output), "command": command, "literals": evidence,
+                   "strict_status": status, "report": report, "diagnostics": diagnostics.getvalue(),
+                   "next": next_step}, handle, indent=2)
+        handle.write("\n")
+    print(f"Next: {next_step}")
+    if status == EXIT_MATCH:
+        return True
+    return False
+
+
+def unattended(args) -> int:
+    """Claim, checkpoint and rotate within one dispatch baseline."""
+    import fcntl
+    import unattended_shortlist as ranking
+
+    if args.start is not None and not (args.launched_at and 0 < args.launched_at <= time.time()):
+        print("error: unattended start requires a past dispatch timestamp (--launched-at)", file=sys.stderr)
+        return 2
+    if not build_state()["ready"]:
+        print("Run bash build.sh once, then rerun the same kickoff command.")
+        return 2
+    if args.start is not None and not args.allow_behind and (behind := sf.behind_origin()):
+        print(sf.BEHIND_ERROR.format(behind), file=sys.stderr)
+        return 2
+    claim_dir = plan.claims_dir()
+    claim_dir.mkdir(parents=True, exist_ok=True)
+    with (claim_dir / "unattended.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            return unattended_locked(args, ranking)
+        except (plan.PlanError, nt.TargetError, OSError, ValueError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+
+
+def unattended_locked(args, ranking) -> int:
+    base = json.loads(sf.BASELINE.read_text()) if sf.BASELINE.is_file() else {}
+    run = base.get("unattended")
+    now = time.time()
+    if base and not run:
+        raise ValueError("finish the existing sprint before starting unattended work")
+    if args.checkpoint:
+        if not run or not run.get("active"):
+            raise ValueError("no active unattended target")
+        active = run["active"]
+        name = active["name"]
+        if args.checkpoint == "continue":
+            deadline = min(now + 8 * 60, run["launched"] + 20 * 60, run["handoff"])
+            if (not (args.evidence or "").strip() or active.get("extension")
+                    or now > active["check"] or deadline <= now):
+                raise ValueError("continue once before the checkpoint, with new evidence and a specific next experiment")
+            active["extension"] = args.evidence
+            active["check"] = deadline
+        else:
+            if args.checkpoint == "verified" and not sf.verify(name):
+                raise ValueError(f"{name} does not have a strict proof in the current source")
+            if args.checkpoint == "defer" and not (args.evidence or "").strip():
+                raise ValueError("describe the missing evidence and how to obtain it with --evidence")
+            run["outcomes"][name] = {"status": args.checkpoint, "evidence": args.evidence}
+            run["active"] = None
+        metrics.write_state(sf.BASELINE, base)
+        sb.append("checkpoint", name=name, status=args.checkpoint, evidence=args.evidence)
+    if args.handoff:
+        print("Handoff window. Finish verification, record the result with Hillclimb, and end the run.")
+        return 0
+    if run and run.get("active"):
+        active = run["active"]
+        remaining = max(0, round(active["check"] - now))
+        if now >= run["handoff"]:
+            print("Handoff window. Finish verification, record the result with Hillclimb, and end the run.")
+        else:
+            print(f"Continue {active['name']}; checkpoint in {remaining} s. "
+                  "At the checkpoint, verify or defer and rotate.")
+            print(*active["commands"], sep="\n")
+        return 0
+
+    launch = run["launched"] if run else (args.launched_at or now)
+    minutes = budget_minutes(args) or 45
+    handoff = run["handoff"] if run else launch + (minutes - min(5, minutes / 3)) * 60
+    if now >= handoff:
+        print("Handoff window. Finish verification, record the result with Hillclimb, and end the run.")
+        return 0
+    state = plan_status(not args.no_remote)
+    names = {n for stage in state["stages"] for item in stage["items"] for n in item["functions"]}
+    rows, _ = nt.collect(max_size=0x100000, names=names)
+    owned = nt.owned_units(rows, remote=not args.no_remote)
+    sweep, meta, mtime = load_sweep(args.sweep_dir)
+    if sweep_status(sweep, meta, mtime)["state"] != "fresh":
+        sweep = []
+    ranked = ranking.evidence(state, rows, owned, set(run["outcomes"]) if run else set(), ROOT, now,
+                              sweep=sweep, sweep_dir=args.sweep_dir)
+    ready = [r for r in ranked if r["tier"] < 4]
+    proven = sum(r["size"] for r in ready if r["tier"] < 2)
+    if args.launched_at is not None or run:
+        print(f"Dispatch to decision: {time.time() - launch:.1f} s.")
+    print(f"Ready: {len(ready)} targets, {proven:,} B with saved proof pending port/reverification, "
+          f"{sum(r['size'] for r in ready) - proven:,} B in focused experiments (yield unknown).")
+    if not ready:
+        print("No claim offered.")
+        if ranked:
+            row = ranked[0]
+            print(f"Evidence task for {row['name']} ({row['size']:,} B, "
+                  f"saved score {'historical' if row['seed'] else 'unknown'}): {row['next_step']}.")
+            if row["seed"]:
+                print(unattended_seed_command(row))
+            elif row.get("source"):
+                print(f"python3 tools/draft_fn.py {shlex.quote(row['name'])} --no-ghidra")
+                print("Use hillclimb.py try --body with the draft and the normal donor note to save one score.")
+            else:
+                print(f"python3 tools/ls1_task_pack.py {shlex.quote(row['name'])} --out-dir work")
+        return 0
+    row = ready[0]
+    name, item = row["name"], row["item"]
+    seed = row["seed"]
+    score = (f"{seed['exact']}/{seed['total']}" + ("" if seed["current"] else " historical")
+             if seed else "unknown")
+    print(f"Next: {item} / {name} ({row['size']:,} B, saved score {score}). {row['next_step']}.")
+    if args.start is None and not args.checkpoint:
+        return 0
+    if time.time() >= handoff:
+        print("Handoff window. Finish verification, record the result with Hillclimb, and end the run.")
+        return 0
+    if not run:
+        run = {"launched": launch, "handoff": handoff, "outcomes": {}}
+        code = sf.record_baseline([name], allow_behind=True, extra={"unattended": run})
+        if code:
+            return code
+        base = json.loads(sf.BASELINE.read_text())
+        timing = ROOT / "work" / "sprint_timing.json"
+        if not timing.exists():
+            sf.phase(timing, "matching")
+        sb.start(args.model, None, launch, lane="plan", item=item)
+    elif name not in base["queue"]:
+        base["queue"].append(name)
+        base["strict_baseline"][name] = sf.verify(name)
+    print(f"claim: {plan.claim(item)}")
+    commands = (farm_port_lines([name])[:2] if row["tier"] == 0
+                else [unattended_seed_command(row)])
+    run["active"] = {"name": name, "item": item, "check": min(time.time() + 8 * 60, handoff),
+                     "commands": commands}
+    base.update(unattended=run, lane="plan", item=item)
+    metrics.write_state(sf.BASELINE, base)
+    sb.append("decision", name=name, item=item, tier=row["tier"], bytes=row["size"], saved_score=score)
+    print(f"queue head: {name}. Checkpoint within 8 min, or earlier if the named experiment is exhausted.")
+    print(*commands, sep="\n")
+    print("Run kickoff.py --unattended --checkpoint {verified,defer,continue}; "
+          "use --evidence for defer (blocker and how to resolve it) or continue (new finding and next experiment).")
+    return 0
+
+
+def unattended_seed_command(row):
+    command = f"python3 tools/kickoff.py --resume-target {shlex.quote(row['name'])}"
+    triage = " --triage" if row.get("triage") else ""
+    if body := row["seed"].get("body"):
+        return f"{command} {shlex.quote(row['source_path'])} --body {shlex.quote(str(body))}{triage}"
+    source = row["seed"]["source"]
+    path = ROOT / "work" / "unattended-seeds" / source["sha256"] / Path(row["source_path"]).name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(source["text"])
+    return f"{command} {shlex.quote(str(path))}{triage}"
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--start", nargs="*", metavar="UNIT [FN]",
                     help="start a plan item (with --item ID) or, off plan, a unit sprint")
+    ap.add_argument("--resume-target", nargs=2, metavar=("FN", "SOURCE"),
+                    help="print a live score, first difference and park handoff without claiming work")
+    ap.add_argument("--triage", action="store_true", help="with --resume-target: run one bounded decision pass")
+    ap.add_argument("--triage-tight", action="store_true", help="with --triage: score only the seed")
+    ap.add_argument("--body", help="with --resume-target: candidate definition to splice into SOURCE")
+    ap.add_argument("--float-probe", type=Path, metavar="NEW_SOURCE",
+                    help="with --resume-target: save and score one evidence-backed float-pool candidate")
     ap.add_argument("--item", help="the config/plan.toml item to start (with --start)")
     ap.add_argument("--start-lane", choices=["sweep", "near-misses"], help="start an automatic lane (off plan)")
     ap.add_argument("--off-plan", metavar="REASON",
@@ -724,12 +1066,49 @@ def main(argv=None) -> int:
                     help="sweep results to read (default $LSW1_SWEEP_DIR or work/sweep)")
     ap.add_argument("--model", default=os.environ.get("LSW1_MODEL") or "unknown",
                     help="model id for the bench record (default $LSW1_MODEL)")
+    ap.add_argument("--budget-minutes", type=float, default=None,
+                    help="minutes left in this run (default $LSW1_BUDGET_MINUTES or 45; 0 disables)")
     ap.add_argument("--launched-at", type=float, help="epoch seconds the thread was launched (bench startup split)")
     ap.add_argument("--allow-behind", action="store_true", help="start even when behind origin/main")
     ap.add_argument("--restart", action="store_true", help="replace an existing baseline and bench run")
     ap.add_argument("--force", action="store_true", help="start a unit or item another branch or checkout owns")
+    ap.add_argument("--unattended", action="store_true", help="use the evidence-ranked dispatch shortlist")
+    ap.add_argument("--checkpoint", choices=["verified", "defer", "continue"])
+    ap.add_argument("--evidence", help="checkpoint finding or blocker and the specific next experiment")
+    ap.add_argument("--handoff", action="store_true", help="record this checkpoint and finish without rotating")
     args = ap.parse_args(argv)
+    if args.triage and (not args.resume_target or args.float_probe):
+        ap.error("--triage requires --resume-target and chooses its own probe")
+    if args.triage_tight and not args.triage:
+        ap.error("--triage-tight requires --triage")
     args.sweep_dir = args.sweep_dir or default_sweep_dir()
+    if args.unattended:
+        if (args.item or args.start or args.start_lane or args.resume_target or args.force
+                or args.body or args.float_probe
+                or args.restart or args.off_plan or (args.checkpoint and args.start is not None)):
+            ap.error("use --unattended alone, with --start, or with --checkpoint")
+        if args.handoff and args.checkpoint not in {"verified", "defer"}:
+            ap.error("--handoff needs a verified or deferred checkpoint")
+        return unattended(args)
+    if args.checkpoint or args.evidence or args.handoff:
+        ap.error("--checkpoint, --evidence and --handoff require --unattended")
+    if args.resume_target:
+        if args.start is not None or args.start_lane or args.item:
+            ap.error("--resume-target does not start a sprint; run sprint start separately")
+        if args.float_probe and (args.float_probe.exists()
+                                 or args.float_probe.with_suffix(args.float_probe.suffix + ".score.json").exists()):
+            ap.error("--float-probe requires a new candidate and report path")
+        if args.triage:
+            import retry_triage
+
+            try:
+                launched_at = args.launched_at if args.launched_at is not None else ENTRY_TIME
+                return retry_triage.dispatch(*args.resume_target, args.body, launched_at, args.triage_tight)
+            except (ValueError, OSError) as exc:
+                ap.error(str(exc))
+        return resume_target(*args.resume_target, args.body, args.float_probe)
+    if args.body or args.float_probe:
+        ap.error("--body and --float-probe need --resume-target")
     if args.off_plan is not None and not args.off_plan.strip():
         ap.error("--off-plan needs a reason")
     if args.start is not None and args.start_lane:

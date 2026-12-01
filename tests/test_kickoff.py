@@ -29,6 +29,28 @@ ROWS = [row("a", "u1", 0x100, 95, 100), row("b", "u1", 0x80, 90, 100), row("c", 
         row("m", "u1", 0x30, 10, 10, verdict="MATCH", applied=True), row("x", "u3", 0x30, 0, 0, verdict="COMPILE-ERROR")]
 
 
+class ResumeTargetTests(unittest.TestCase):
+    def test_unverified_seed_keeps_park_history_and_scores_without_queue(self):
+        def score(args):
+            self.assertEqual(args, ["Fn", "src/unit.c", "--no-queue", "--json", "--body", "draft.c"])
+            print(json.dumps({
+                "verdict": "MATCH (unverified references)", "score": [1], "exact_insns": 2,
+                "target_insns": 2, "differences": [],
+                "references": [{"reference": "literal", "status": "unverified"}],
+            }))
+            return 3
+
+        plan_data = {"parked": [{"function": "Fn", "reason": "best 2/2; next: test literal layout"}]}
+        with mock.patch.object(ko.plan, "load_plan", return_value=plan_data), \
+                mock.patch("score_fn.main", side_effect=score), contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(ko.main(["--resume-target", "Fn", "src/unit.c", "--body", "draft.c"]), 0)
+        report = out.getvalue()
+        self.assertIn("Reference: literal (unverified)", report)
+        self.assertIn("next: test literal layout", report)
+        self.assertIn("--body work/next-hypothesis.c", report)
+        self.assertNotIn("Next: use the project strict verification", report)
+
+
 class LaneTableTests(unittest.TestCase):
     def state(self, ready, owned=frozenset(), blockers=None, rows=ROWS):
         return {"rows": rows, "ready": ready, "owned": set(owned), "sweep_dir": Path("work/sweep"),
@@ -340,6 +362,21 @@ class ItemProfileTest(unittest.TestCase):
         from tools import kickoff
         lines = kickoff.item_profile([{"name": "s", "size": 64, "closeness": 0.1}], ["s"], {})
         self.assertFalse(any("HARD ITEM" in l for l in lines))
+
+    def test_budget_sizes_hand_work_and_names_unswept(self):
+        from tools import kickoff
+        rows = [{"name": "a", "size": 16, "closeness": 0.5, "verdict": "MISMATCH"},
+                {"name": "b", "size": 32, "closeness": 0.2, "verdict": "MISMATCH"},
+                {"name": "swept", "size": 8, "closeness": 1.0, "verdict": "MATCH"}]
+        lines = kickoff.item_profile(rows, ["a", "b", "swept", "missing"], {}, minutes=10, per_min=0.1)
+        text = "\n".join(lines)
+        self.assertIn("fits about 1 of 3", text)
+        self.assertIn("Start a", text)
+        self.assertIn("b, missing", text)
+        self.assertIn("1 already sweep-matched", text)
+        self.assertIn("no sweep draft: missing", text)
+        quiet = kickoff.item_profile(rows, ["a"], {}, minutes=0, per_min=0.2)
+        self.assertFalse(any(line.startswith("budget:") for line in quiet))
 
 
 class FarmWinLines(unittest.TestCase):

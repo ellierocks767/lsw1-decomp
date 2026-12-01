@@ -610,6 +610,17 @@ def status(remote: bool = True, plan: dict | None = None, report: dict | None = 
 def target_item(state: dict) -> dict | None:
     """This checkout's claimed item, else the next item."""
     if state.get("mine"):
+        # A dispatch can retain earlier claims until verification while working a later item.
+        try:
+            baseline = json.loads((ROOT / "work" / "sprint_baseline.json").read_text())
+            active = baseline.get("unattended", {}).get("active") or {}
+        except (OSError, ValueError):
+            active = {}
+        claim = state.get("claims", {}).get("items", {}).get(active.get("item"), {})
+        if claim.get("mine"):
+            item = find_item(state, active["item"])
+            if item:
+                return item
         item = find_item(state, state["mine"])
         if item:
             return item
@@ -744,6 +755,24 @@ def park_functions(rows: list[str], path: Path | None = None) -> tuple[list[str]
         tomllib.loads(text)  # never write a plan that no longer parses
         path.write_text(text)
     return added, again
+
+
+def unpark_functions(names: list[str], path: Path | None = None) -> list[str]:
+    """Drop the `[[parked]]` rows of functions now matched (a farm or retry win), so their stale
+    plateau notes do not linger or need hand edits. Returns the names removed."""
+    path = path or PLAN
+    text = path.read_text()
+    removed = []
+    for fn in dict.fromkeys(names):
+        pat = re.compile(rf'\n*\[\[parked\]\]\nfunction = {re.escape(json.dumps(fn))}\n(?:(?!\[)[^\n]+\n)*')
+        text, n = pat.subn("\n\n", text, count=1)
+        if n:
+            removed.append(fn)
+    if removed:
+        text = text.strip("\n") + "\n"
+        tomllib.loads(text)  # never write a plan that no longer parses
+        path.write_text(text)
+    return removed
 
 
 def main(argv=None) -> int:

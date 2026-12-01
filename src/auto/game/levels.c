@@ -3562,6 +3562,100 @@ static inline void LevelsDrawSpecial(f32 x, f32 y, f32 z, f32 sx, f32 sy, f32 sz
 }
 
 f32 NuFmod(f32, f32);
+
+extern f32 lbl_801A0500[];
+extern f32 lbl_801A0504[];
+extern f32 lbl_801A0508[];
+extern f32 lbl_803E0108[];
+extern f32 NuRndrHackWaterLevel[];
+extern f32 lbl_803EAB60[];
+extern f32 lbl_803EAB70[];
+extern f32 lbl_803E8640[];
+extern f32 lbl_803E8420[];
+extern f32 lbl_803E8394[];
+extern f32 lbl_803E8650[];
+extern f32 lbl_80408E9C;
+extern s32 lbl_80408F20;
+extern f32 lbl_8040AFA0;
+extern s32 lbl_80409138;
+extern s32 lbl_8040AF10;
+extern f32 lbl_8040AF74;
+extern f32 lbl_8040AF88;
+extern f32 lbl_803E839C[];
+void fn_800D59F0(void);
+
+inline static void LevelAdvanceClock(f32 *clock)
+{
+    f32 previous = clock[0];
+    f32 step = lbl_80408E9C;
+    f32 phase = clock[2] + step;
+    f32 period = lbl_801A0500[0];
+
+    clock[0] = previous + step;
+    clock[1] = previous;
+    clock[2] = phase;
+    if (phase >= period) {
+        f32 wrap = period;
+        asm("" : "+f"(wrap));
+        do {
+            phase -= wrap;
+        } while (phase >= wrap);
+        clock[2] = phase;
+    }
+    ++(*(s32 *)&clock[3]);
+}
+
+void fn_800B3980(void)
+{
+    f32 target;
+    f32 limit;
+    f32 sample;
+    f32 new_var;
+
+    if (lbl_8040912C != 0) {
+        LevelAdvanceClock(lbl_803E0108);
+    } else {
+        LevelAdvanceClock(NuRndrHackWaterLevel);
+        LevelAdvanceClock(lbl_803EAB60);
+        LevelAdvanceClock(lbl_803EAB70);
+        lbl_8040AFA0 += lbl_80408E9C;
+        ++lbl_80409138;
+        if (lbl_8040AFAC == 0) {
+            if (lbl_80408F20 == 0 && (gPlayer1Pointer[0] != 0 || gPlayer1Pointer[1] != 0)) {
+                LevelAdvanceClock(lbl_803E8640);
+            }
+            LevelAdvanceClock(lbl_803E8420);
+            fn_800D59F0();
+        }
+    }
+    LevelAdvanceClock(lbl_803E8394);
+    LevelAdvanceClock(lbl_803E8650);
+    sample = lbl_803E839C[0];
+    limit = lbl_801A0504[0];
+    lbl_8040AF10 = NuFmod(sample, limit) < lbl_801A0508[0];
+    do {
+        fn_800D64B0();
+        new_var = lbl_8040AF74;
+        target = lbl_8040AF88;
+        if (new_var > target) {
+            lbl_8040AF74 -= lbl_80408E9C;
+            if (lbl_8040AF74 < target) {
+                asm volatile("" : "+f"(target));
+                goto clamp;
+            }
+            goto done;
+        } else if (lbl_8040AF74 < target) {
+            lbl_8040AF74 += lbl_80408E9C;
+            if (lbl_8040AF74 > target) {
+            clamp:
+                lbl_8040AF74 = target;
+            }
+        }
+    done:
+        lbl_80409134 = ((lbl_80409134 * 0x24CD) - -1) & 0xFFFF;
+    } while (0);
+}
+
 extern f32 lbl_803E839C[];
 extern s32 lbl_80409520;
 extern f32 lbl_80409524;
@@ -5705,6 +5799,28 @@ s32 fn_800CFD4C(f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5
     return t >= lbl_801A4F98[0];
 }
 
+extern u16 lbl_8040B05E;
+
+s32 fn_800CFD80(struct nuvec_s *vec, s16 *outFirst, s16 *outSecond) {
+    struct nuvec_s rotated;
+    u16 angle;
+    u16 firstAngle;
+
+    firstAngle = fn_8000ABDC(vec->z, vec->y);
+    angle = (s16)firstAngle;
+    if (outFirst != NULL) {
+        *outFirst = angle;
+    }
+    lbl_8040B05C = firstAngle;
+    NuVecRotateX(&rotated, vec, -(s32)firstAngle);
+    angle = fn_8000ABDC(rotated.x, rotated.y);
+    if (outSecond != NULL) {
+        *outSecond = -(s16)angle;
+    }
+    lbl_8040B05E = (u16)-(s32)angle;
+    return angle;
+}
+
 s32 fn_800CC5D8(void) {
     s32 r = 0;
     if (*(s32 *)((s8 *)lbl_80409410 + 0x19C) == 7 && *(s32 *)((s8 *)lbl_80409410 + 0x198) == 0x37) {
@@ -5785,11 +5901,9 @@ void fn_800ABD50(void *arg0) {
     }
 }
 
-s32 fn_800CFD80(struct nuvec_s *, s16 *, s16 *);
 extern f32 lbl_801A50F0[];
 extern f32 lbl_801A50F4[];
 extern f32 lbl_801A50F8[];
-extern u16 lbl_8040B05E;
 
 void fn_800D2E44(void *arg0, s32 arg1) {
     s16 temp_r0;
@@ -6352,6 +6466,33 @@ void fn_800AC7AC(void *arg0, struct levels_ac7ac_s *arg1, struct nuvec_s *arg2) 
     }
     if ((arg1->x == 0.0f) && (arg1->z == 0.0f)) {
         arg1->x = lbl_8019FF18[0];
+    }
+}
+
+extern char lbl_8019FD44[];
+
+void LoadCharacterScene(s32 *cursor, s32 *limit, struct nuhspecial_s *handle, char *name, s32 enabled)
+{
+    char path[0x80];
+    struct nuhspecial_s special;
+    s32 limit_copy;
+    register s32 original_limit asm("r28") = *limit;
+    struct nugscn_s *scene;
+
+    /* Schedule the limit load before the saved handle pointer move. */
+    asm("" : "+r"(original_limit));
+    handle->scene = NULL;
+    handle->special = NULL;
+    handle->display = NULL;
+
+    if (enabled) {
+        sprintf(path, lbl_8019FD44, name, name);
+        limit_copy = original_limit;
+        scene = (struct nugscn_s *)fn_8002A4B0(cursor, &limit_copy, (s32 *)path);
+        handle->scene = scene;
+        special = *handle;
+        handle->display = NuSpecialFind((s32)scene, (s32 *)&special, (s32 *)name, 1)
+                              ? special.display : NULL;
     }
 }
 
@@ -7876,6 +8017,55 @@ void BoltHitPlat(u8 *bolt) {
             fn_800C03BC(bolt);
         }
     }
+}
+
+void fn_80074880(void *, s32);
+extern s32 lbl_801A17AC[];
+void BoltDebris(u8 *bolt, struct nuvec_s *positions, s32 index, const struct nuvec_s *direction);
+s32 fn_800CFEE8(f32 *a, f32 *b, f32 f1, f32 f2, f32 f3, f32 f4);
+void fn_800C582C(void *arg0);
+extern f32 lbl_801A1818[];
+
+s32 fn_800B6BBC(u8 *arg0, struct nuvec_s *arg1, void *arg2, void *arg3, f32 farg0) {
+    s8 *o;
+    s32 i;
+    s32 k;
+    f32 *q;
+    f32 r;
+    u8 *owner;
+
+    o = lbl_8040AEFC;
+    for (i = 0; i < lbl_80408888; i++, o += 0x1F4) {
+        if (*(s32 *)(o + 0x128) < 0 && (*(s32 *)(o + 0x198) == (s32)fn_800C5640 || *(s32 *)(o + 0x1A8) == (s32)PartKill_ForceThrow)
+            && !(*(f32 *)(o + 0x98) < *(f32 *)((s8 *)arg2 + 0))
+            && !(*(f32 *)(o + 0x8C) > *(f32 *)((s8 *)arg3 + 0))
+            && !(*(f32 *)(o + 0xA0) < *(f32 *)((s8 *)arg2 + 8))
+            && !(*(f32 *)(o + 0x94) > *(f32 *)((s8 *)arg3 + 8))
+            && !(*(f32 *)(o + 0x9C) < *(f32 *)((s8 *)arg2 + 4))
+            && !(*(f32 *)(o + 0x90) > *(f32 *)((s8 *)arg3 + 4))) {
+            for (k = 2; k >= 0; k--) {
+                if (arg0[0xE5] == 0 || k == 1) {
+                    r = *(f32 *)(o + 0xE4);
+                    if (fn_800CFEE8((f32 *)(o + 0x30), (f32 *)&arg1[k], r, r, farg0, farg0) != 0) {
+                        BoltDebris(arg0, arg1, k, (struct nuvec_s *)(o + 0x80));
+                        fn_8006DCD4(lbl_801A17AC, (s32)(arg0 + 0x84));
+                        owner = *(u8 **)arg0;
+                        if (owner != NULL && *(s32 *)(owner + 0x20C) < 0) {
+                            NewRumble(**(s32 **)(*(u8 **)(owner + 0xEEC) + 0x61C), lbl_801A1818[0]);
+                        }
+                        arg0[0xE3] = 0;
+                        if (*(s32 *)(o + 0x198) == (s32)fn_800C5640) {
+                            ((void (*)(void *, s32))fn_800C582C)(o, 0);
+                        } else {
+                            fn_80074880(o, 0);
+                        }
+                        return 1;
+                    }
+                }
+            }
+        }
+    }
+    return 0;
 }
 
 extern u8 lbl_803E029F[];
@@ -11839,4 +12029,215 @@ s32 GetCounterLocator(s32 arg) {
         }
     }
     return 0;
+}
+
+void fn_800BA584(struct nuvec_s *a, struct nuvec_s *b, struct nuvec_s *c, f32 scale, struct nuvec_s *out) {
+    struct nuvec_s local;
+    s32 i;
+
+    local = *b;
+    i = 3;
+    do {
+        NuVecSub(out, &local, a);
+        NuVecScaleAccum(&local, b, c, fn_8000CB50(out) / scale);
+    } while (--i != 0);
+    NuVecSub(out, &local, a);
+}
+
+extern void fn_80141D20(void);
+extern void fn_80141CD8(void *);
+extern void fn_8011EB70(void *);
+extern void fn_800A1F54(void *);
+extern void fn_8006AE9C(s8);
+extern void fn_8006B03C(s8);
+extern void fn_80075CD8(s8);
+extern void fn_80075B44(s8);
+extern void fn_800663D8(s32);
+extern void fn_800663F0(s32);
+extern void fn_80024C64(void *);
+extern void fn_80147088(void *);
+extern s32 lbl_803B6DD8[];
+extern s32 lbl_803D9020[];
+
+struct levels_cbf60_item_s {
+    u8 pad0[0x28];
+    void *unk28;
+};
+
+struct levels_cbf60_s {
+    u8 pad0[0x1C8];
+    void *unk1C8;
+    u8 pad1CC[0x5E0 - 0x1CC];
+    s32 unk5E0;
+    s32 unk5E4;
+    s32 unk5E8;
+    u8 pad5EC[0x758 - 0x5EC];
+    struct levels_cbf60_item_s *unk758;
+    s32 unk75C;
+};
+
+void fn_800CBF60(struct levels_cbf60_s *arg0) {
+    s32 i;
+
+    fn_80141D20();
+    fn_80141CD8(arg0);
+    fn_800AC698((struct levels_ac698_s *)arg0);
+    if (arg0->unk1C8 != NULL) {
+        fn_8002A3A8(arg0->unk1C8);
+    }
+    arg0->unk1C8 = NULL;
+    fn_8011EB70(arg0);
+    fn_800A1F54(arg0);
+    if (arg0->unk5E0 != -1) {
+        fn_8006AE9C(arg0->unk5E0);
+        fn_8006B03C(arg0->unk5E0);
+    }
+    if (arg0->unk5E4 != -1) {
+        fn_80075CD8(arg0->unk5E4);
+        fn_80075B44(arg0->unk5E4);
+    }
+    if (arg0->unk5E8 != -1) {
+        fn_800663D8(arg0->unk5E8);
+        fn_800663F0(arg0->unk5E8);
+    }
+    if (gDebugLevelStreamingEnabled == 0) {
+        for (i = 2; i < 8; i++) {
+            if (lbl_803B6DD8[i] != 0) {
+                fn_8006AE9C(i);
+                fn_8006B03C(i);
+            }
+        }
+        for (i = 1; i < 8; i++) {
+            if (lbl_803D9020[i] != 0) {
+                fn_80075CD8(i);
+                fn_80075B44(i);
+            }
+        }
+    }
+    for (i = 0; i < arg0->unk75C; i++) {
+        if (arg0->unk758[i].unk28 != NULL) {
+            fn_80024C64(arg0->unk758[i].unk28);
+        }
+    }
+    fn_80147088(arg0);
+}
+
+struct levels_cf238_spline_s {
+    s16 len;
+    s16 ptsize;
+    void *name;
+    s8 *pts;
+};
+
+void fn_800CF238(struct levels_cf238_spline_s *spline, s32 index, s32 loop, s16 *xrot, s16 *yrot) {
+    struct nuvec_s *cur;
+    struct nuvec_s *other;
+    f32 dz;
+    f32 dy;
+    f32 dx;
+    s32 i;
+
+    if (xrot == NULL && yrot == NULL) {
+        return;
+    }
+
+    dz = 0.0f;
+    dy = dz;
+    dx = dz;
+    cur = (struct nuvec_s *)(spline->pts + index * spline->ptsize);
+
+    i = index - 1;
+    if (i < 0 && loop != 0) {
+        other = (struct nuvec_s *)(spline->pts + (spline->len - 1) * spline->ptsize);
+    } else if (i >= 0) {
+        other = (struct nuvec_s *)(spline->pts + i * spline->ptsize);
+    } else {
+        other = NULL;
+    }
+
+    if (other != NULL) {
+        dx = dz + (cur->x - other->x);
+        dy = dz + (cur->y - other->y);
+        dz = dz + (cur->z - other->z);
+    }
+
+    i = index + 1;
+    if (i >= spline->len && loop != 0) {
+        other = (struct nuvec_s *)spline->pts;
+    } else if (i < spline->len) {
+        other = (struct nuvec_s *)(spline->pts + i * spline->ptsize);
+    } else {
+        other = NULL;
+    }
+
+    if (other != NULL) {
+        dx += other->x - cur->x;
+        dy += other->y - cur->y;
+        dz += other->z - cur->z;
+    }
+
+    if (xrot != NULL) {
+        *xrot = fn_8000ABDC(dy, NuFsqrt(dx * dx + dz * dz));
+    }
+    if (yrot != NULL) {
+        *yrot = fn_8000ABDC(dx, dz);
+    }
+}
+
+extern void fn_8000DC80(struct numtx_s *, void *);
+
+struct levels_d07b0_part_s {
+    u8 pad0[0x198];
+    s32 unk198;
+    u8 pad19C[0x1B8 - 0x19C];
+    s32 unk1B8;
+    u8 pad1BC[0x1EC - 0x1BC];
+    f32 unk1EC;
+};
+
+struct levels_d07b0_arg_s {
+    u8 pad0[0x90];
+    struct numtx_s unk90;
+    u8 padD0[0x20C - 0xD0];
+    u32 unk20C;
+    u8 pad210[0x40C - 0x210];
+    s8 unk40C;
+};
+
+void fn_800D07B0(struct levels_d07b0_arg_s *arg0, f32 farg0, f32 farg1) {
+    struct levelpart_s part;
+    struct numtx_s mtx;
+    struct nuvec_s vec;
+    struct levels_d07b0_part_s *o;
+
+    memset(&vec, 0, sizeof(vec));
+    if (fn_800130F4((s32 *)&lbl_80409410->pad57C[0x11E0]) != 0) {
+        fn_8000DC80(&mtx, &arg0->unk90);
+        mtx._31 += farg0;
+        part = lbl_801BB478;
+        part.mtx = &mtx;
+        part.dir = &vec;
+        part.unk18 = part.unk14 = 0.1f;
+        part.special = &lbl_80409410->pad57C[0x11E0];
+        part.unk30 = 0x313;
+        part.unk4C[3] = (u32)fn_800D5560;
+        part.update = (void (*)(void *))fn_800D5530;
+        part.unk4C[1] = (u32)CreatureCrate_Stop;
+        part.unk8C = lbl_80408E9C;
+        part.unk1C = -2.0f;
+        part.unk28 = 0;
+        part.unkC = (u32)arg0;
+        o = (struct levels_d07b0_part_s *)fn_80072410(&part);
+        if (o != NULL) {
+            if (farg1 > 0.0f) {
+                o->unk1EC = farg1;
+            } else {
+                o->unk198 = 0;
+                o->unk1EC = 0.0f;
+                o->unk1B8 = 0;
+            }
+            arg0->unk40C = 3;
+            arg0->unk20C &= ~0x80000;
+        }
+    }
 }

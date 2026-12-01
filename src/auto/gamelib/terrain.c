@@ -63,9 +63,26 @@ s32 OSJoinThread(void*, void*);
 s32 OSResumeThread(void*);
 s32 fn_8004B66C(HVQM4DvdStream*);
 
+typedef struct HVQM4FrameSlot {
+    u8 unk00[4];
+    s32 ready;
+    u8 unk08[8];
+    HVQM4VideoNode* node;
+} HVQM4FrameSlot;
+
+typedef struct HVQM4GopHeader {
+    u32 prevSize;
+    u32 nextSize;
+    u32 vidFrames;
+    u32 audFrames;
+    u32 unk10;
+} HVQM4GopHeader;
+
 typedef struct HVQM4PlayerState {
     HVQM4DvdStream* stream;
-    u8 unk04[0x24];
+    u8 unk04[0x18];
+    u32 gopCount;
+    u8 unk20[0x8];
     s32 usecPerFrame;
     u32 maxFrameSize;
     u8 unk30[0xe];
@@ -90,21 +107,27 @@ typedef struct HVQM4PlayerState {
     void* stack;
     u32 readSize;
     void* readBuffer;
-    s32 started;
-    s32 executing;
+    volatile s32 started;
+    volatile s32 executing;
     s32 buffering;
     s32 control;
     s32 unk3ac;
     s32 unk3b0;
     s32 wait;
     s32 drop;
-    s32 exiting;
+    volatile s32 exiting;
     u32 interlaced;
     u32 field;
-    u64 elapsed;
+    volatile u64 elapsed;
     u64 nextTime;
     u32 frameTime;
-    u8 unk3dc[0x5c];
+    u8 unk3dc[0xc];
+    HVQM4FrameSlot* slot0;
+    HVQM4FrameSlot* slot1;
+    HVQM4FrameSlot* slot2;
+    u8 unk3f4[0x3c];
+    s32 dispNums;
+    s32 sendNums;
     s32 missedFrames;
 } HVQM4PlayerState;
 
@@ -1378,4 +1401,440 @@ s32 fn_8005A160(s32 index)
         }
     }
     return 1;
+}
+
+typedef struct TerrainFileChunk {
+    s16 chunk_count;
+    u16 version;
+    s32 data_word_count;
+    struct nuvec_s origin;
+    s16 chunk_type;
+    u16 field_0x16;
+    u8 pad_0x18[0x14];
+    s32 field_0x2c;
+    u8 pad_0x30[2];
+    u16 field_0x32;
+} TerrainFileChunk;
+
+typedef struct TerrainGroup {
+    struct nuvec_s origin;
+    void *data;
+    u8 pad_0x10[0x18];
+    s32 field_0x28;
+    s32 chunk_type;
+    u16 field_0x30;
+    u16 field_0x32;
+    u8 pad_0x34[4];
+} TerrainGroup;
+
+typedef struct TerrainSpatialNode {
+    u16 point_count;
+    u16 pad_0x02;
+    struct nuvec_s points[1];
+} TerrainSpatialNode;
+
+typedef struct TerrSet {
+    TerrainGroup *groups;
+    u8 pad_0x04[0x144];
+    TerrainSpatialNode *spatial_nodes;
+    u16 pad_0x14c;
+    u16 file_version;
+} TerrSet;
+
+extern void (*fn_80009970(char *file, s32 line))(char *, ...);
+extern s32 NuFileLoadBuffer(char *path, void *buf, s32 max_size);
+extern char *strcpy(char *dst, const char *src);
+extern char *strcat(char *dst, const char *src);
+extern char lbl_80194CC4[];
+extern char lbl_80194CD4[];
+extern char lbl_80194CDC[];
+extern char lbl_80194CF0[];
+extern char lbl_80194CF8[];
+extern void *lbl_8040A5EC;
+
+s32 ReadTerrain(char *base_path, s32 first_group, s16 **buffer, TerrSet *terrain)
+{
+    char path[100];
+    register s32 loaded asm("r29");
+    s16 *file_start;
+    TerrainFileChunk *chunks;
+    s32 group_count;
+    s32 i;
+    TerrainSpatialNode *node;
+
+    loaded = 0;
+    lbl_8040A5EC = (void *)loaded;
+    fn_80009970(lbl_80194C94, 0x5D1)(lbl_80194CC4, buffer);
+
+    strcpy(path, base_path);
+    strcat(path, lbl_80194CD4);
+    loaded = NuFileLoadBuffer(path, *buffer, 0x7FFFFFFF);
+    fn_80009970(lbl_80194C94, 0x5D9)(lbl_80194CDC, path, loaded);
+    if (loaded == 0) {
+        strcpy(path, base_path);
+        strcat(path, lbl_80194CF0);
+        loaded = NuFileLoadBuffer(path, *buffer, 0x7FFFFFFF);
+        fn_80009970(lbl_80194C94, 0x5F6)(lbl_80194CDC, path, loaded);
+        if (loaded == 0) {
+            return -1;
+        }
+    }
+
+    file_start = *buffer;
+    group_count = 0;
+    chunks = (TerrainFileChunk *)(file_start + *(s32 *)file_start);
+    *buffer = file_start + 2;
+
+    for (i = 0; i < chunks[0].chunk_count; i++) {
+        if (chunks[i].field_0x16 == 0x1CA) {
+            fn_80009970(lbl_80194C94, 0x606)(lbl_80194CF8, path);
+        }
+    }
+
+    terrain->file_version = chunks[0].version;
+    terrain->spatial_nodes = NULL;
+
+    for (i = 0; i < chunks[0].chunk_count; i++) {
+        if (chunks[i].chunk_type <= 1) {
+            if (chunks[i].chunk_type >= 0) {
+                goto chunk_group;
+            }
+            goto chunk_next;
+        } else if (chunks[i].chunk_type == 2) {
+            goto chunk_spatial;
+        } else if (chunks[i].chunk_type == 3) {
+            goto chunk_crash;
+        }
+        goto chunk_next;
+chunk_group:
+        group_count++;
+        terrain->groups[first_group].field_0x32 = chunks[i].field_0x32;
+        terrain->groups[first_group].chunk_type = chunks[i].chunk_type;
+        terrain->groups[first_group].field_0x30 = chunks[i].field_0x16;
+        terrain->groups[first_group].origin.x = chunks[i].origin.x;
+        terrain->groups[first_group].origin.y = chunks[i].origin.y;
+        terrain->groups[first_group].origin.z = chunks[i].origin.z;
+        terrain->groups[first_group].data = *buffer;
+        terrain->groups[first_group].field_0x28 = chunks[i].field_0x2c;
+        first_group++;
+        goto chunk_next;
+chunk_spatial:
+        if (*(s32 *)(*buffer) == 0x12345678) {
+            *(TerrainSpatialNode **)(*buffer) = terrain->spatial_nodes;
+            terrain->spatial_nodes = (TerrainSpatialNode *)((u8 *)(*buffer) + 4);
+            terrain->spatial_nodes->point_count--;
+        }
+        goto chunk_next;
+chunk_crash:
+        lbl_8040A5EC = *buffer;
+chunk_next:
+        *buffer += chunks[i].data_word_count;
+    }
+
+    node = terrain->spatial_nodes;
+    while (node != NULL) {
+        s32 idx;
+        for (idx = 0; idx < node->point_count; idx += 16) {
+            if (node->points[idx].y != 2147483648.0f) {
+                if (idx + 15 < node->point_count) {
+                    f32 min_x = node->points[idx].x;
+                    f32 max_x = min_x;
+                    f32 min_z = node->points[idx].z;
+                    f32 max_z = min_z;
+                    s32 j;
+                    for (j = idx + 1; j <= idx + 16; j++) {
+                        if (node->points[j].x < min_x) {
+                            min_x = node->points[j].x;
+                        }
+                        if (node->points[j].x > max_x) {
+                            max_x = node->points[j].x;
+                        }
+                        if (node->points[j].z < min_z) {
+                            min_z = node->points[j].z;
+                        }
+                        if (node->points[j].z > max_z) {
+                            max_z = node->points[j].z;
+                        }
+                    }
+                    node->points[idx].y = min_x;
+                    node->points[idx + 1].y = max_x;
+                    node->points[idx + 2].y = min_z;
+                    node->points[idx + 3].y = max_z;
+                } else {
+                    node->points[idx].y = 2147483648.0f;
+                }
+            }
+        }
+        node = ((TerrainSpatialNode **)node)[-1];
+    }
+
+    return group_count;
+}
+
+void fn_8004F240(terrainpoly_s *poly)
+{
+    volatile f32 distBefore[4];
+    volatile f32 distAfter[4];
+    f32 sinX;
+    f32 cosX;
+    f32 sinY;
+    f32 cosY;
+    f32 rotZ;
+
+    sinX = NuSinApprox((s32)(-lbl_8040AE5C->rotationX));
+    cosX = NuCosApprox((s32)(-lbl_8040AE5C->rotationX));
+    sinY = NuSinApprox((s32)(-lbl_8040AE5C->rotationY));
+    cosY = NuCosApprox((s32)(-lbl_8040AE5C->rotationY));
+
+    distBefore[0] =
+        (poly->verts[0].x - lbl_8040AE5C->pos.x) * (poly->verts[0].x - lbl_8040AE5C->pos.x) +
+        (poly->verts[0].y - lbl_8040AE5C->pos.y) * (poly->verts[0].y - lbl_8040AE5C->pos.y) +
+        (poly->verts[0].z - lbl_8040AE5C->pos.z) * (poly->verts[0].z - lbl_8040AE5C->pos.z);
+
+    distBefore[1] =
+        (poly->verts[1].x - lbl_8040AE5C->pos.x) * (poly->verts[1].x - lbl_8040AE5C->pos.x) +
+        (poly->verts[1].y - lbl_8040AE5C->pos.y) * (poly->verts[1].y - lbl_8040AE5C->pos.y) +
+        (poly->verts[1].z - lbl_8040AE5C->pos.z) * (poly->verts[1].z - lbl_8040AE5C->pos.z);
+
+    distBefore[2] =
+        (poly->verts[2].x - lbl_8040AE5C->pos.x) * (poly->verts[2].x - lbl_8040AE5C->pos.x) +
+        (poly->verts[2].y - lbl_8040AE5C->pos.y) * (poly->verts[2].y - lbl_8040AE5C->pos.y) +
+        (poly->verts[2].z - lbl_8040AE5C->pos.z) * (poly->verts[2].z - lbl_8040AE5C->pos.z);
+
+    distBefore[3] =
+        (poly->verts[3].x - lbl_8040AE5C->pos.x) * (poly->verts[3].x - lbl_8040AE5C->pos.x) +
+        (poly->verts[3].y - lbl_8040AE5C->pos.y) * (poly->verts[3].y - lbl_8040AE5C->pos.y) +
+        (poly->verts[3].z - lbl_8040AE5C->pos.z) * (poly->verts[3].z - lbl_8040AE5C->pos.z);
+
+    {
+        f32 px = lbl_8040AE5C->pos.x;
+        f32 pz = lbl_8040AE5C->pos.z;
+        f32 py = lbl_8040AE5C->pos.y;
+        f32 dx0 = poly->verts[0].x - px;
+        f32 dz0 = poly->verts[0].z - pz;
+        f32 dx1, dz1, dx2, dz2;
+
+        lbl_8040AE5C->local_verts[0].x = dz0 * sinY + dx0 * cosY;
+        rotZ = dz0 * cosY - dx0 * sinY;
+        lbl_8040AE5C->local_verts[0].y = (poly->verts[0].y - py) * cosX - rotZ * sinX;
+        lbl_8040AE5C->local_verts[0].z = (poly->verts[0].y - py) * sinX + rotZ * cosX;
+
+        dx1 = poly->verts[1].x - px;
+        dz1 = poly->verts[1].z - pz;
+        lbl_8040AE5C->local_verts[1].x = dz1 * sinY + dx1 * cosY;
+        rotZ = dz1 * cosY - dx1 * sinY;
+        lbl_8040AE5C->local_verts[1].y = (poly->verts[1].y - py) * cosX - rotZ * sinX;
+        lbl_8040AE5C->local_verts[1].z = (poly->verts[1].y - py) * sinX + rotZ * cosX;
+
+        dx2 = poly->verts[2].x - px;
+        dz2 = poly->verts[2].z - pz;
+        lbl_8040AE5C->local_verts[2].x = dz2 * sinY + dx2 * cosY;
+        rotZ = dz2 * cosY - dx2 * sinY;
+        lbl_8040AE5C->local_verts[2].y = (poly->verts[2].y - py) * cosX - rotZ * sinX;
+        lbl_8040AE5C->local_verts[2].z = (poly->verts[2].y - py) * sinX + rotZ * cosX;
+
+        if (poly->normal2.y < 65536.0f) {
+            f32 dx3 = poly->verts[3].x - px;
+            f32 dz3 = poly->verts[3].z - pz;
+            lbl_8040AE5C->local_verts[3].x = dz3 * sinY + dx3 * cosY;
+            rotZ = dz3 * cosY - dx3 * sinY;
+            lbl_8040AE5C->local_verts[3].y = (poly->verts[3].y - py) * cosX - rotZ * sinX;
+            lbl_8040AE5C->local_verts[3].z = (poly->verts[3].y - py) * sinX + rotZ * cosX;
+        }
+    }
+
+    distAfter[0] = lbl_8040AE5C->local_verts[0].x * lbl_8040AE5C->local_verts[0].x +
+                   lbl_8040AE5C->local_verts[0].y * lbl_8040AE5C->local_verts[0].y +
+                   lbl_8040AE5C->local_verts[0].z * lbl_8040AE5C->local_verts[0].z;
+    distAfter[1] = lbl_8040AE5C->local_verts[1].x * lbl_8040AE5C->local_verts[1].x +
+                   lbl_8040AE5C->local_verts[1].y * lbl_8040AE5C->local_verts[1].y +
+                   lbl_8040AE5C->local_verts[1].z * lbl_8040AE5C->local_verts[1].z;
+    distAfter[2] = lbl_8040AE5C->local_verts[2].x * lbl_8040AE5C->local_verts[2].x +
+                   lbl_8040AE5C->local_verts[2].y * lbl_8040AE5C->local_verts[2].y +
+                   lbl_8040AE5C->local_verts[2].z * lbl_8040AE5C->local_verts[2].z;
+    distAfter[3] = lbl_8040AE5C->local_verts[3].x * lbl_8040AE5C->local_verts[3].x +
+                   lbl_8040AE5C->local_verts[3].y * lbl_8040AE5C->local_verts[3].y +
+                   lbl_8040AE5C->local_verts[3].z * lbl_8040AE5C->local_verts[3].z;
+}
+
+extern s32 lbl_8040AE54;
+extern s32 lbl_8040AE58;
+extern void fn_8002782C(s32 color, f32 x0, f32 y0, f32 z0, f32 x1, f32 y1, f32 z1);
+
+void fn_8004DB9C(terrainpoly_s *poly, s32 nodeIdx)
+{
+    s8 colLo = (s8)(nodeIdx & ~0x7F);
+    s8 colHi = (s8)(nodeIdx << 6);
+    s32 i;
+    f32 scale;
+
+    lbl_8040AE54++;
+    if (lbl_8040AE58 > 0 && lbl_8040AE54 != lbl_8040AE58) {
+        return;
+    }
+
+    if (!(poly->normal2.y > 65535.0f)) {
+        for (i = 0; i <= 1; i++) {
+            f32 ax = lbl_8040AE4C->nodes[nodeIdx].origin.x + poly->verts[0].x;
+            f32 ay = lbl_8040AE4C->nodes[nodeIdx].origin.y + poly->verts[0].y;
+            f32 az = lbl_8040AE4C->nodes[nodeIdx].origin.z + poly->verts[0].z;
+            f32 bx = lbl_8040AE4C->nodes[nodeIdx].origin.x + poly->verts[2].x;
+            f32 by = lbl_8040AE4C->nodes[nodeIdx].origin.y + poly->verts[2].y;
+            f32 bz = lbl_8040AE4C->nodes[nodeIdx].origin.z + poly->verts[2].z;
+            f32 t = (f32)i;
+            fn_8002782C(
+                (colHi << 8) + colLo,
+                t * (poly->verts[1].x - poly->verts[0].x) + ax,
+                t * (poly->verts[1].y - poly->verts[0].y) + ay,
+                t * (poly->verts[1].z - poly->verts[0].z) + az,
+                t * (poly->verts[3].x - poly->verts[2].x) + bx,
+                t * (poly->verts[3].y - poly->verts[2].y) + by,
+                t * (poly->verts[3].z - poly->verts[2].z) + bz);
+        }
+        for (i = 0; i <= 1; i++) {
+            f32 ax = lbl_8040AE4C->nodes[nodeIdx].origin.x + poly->verts[0].x;
+            f32 ay = lbl_8040AE4C->nodes[nodeIdx].origin.y + poly->verts[0].y;
+            f32 az = lbl_8040AE4C->nodes[nodeIdx].origin.z + poly->verts[0].z;
+            f32 bx = lbl_8040AE4C->nodes[nodeIdx].origin.x + poly->verts[1].x;
+            f32 by = lbl_8040AE4C->nodes[nodeIdx].origin.y + poly->verts[1].y;
+            f32 bz = lbl_8040AE4C->nodes[nodeIdx].origin.z + poly->verts[1].z;
+            f32 t = (f32)i;
+            fn_8002782C(
+                (colHi << 8) + colLo,
+                t * (poly->verts[2].x - poly->verts[0].x) + ax,
+                t * (poly->verts[2].y - poly->verts[0].y) + ay,
+                t * (poly->verts[2].z - poly->verts[0].z) + az,
+                t * (poly->verts[3].x - poly->verts[1].x) + bx,
+                t * (poly->verts[3].y - poly->verts[1].y) + by,
+                t * (poly->verts[3].z - poly->verts[1].z) + bz);
+        }
+    }
+
+    scale = 0.4f;
+    fn_8002782C(
+        0xFF,
+        lbl_8040AE4C->nodes[nodeIdx].origin.x + poly->verts[0].x,
+        lbl_8040AE4C->nodes[nodeIdx].origin.y + poly->verts[0].y,
+        lbl_8040AE4C->nodes[nodeIdx].origin.z + poly->verts[0].z,
+        poly->normal.x * scale + (lbl_8040AE4C->nodes[nodeIdx].origin.x + poly->verts[0].x),
+        poly->normal.y * scale + (lbl_8040AE4C->nodes[nodeIdx].origin.y + poly->verts[0].y),
+        poly->normal.z * scale + (lbl_8040AE4C->nodes[nodeIdx].origin.z + poly->verts[0].z));
+
+    if (poly->normal2.y < 65536.0f) {
+        fn_8002782C(
+            0xFF,
+            lbl_8040AE4C->nodes[nodeIdx].origin.x + poly->verts[3].x,
+            lbl_8040AE4C->nodes[nodeIdx].origin.y + poly->verts[3].y,
+            lbl_8040AE4C->nodes[nodeIdx].origin.z + poly->verts[3].z,
+            poly->normal2.x * scale + (lbl_8040AE4C->nodes[nodeIdx].origin.x + poly->verts[3].x),
+            poly->normal2.y * scale + (lbl_8040AE4C->nodes[nodeIdx].origin.y + poly->verts[3].y),
+            poly->normal2.z * scale + (lbl_8040AE4C->nodes[nodeIdx].origin.z + poly->verts[3].z));
+    }
+}
+
+extern void VIWaitForRetrace(void);
+extern s32 fn_80049F24(HVQM4PlayerState* player, HVQM4GopHeader* gop);
+
+s32 fn_8004A2AC(HVQM4PlayerState* player)
+{
+    HVQM4GopHeader gop;
+    u32 gopIndex;
+    u32 gopCount;
+
+    player->elapsed = 0;
+    player->frameTime = player->usecPerFrame;
+    player->nextTime = 0;
+    player->exiting = 0;
+    gopCount = player->gopCount;
+
+    for (gopIndex = 0; gopIndex < gopCount && player->exiting == 0 && lbl_80408378 == 0;) {
+        u32 pos = fn_8004BCB0((u8*)player->stream);
+        if (fn_8004B8F0((s32)&gop, sizeof(gop), player->stream) <= 0) {
+            break;
+        }
+        {
+            u32 prevPos = pos - gop.prevSize;
+            u32 nextPos = (pos + gop.nextSize) + sizeof(gop);
+            u32 control = player->control;
+
+            if (fn_80049F24(player, &gop) == 0) {
+                break;
+            }
+            switch (control) {
+            case 4:
+                if (gopIndex != 0) {
+                    gopIndex--;
+                    fn_8004BAB4(player->stream, prevPos);
+                } else {
+                    player->control = 2;
+                    fn_8004BAB4(player->stream, pos);
+                }
+                break;
+
+            case 3:
+                if (gopIndex + 1 == gopCount) {
+                    player->control = 2;
+                    fn_8004BAB4(player->stream, pos);
+                } else {
+                    fn_8004BAB4(player->stream, nextPos);
+                    gopIndex++;
+                }
+                break;
+
+            case 2:
+                fn_8004BAB4(player->stream, pos);
+                {
+                    s32 irq = OSDisableInterrupts();
+                    player->wait++;
+                    OSRestoreInterrupts(irq);
+                }
+                while (player->wait > 0) {
+                    if (lbl_80408378 != 0 || player->exiting != 0) {
+                        player->wait = 0;
+                        break;
+                    }
+                    VIWaitForRetrace();
+                }
+                break;
+
+            default:
+                gopIndex++;
+                fn_8004BAB4(player->stream, nextPos);
+                break;
+            }
+        }
+    }
+
+    if (player->slot1->ready == 1) {
+        player->slot1->ready = 0;
+        player->slot1->node->busy = 1;
+        HVQM4BufvSetDisp(player->video, player->slot1->node);
+    } else if (player->slot0->ready == 1) {
+        player->slot0->ready = 0;
+        player->slot0->node->busy = 1;
+        HVQM4BufvSetDisp(player->video, player->slot0->node);
+    } else if (player->slot0->ready == 0 && player->slot1->ready == 0 && player->slot2->ready == 1) {
+        player->slot2->ready = 0;
+        player->slot2->node->busy = 1;
+        HVQM4BufvSetDisp(player->video, player->slot2->node);
+    }
+
+    player->dispNums = HVQM4BufvGetDispNums(player->video);
+    if (player->audio == NULL) {
+        player->sendNums = 0;
+    } else {
+        player->sendNums = HVQM4BufaGetSendNums(player->audio);
+    }
+    player->buffering = 0;
+    if (player->started != 0) {
+        while (HVQM4BufvChkDisp(player->video) != 0) {
+        }
+        if (player->audio != NULL) {
+            while (HVQM4BufaChkSend(player->audio) != 0) {
+            }
+        }
+    }
+    player->executing = 0;
+    player->started = 0;
+    return 0;
 }

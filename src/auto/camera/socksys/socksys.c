@@ -1185,7 +1185,7 @@ void MoveSockPosition(struct socksys_rails_s *system, const struct socksys_posit
 s32 fn_800055EC(s32);
 s32 fn_80038628(s32, s32 *, s32 *, s32);
 void Menu_InitDefinitions(void);
-void fn_8011A83C(s32 *, char ***);
+s32 fn_8011A83C(s32 *, char ***);
 s32 NuInitHardware();
 s32 NuCameraCreate(void);
 void fn_800D9784(void);
@@ -1239,16 +1239,21 @@ void fn_8009CC00(s32 argc, char **argv) {
     fn_800D9784();
     fn_8009E174();
     fn_8011E864();
-    fn_8011EB70(lbl_80409410);
-    if (fn_80027348() == 0) {
-        a = lbl_8019E5A8[0];
-        b = lbl_8019E5AC[0];
-    } else {
-        a = lbl_8019E5B0[0];
-        b = lbl_8019E5B4[0];
-    }
-    lbl_80408E9C = a;
-    lbl_80408EA0 = b;
+    /* Keep the three stores ahead of the final constant load. */
+    do {
+        fn_8011EB70(lbl_80409410);
+        do {
+            if (fn_80027348() == 0) {
+                a = lbl_8019E5A8[0];
+                b = lbl_8019E5AC[0];
+            } else {
+                a = lbl_8019E5B0[0];
+                b = lbl_8019E5B4[0];
+            }
+            lbl_80408E9C = a;
+        } while (0);
+        lbl_80408EA0 = b;
+    } while (0);
     lbl_80408E98 = a;
     lbl_8040835C = lbl_8019E5B8[0];
 }

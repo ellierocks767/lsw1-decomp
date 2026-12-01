@@ -26,9 +26,11 @@ orchestration and continuation. [Strategy](strategy.md) describes current opport
   interactive scoring adds targets to an existing queue unless given that flag.
   m2c drafts and score verdicts are cached in `~/.cache/lsw1/sweep`, shared by every
   checkout, so a rerun after a tool fix rescores only the drafts that changed. A score is
-  keyed on the scoring tools (`SCORE_TOOLS`), the unit source, its preprocessed context, the
-  target's split object and assembly, and the body; set `LSW1_SWEEP_CACHE` to a private
-  directory to time a cold run. Without
+  keyed on the scoring tools (`SCORE_TOOLS`), the whole unit source, its preprocessed
+  context, the target's split object and assembly, and the body. `--narrow-cache` keys
+  the declarations and macros the body can see instead of the whole unit; a neighbour
+  that fails to compile changes every verdict, which that key misses, so it is opt-in.
+  Set `LSW1_SWEEP_CACHE` to a private directory to time a cold run. Without
   `--apply`, `sweep_permute.py` can run in the background while you draft;
   `--apply-saved` then writes its confirmed matches.
 - **Plan items are the scope.** `next_target.py`, `sweep_permute.py`, the near-miss lane
@@ -98,9 +100,12 @@ child-hour, compile errors 69% → 4%). Give them to every child and sprint.
    rodata labels, and argument order. Every Opus fix that day was of this kind. Fix
    types and layout; do not tune registers or pad frames with scratch locals. Register
    order is the last step, and only once the instruction stream matches.
-2. **Diff by asm block.** Use `score_fn.py --diff` and walk the target one basic block
-   at a time. Find the first block that differs and explain it before changing a later
-   one.
+2. **Diff by asm block.** Use `score_fn.py --diff-json` and walk the first block it
+   names. The `first mismatch` line is the same `!!` row as `--diff`. The ranges under
+   it are objdiff's alignment (opcode, register, immediate, branch, relocation, symbol,
+   insert, delete), capped at eight plus a count. Use `--diff` when that listing is only
+   a few lines, or when objdiff-cli is unavailable (the flag then prints `--diff` itself).
+   An objdiff percent is not acceptance; `verify_fn.py --strict-symbols` is.
 3. **A plateau needs 25 distinct compiled candidates.** Count hypotheses the compiler
    saw as different, not calls: the `codegen` hash in the bench log tells you when two
    edits compiled to the same code. With fewer than 25, the function is not a plateau.
@@ -177,7 +182,13 @@ ownership conflicts, records the baseline
 (objdiff figures, strict-only count, DOL hash) and opens the bench run; rerunning it only
 adds names. It refuses when the checkout is behind `origin/main` (update first: merge, or
 rebase while nothing is pushed; with no fetch it checks the last fetched `origin/main`) or
-has no build. It does not rebuild: run `bash build.sh` when `build/` is missing or stale. For
+has no build. It does not rebuild: run `bash build.sh` when `build/` is missing or stale.
+`build.sh` seeds `build/GL5E4F` from a clean worktree that already built this commit
+(a reflink or plain copy, never a hardlink, and never a write into that `build/`).
+It skips a stale build: copying one still resplits and recompiles. On 2026-11-29 a cold
+`build.sh` took 7.9 s and ran 264 compiles; seeding a current build of the same commit
+then relinked in 0.6 s with no compiles and a byte-identical DOL. Set `LSW1_NO_SEED=1`
+to force a from-scratch build. For
 work a sibling already parked, run `python3 tools/worktree_cleanup.py --index-only` and check
 `work/archive/worktrees/INDEX.md` in the main checkout.
 
@@ -200,7 +211,13 @@ instruction or pattern) and in the "Failure modes" bullets of the
 ### Work order and stop rule
 
 `kickoff.py --start --item ID` prints the item's functions cheapest first (sweep closeness,
-then size) and a `HARD ITEM` line when nothing is under 0x180 bytes or at 90%. Work in that
+then size) and a `HARD ITEM` line when nothing is under 0x180 bytes or at 90%. It also
+prints a `budget:` line for the minutes left (`--budget-minutes`, else `$LSW1_BUDGET_MINUTES`,
+else 45): how many hand functions that is at the measured new-matches-per-minute rate, with
+sweep matches not counted against it. Pass `--budget-minutes 0` to hide it. A function with
+no sweep row is listed as `no sweep draft` (a unit with no C source is never drafted).
+`score_fn.py --apply` commits a strict match when a sprint baseline exists, so a wrap-up
+keeps it; `LSW1_NO_COMMIT=1` leaves the commit to you. Work in that
 order, not address order: the 2026-11-26 `apimenu-1` run spent its budget on three mid-size
 functions at 17–52 exact instructions and never touched the 84% one the sweep listed first.
 
@@ -274,7 +291,7 @@ Do not project whole-project completion from one easy-function run.
 
 | Tool | Behavior |
 |---|---|
-| `score_fn.py NAME src/UNIT.c --body try.c --diff --apply` | scores `try.c` in place of NAME's definition, prints the TARGET/MINE listing on a mismatch, writes the unit only on a strict MATCH |
+| `score_fn.py NAME src/UNIT.c --body try.c --diff-json --apply` | scores `try.c` in place of NAME's definition, prints the strict first `!!` row and the compact objdiff ranges on a mismatch, writes the unit only on a strict MATCH |
 | `hillclimb.py try` | ledger of recorded candidates; configurable `--patience`, `--max-attempts` and verifier `--timeout` ([defaults](code_matching_workflow.md#measure-and-iterate)) |
 | `variant_search.py NAME src/UNIT.c -j 8` | searches source rewrites; over `--limit` it tries the fewest-change variants first; refuses a seed that does not compile and stops after `--max-error-run` (64) ERRORs in a row |
 | `order_search.py` | `--auto` marks assignment runs with call/dependency barriers and writes only the definition; exhaustive statement-order search defaults to `--limit 5040` (7!); `--climb` handles larger spaces with a configurable `--budget` (default 2000 scored variants); same seed check and `--max-error-run` |
@@ -329,6 +346,8 @@ To promote the unit, its C must emit every literal in the range, strings include
 `python3 tools/rodata_layout.py diff UNIT` shows where the layout diverges and why;
 stripped pools and extra TU header copies are carried with `rodata_layout.py placeholders`
 ([stripped constant pools](build_config.md#stripped-constant-pools-and-tu-starts)).
+`nustring`'s order is confirmed there and in [gap 9](workflow_gaps.md#9-strict-only-functions-wait-on-rodata-layout);
+its range stays put because the section is 4 mod 8.
 
 If main moved since the baseline, the report delta includes main's changes; record
 "includes main drift: yes" rather than building a separate baseline worktree. Run
@@ -350,6 +369,7 @@ Sprint: `UNIT` (N matched, M parked)
 
 - Promoted: none | UNIT (bytes), verify_unit and linked range clean
 - Report: functions A → B, code bytes C → D (includes main drift: yes/no); strict-only E → F
+- Hillclimb: `--metric "A% → B%" --score N` (the finish script prints this; do not read report.json)
 - DOL: byte-identical (`bash build.sh`); `matching_progress.py` passes
 - Donor: <one line, or "no OpenSaga hits">
 - Headers: <fields added with their consumer, or none>

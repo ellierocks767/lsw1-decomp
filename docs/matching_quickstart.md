@@ -42,6 +42,47 @@ prints are off-plan context; the [sprint reference](sprint_workflow.md#scope) de
 sweep and ownership. For SDK units, `python3 tools/sdk_probe.py --pending` ranks the queue and
 `python3 tools/sdk_import_unit.py UNIT --apply` imports and proves a unit.
 
+For a named retry with a saved candidate, run
+`python3 tools/kickoff.py --resume-target FN SOURCE`. If the candidate is only a
+function definition to splice into the unit, use the unit as `SOURCE` and pass
+`--body DRAFT.c`. The report scores the supplied seed against the current checkout
+and prints its first strict difference and any plan park history. The park's
+historical best may come from a different seed. This read-only report needs a
+bootstrapped build. It leaves sprint start and strict acceptance to their usual
+commands.
+
+For a bounded named retry, add `--triage` to the same command. Supply the
+saved unit and optional body from the park handoff. The pass scores that seed,
+reuses the current task-pack assembly and park evidence, and prints a JSON
+decision with a local checkpoint under `work/retry-triage/`.
+
+- **Try a match** returns a strict seed match or the result of a specific
+  scalar float-pool experiment. Use the normal strict verifier for acceptance.
+- **Answer one question** names the assembly range, the fact to extract and
+  the file to save it in. Extend with one specific experiment if the new fact
+  satisfies the compile condition.
+- **Defer this target** preserves the checkpoint and points back to
+  `next_target.py`. The JSON record is local to this retry and does not
+  register an exhausted park or add a function to the sprint queue.
+
+Use `--triage-tight` when quota is tight. It limits the single-target pass to
+one seed compile and can still return one evidence question. The standard pass
+has a ceiling of three strict compiles including the seed and currently
+dispatches at most two. Pass `--launched-at EPOCH` from the actual triage
+dispatch to count startup against the eight-second tool deadline. Without it,
+the clock starts at kickoff's Python entry. The tool makes zero model calls.
+An agent that invokes it still has its own model usage. Triage is opt-in.
+See the [retail replay](retry_triage_replay.md) for the rollout decision.
+
+For a near-matching ProDG game candidate with extern scalar float loads, try
+`python3 tools/kickoff.py --resume-target FN SOURCE --float-probe work/probe.c`.
+Use the complete unit as `SOURCE`, with `--body DRAFT.c` if needed. The opt-in probe
+requires a retail `lfs` referencing a confirmed single-word pool and scalar uses
+in the candidate. It writes one candidate and a `.score.json` report when the
+evidence allows a probe. If it abstains or the candidate misses, continue from
+the seed and pick a search or task-pack check for the remaining difference.
+Use the normal full-unit strict verifier for acceptance.
+
 ```sh
 python3 tools/kickoff.py                # state, the plan's next item, off-plan lanes
 python3 tools/kickoff.py --start --item ID
@@ -99,9 +140,12 @@ one, the first draft copies the shared seed; with no seed, run `tools/ghidra_dec
 
 When the target has a Japanese PC pair, the task pack and `draft_fn.py` also write
 `work/NAME/jp_x86.s`: the MSVC x86 body with paired names, aligned call lists, switch
-tables and an audit verdict. After the opt-in `tools/ghidra_decompile.py setup-pc`,
-`draft_fn.py` adds `jp_ghidra.c`. `next_target.py --jp-paired` lists paired targets
-([PC builds](research.md#pc-builds)).
+tables and an audit verdict. When that audit is `supported`, they also include
+`jp_ghidra.c` from the shared batch cache (`tools/ghidra_decompile.py cache-pc`):
+a 32-bit MSVC x86 decompile. Only its control flow, constants and strings are
+evidence. Struct offsets, calling convention and register use do not transfer, and
+target assembly decides. Other audits add no decompile. `next_target.py --jp-paired`
+lists paired targets ([PC builds](research.md#pc-builds)).
 
 ## 4. Score candidates (fast loop)
 
@@ -111,14 +155,17 @@ python3 tools/score_fn.py NAME src/UNIT.c
 
 It takes well under a second and prints the verdict, score, exact instructions
 and the first difference. Change one source choice per attempt, guided by that
-first difference. `--diff` adds the disassembled TARGET/MINE listing (mismatched rows
-marked `!!`) instead of hex words. `--body try.c` scores `try.c`, one full definition
+first difference. `--diff-json` prints that same first `!!` row, then compact
+objdiff ranges (77,247 B down to 10,281 B on the
+[measured near misses](tooling_survey.md#7-json-diffs)). `--diff`
+is the full TARGET/MINE listing, and the fallback when objdiff-cli is missing.
+`--body try.c` scores `try.c`, one full definition
 of NAME plus any new externs, in place of NAME in the unit source without editing it.
 Externs and `struct` definitions the unit already declares are dropped from the body, so
 m2c's guessed prototypes cannot conflict. `--apply` writes it in only on a strict MATCH:
 
 ```sh
-python3 tools/score_fn.py NAME src/UNIT.c --body /tmp/try.c --diff --apply
+python3 tools/score_fn.py NAME src/UNIT.c --body /tmp/try.c --diff-json --apply
 ```
 
 When the draft is close, try the known cheap rewrites in one run (declaration order of
