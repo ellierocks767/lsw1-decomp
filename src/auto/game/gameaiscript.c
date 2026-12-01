@@ -1,4 +1,5 @@
 #include "types.h"
+extern void *fn_80013380(void *);
 extern f32 lbl_804099B0;
 extern f32 lbl_804099E0;
 
@@ -7022,4 +7023,3 @@ s32 Action_FaceCharacter(void *sys, void *process, struct gameaiscript_packet_s 
     }
     return 0;
 }
-

@@ -1592,4 +1592,3 @@ void fn_80146018(struct lbl_80409410_s *level)
         break;
     }
 }
-

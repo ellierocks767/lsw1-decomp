@@ -947,4 +947,3 @@ void fn_8007ABA0(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5) {
 /* Next TU's VuMath.h stub strings (dead-stripped code). */
 static const char unk_8019BB7C[] = "\0\0\0\0../nu2api.legogc/numath/ngc/VuMath.h";
 static const char unk_8019BBA8[] = "VuMtxInitRot NOT fully implemented!";
-

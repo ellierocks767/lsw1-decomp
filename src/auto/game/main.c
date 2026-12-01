@@ -1996,4 +1996,3 @@ void fn_800A1FF0(void) {
         *a = (*a + 0xF) & ~0xF;
     }
 }
-
