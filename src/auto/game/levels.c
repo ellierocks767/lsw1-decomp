@@ -12313,3 +12313,30 @@ void fn_800BEC64(void)
         }
     }
 }
+
+static inline s32 pause_has_id(s32 id)
+{
+    u8 *p = NuTimeBar_DefaultColours;
+
+    while (*p != 0xFF) {
+        if (*p == id) {
+            return 1;
+        }
+        p++;
+    }
+    return 0;
+}
+
+void PauseMenu_HandleEntry2(s32 arg0, s32 arg1)
+{
+    s32 i;
+    u8 *p = (u8 *)lbl_801D53C8 + arg0 * 0xC;
+
+    for (i = 0; i < arg1 && *p != 0xFF; i++, p += 0xC) {
+        if (!pause_has_id(*p)) {
+            NuTimeBar_DefaultColours[lbl_8040B044++] = *p;
+            NuTimeBar_DefaultColours[lbl_8040B044] = 0xFF;
+            lbl_803E0470[*p >> 5] |= 1 << (*p & 0x1F);
+        }
+    }
+}
