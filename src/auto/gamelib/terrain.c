@@ -373,14 +373,15 @@ f32 NuCosApprox(s32);
 f32 NuSinApprox(s32);
 f32 NuFsqrt(f32);
 
-typedef struct terrainvec_s {
-    f32 x;
-    f32 y;
-    f32 z;
-} terrainvec_s;
+typedef struct nuvec_s terrainvec_s;
 
 typedef struct terrainpoly_s {
-    u8 pad00[0x18];
+    f32 min_x;
+    f32 max_x;
+    f32 min_y;
+    f32 max_y;
+    f32 min_z;
+    f32 max_z;
     terrainvec_s verts[4];
     terrainvec_s normal;
     terrainvec_s normal2;
@@ -1964,6 +1965,9 @@ typedef struct TerrainSkin_s {
     TerrainSkinBone *m1;
     struct nuvec4_s (*table)[11];
     f32 length;
+    u8 pad10[8];
+    s16 flags;
+    s16 mirrored;
 } TerrainSkin;
 
 struct nuvec_s fn_8004E434(TerrainSkin *skin, struct nuvec_s *pos, s32 mode, f32 t)
@@ -2057,6 +2061,137 @@ struct nuvec_s fn_8004E434(TerrainSkin *skin, struct nuvec_s *pos, s32 mode, f32
     out.y = v.y;
     out.z = v.z;
     return out;
+}
+
+extern s32 lbl_801BAFA0[][4];
+
+typedef struct TerrainSkinGroup_s {
+    u8 pad00[0xC];
+    void *data;
+    u8 pad10[0x1C];
+    s32 chunk_type;
+} TerrainSkinGroup;
+
+typedef struct TerrainBatch_s {
+    s16 marker;
+    s16 shape_count;
+    f32 min_x;
+    f32 max_x;
+    f32 min_z;
+    f32 max_z;
+} TerrainBatch;
+
+static inline struct nuvec_s terrain_cross(struct nuvec_s *a, struct nuvec_s *b)
+{
+    struct nuvec_s r;
+    r.x = a->y * b->z - a->z * b->y;
+    r.y = a->z * b->x - a->x * b->z;
+    r.z = a->x * b->y - a->y * b->x;
+    return r;
+}
+
+void SkinPlatform(TerrainSkinGroup *group, u8 *buffer, TerrainSkin *info)
+{
+    TerrainBatch *in;
+    TerrainBatch *out;
+    struct nuvec_s minB;
+    struct nuvec_s maxB;
+    struct nuvec_s minP;
+    struct nuvec_s maxP;
+    struct nuvec_s e1;
+    struct nuvec_s e2;
+    struct nuvec_s unused1;
+    struct nuvec_s unused2;
+    s32 count;
+    terrainpoly_s *src;
+    terrainpoly_s *dst;
+    s32 v;
+    f32 invLen;
+
+    if (lbl_8040AE4C == NULL || (u32)group->chunk_type > 1U) {
+        return;
+    }
+
+    in = (TerrainBatch *)group->data;
+    out = (TerrainBatch *)buffer;
+    while (!(in->marker & 0x8000)) {
+        out->marker = in->marker;
+        src = (terrainpoly_s *)(in + 1);
+        dst = (terrainpoly_s *)(out + 1);
+        out->shape_count = in->shape_count;
+        count = in->shape_count;
+        minB.x = minB.y = minB.z = 123456792.0f;
+        maxB.x = maxB.y = maxB.z = -123456792.0f;
+        while (count > 0) {
+            v = 3;
+            if (src->normal2.y > 65535.0f) {
+                v = 2;
+            }
+            *dst = *src;
+            minP.x = minP.y = minP.z = 123456792.0f;
+            maxP.x = maxP.y = maxP.z = -123456792.0f;
+            for (; v >= 0; v--) {
+                dst->verts[v] = fn_8004E434(info, &src->verts[lbl_801BAFA0[info->mirrored][v]], info->flags, -1.0f);
+                dst->verts[v].x -= info->m0->_30;
+                dst->verts[v].y -= info->m0->_31;
+                dst->verts[v].z -= info->m0->_32;
+                if (dst->verts[v].x < minB.x) minB.x = dst->verts[v].x;
+                if (dst->verts[v].x > maxB.x) maxB.x = dst->verts[v].x;
+                if (dst->verts[v].y < minB.y) minB.y = dst->verts[v].y;
+                if (dst->verts[v].y > maxB.y) maxB.y = dst->verts[v].y;
+                if (dst->verts[v].z < minB.z) minB.z = dst->verts[v].z;
+                if (dst->verts[v].z > maxB.z) maxB.z = dst->verts[v].z;
+                if (dst->verts[v].x < minP.x) minP.x = dst->verts[v].x;
+                if (dst->verts[v].x > maxP.x) maxP.x = dst->verts[v].x;
+                if (dst->verts[v].y < minP.y) minP.y = dst->verts[v].y;
+                if (dst->verts[v].y > maxP.y) maxP.y = dst->verts[v].y;
+                if (dst->verts[v].z < minP.z) minP.z = dst->verts[v].z;
+                if (dst->verts[v].z > maxP.z) maxP.z = dst->verts[v].z;
+            }
+            dst->min_x = minP.x - 0.05f;
+            dst->min_y = minP.y - 0.05f;
+            dst->min_z = minP.z - 0.05f;
+            dst->max_x = maxP.x + 0.05f;
+            dst->max_y = maxP.y + 0.05f;
+            dst->max_z = maxP.z + 0.05f;
+            if (src->normal2.y < 65535.0f) {
+                e1.x = dst->verts[1].x - dst->verts[3].x;
+                e1.y = dst->verts[1].y - dst->verts[3].y;
+                e1.z = dst->verts[1].z - dst->verts[3].z;
+                e2.x = dst->verts[2].x - dst->verts[3].x;
+                e2.y = dst->verts[2].y - dst->verts[3].y;
+                e2.z = dst->verts[2].z - dst->verts[3].z;
+                dst->normal2 = terrain_cross(&e1, &e2);
+                invLen = 1.0f / NuFsqrt(dst->normal2.z * dst->normal2.z + (dst->normal2.x * dst->normal2.x + dst->normal2.y * dst->normal2.y));
+                dst->normal2.x *= invLen;
+                dst->normal2.y *= invLen;
+                dst->normal2.z *= invLen;
+            }
+            e1.x = dst->verts[2].x - dst->verts[0].x;
+            e1.y = dst->verts[2].y - dst->verts[0].y;
+            e1.z = dst->verts[2].z - dst->verts[0].z;
+            e2.x = dst->verts[1].x - dst->verts[0].x;
+            e2.y = dst->verts[1].y - dst->verts[0].y;
+            e2.z = dst->verts[1].z - dst->verts[0].z;
+            dst->normal = terrain_cross(&e1, &e2);
+            invLen = 1.0f / NuFsqrt(dst->normal.z * dst->normal.z + (dst->normal.x * dst->normal.x + dst->normal.y * dst->normal.y));
+            dst->normal.x *= invLen;
+            dst->normal.y *= invLen;
+            dst->normal.z *= invLen;
+            src++;
+            dst++;
+            count--;
+        }
+        in = (TerrainBatch *)src;
+        out->min_x = minB.x - 0.05f;
+        out->max_x = maxB.x + 0.05f;
+        out->min_z = minB.z - 0.05f;
+        out->max_z = maxB.z + 0.05f;
+        out = (TerrainBatch *)dst;
+    }
+
+    out->shape_count = out->marker = -1;
+    group->data = buffer;
 }
 
 typedef struct HVQM4RecHeader {
