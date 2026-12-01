@@ -52,7 +52,7 @@ struct CRLEVEL_s {
     s32 count;
     char padC[0xC];
     void *sets;
-    char pad1C[4];
+    s16 *unk1C;
     char *defs;
 };
 extern struct CRLEVEL_s *lbl_80408DF0;
@@ -1467,5 +1467,235 @@ void fn_800A616C(struct NUGAMEOBJECT_s *obj)
         count = 1.0f / count;
         *(f32 *)((char *)obj + 0x210) = out.x * count;
         *(f32 *)((char *)obj + 0x218) = out.z * count;
+    }
+}
+
+struct cr_save6_s {
+    u32 w[6];
+};
+
+struct cr_bits_20c_s {
+    u32 pad0 : 13;
+    u32 bit18 : 1;
+    u32 pad14 : 18;
+};
+
+struct cr_bits_f28_s {
+    u32 pad0 : 11;
+    u32 bit20 : 1;
+    u32 pad12 : 1;
+    u32 bit18 : 1;
+    u32 pad14 : 10;
+    u32 bit7 : 1;
+    u32 pad25 : 1;
+    u32 bit5 : 1;
+    u32 pad27 : 5;
+};
+
+struct cr_chardata_41d8_s {
+    u8 pad0[0x20];
+    u8 *config;
+    u8 pad24[8];
+    f32 unk2C;
+    f32 unk30;
+    f32 unk34;
+    f32 unk38;
+};
+
+struct cr_pkt_41d8_s {
+    u8 pad0[0x6BC];
+    f32 unk6BC;
+    u8 pad6C0[0x28];
+    f32 unk6E8;
+    u8 pad6EC[0xC];
+    f32 unk6F8;
+    u8 pad6FC[0x68];
+    f32 unk764;
+    u8 pad768[0x4C];
+    u8 unk7B4;
+    u8 pad7B5[0x17];
+    u8 unk7CC;
+    u8 pad7CD[9];
+    u8 unk7D6;
+    u8 unk7D7;
+};
+
+struct cr_obj_41d8_s {
+    u8 pad0[8];
+    u8 unk8[0x58];
+    void *characterModel;
+    struct cr_chardata_41d8_s *characterData;
+    u8 pad68[8];
+    f32 unk70;
+    u8 pad74[8];
+    f32 unk7C;
+    u8 pad80[0x14];
+    f32 unk94;
+    u8 pad98[0x14];
+    f32 unkAC;
+    u8 padB0[8];
+    f32 unkB8;
+    u8 padBC[0xD0];
+    f32 unk18C;
+    u8 pad190[0x7C];
+    struct cr_bits_20c_s b20C;
+    u8 pad210[0x10];
+    f32 unk220;
+    u8 pad224[0x188];
+    struct cr_save6_s unk3AC;
+    u8 pad3C4[0x46];
+    u8 unk40A;
+    u8 unk40B;
+    u8 pad40C[0x44];
+    s32 unk450;
+    u8 pad454[0xA98];
+    struct cr_pkt_41d8_s *playerPacket;
+    u8 padEF0[0x30];
+    f32 unkF20;
+    u8 padF24[4];
+    struct cr_bits_f28_s bF28;
+    s32 unkF2C;
+    u8 padF30[8];
+    s32 unkF38;
+    u8 padF3C[0xD8];
+    f32 unk1014;
+    f32 unk1018;
+    f32 unk101C;
+    f32 unk1020;
+    f32 unk1024;
+    f32 unk1028;
+    u8 pad102C[0x34];
+    u32 drawFlags;
+    u8 pad1064[0x10];
+    s16 unk1074;
+    u8 pad1076[0xE];
+    u8 unk1084;
+    s8 unk1085;
+    u8 pad1086;
+    u8 unk1087;
+};
+
+extern f32 lbl_804097B0;
+extern void fn_800A3650(void *);
+extern void fn_801261FC(void *, s32);
+extern void fn_800D4D64(void *);
+extern void fn_800D5090(void *);
+extern void fn_800D4CD0(void *);
+extern void InitPlayerShadow(void *);
+extern void fn_80126F7C(void *);
+
+void fn_800A41D8(struct cr_obj_41d8_s *obj, s32 charId, s32 mode)
+{
+    if (charId != obj->unk1074 && (u32)charId <= 0x84U && lbl_80408DF0->unk1C[charId] != -1) {
+        s8 saved1085;
+        u8 saved1084;
+        s32 savedF38;
+        u32 saved20C_18;
+        u8 saved40A;
+        u32 savedF28_5;
+        u8 saved40B;
+        s32 savedF2C;
+        s32 saved450;
+        f32 saved7C;
+        struct cr_save6_s saved3AC;
+        s32 snapMode;
+        s32 snapped;
+
+        obj->unk1074 = charId;
+        obj->characterModel = (char *)lbl_80408DF0->sets + lbl_80408DF0->unk1C[charId] * 0x54;
+        obj->characterData = (struct cr_chardata_41d8_s *)(lbl_80408DF0->defs + charId * 0x48);
+        saved1085 = obj->unk1085;
+        savedF38 = obj->unkF38;
+        saved20C_18 = obj->b20C.bit18;
+        saved40A = obj->unk40A;
+        savedF28_5 = obj->bF28.bit5;
+        saved40B = obj->unk40B;
+        savedF2C = obj->unkF2C;
+        saved450 = obj->unk450;
+        saved3AC = obj->unk3AC;
+        saved7C = obj->unk7C;
+        saved1084 = obj->unk1084;
+
+        fn_800A3650(obj);
+
+        obj->bF28.bit5 = savedF28_5;
+        obj->unkF38 = savedF38;
+        obj->unk40A = saved40A;
+        obj->unk40B = saved40B;
+        obj->unk3AC = saved3AC;
+        obj->unkF2C = savedF2C;
+        obj->unk1024 = 1.0f;
+        obj->unk450 = saved450;
+        obj->drawFlags = *(u32 *)(obj->characterData->config + 0xA0);
+        obj->playerPacket->unk7D6 = obj->characterData->config[0xC3];
+        obj->playerPacket->unk7D7 = 4;
+
+        fn_801261FC(obj, 0);
+        fn_800A3224((char *)obj);
+
+        obj->unk1087 = obj->characterData->config[0xE0];
+        obj->unkB8 = obj->characterData->unk38;
+        obj->unk1028 = obj->characterData->unk2C;
+        obj->unk1014 = obj->characterData->unk30;
+        obj->unk1018 = obj->characterData->unk34;
+        obj->unk101C = obj->unk1014;
+        obj->unk1020 = obj->unk1018;
+
+        fn_800D4D64(obj);
+        fn_80095558(obj->unk8, -1);
+        ResetPlayerContexts(obj->playerPacket);
+        fn_800D5090(obj);
+        fn_800D4CD0(obj);
+
+        obj->playerPacket->unk6F8 = 2.0f;
+        obj->playerPacket->unk764 = lbl_8040902C;
+        obj->bF28.bit20 = 1;
+        InitPlayerShadow(obj);
+
+        snapMode = (mode == 0xF) ? 2 : 1;
+        snapped = 0;
+        if (!(*(u32 *)(*(char **)((char *)lbl_80409410 + 0x1A8) + 4) & 0x20) && obj->unk220 != 2000000.0f) {
+            if (obj->unk1074 == 0xF) {
+                f32 h = obj->unk101C * obj->unkB8;
+                obj->unk70 -= h;
+                obj->unk94 -= h;
+            }
+            if (snapMode == 2) {
+                obj->unk70 = (obj->unk18C - obj->unk101C * obj->unkB8) + 0.1f;
+                obj->unkAC = obj->unk70;
+                obj->unk94 = obj->unk70;
+            }
+            if (snapMode == 0 || !(obj->unk101C * obj->unkB8 + obj->unk70 > obj->unk220 + 0.1f)) {
+                obj->unk70 = (obj->unk220 - obj->unk101C * obj->unkB8) + 0.1f;
+                obj->unkAC = obj->unk70;
+                obj->unk94 = obj->unk70;
+                snapped = 1;
+            }
+            obj->unk7C = -1.0f;
+        }
+
+        fn_80126F7C(obj);
+
+        obj->unk1085 = saved1085;
+        obj->bF28.bit7 = 0;
+        obj->unk1084 = saved1084;
+        obj->b20C.bit18 = saved20C_18;
+        obj->unkF20 = 0.0f;
+        if (obj->playerPacket->unk7B4 != 0) {
+            obj->playerPacket->unk6BC = 1.0f;
+        } else {
+            obj->playerPacket->unk6BC = 0.0f;
+        }
+        obj->playerPacket->unk7CC = 0;
+        if (!snapped) {
+            obj->unk7C = saved7C;
+        } else {
+            obj->playerPacket->unk6E8 = lbl_804097B0;
+        }
+        if (obj->unk1074 == 0x75) {
+            fn_800A2D48((char *)obj);
+        } else if (obj->unk1074 == 0x43) {
+            obj->bF28.bit18 = fn_800B9ED4() <= 0x7FFF;
+        }
     }
 }
