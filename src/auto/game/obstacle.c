@@ -8234,3 +8234,129 @@ void fn_800FBF98(u8 *arg0) {
         }
     }
 }
+
+f32 fn_8000ED40(f32);
+s32 fn_8006DD70(const char *, void *, f32);
+void fn_800AC058(s32, s32);
+f32 NuSinApprox(s32);
+f32 NuCosApprox(s32);
+extern f32 lbl_801A98F8[];
+extern f32 lbl_80409898;
+extern f32 lbl_8040989C;
+
+typedef struct {
+    f32 x;
+    f32 y;
+    f32 z;
+} Vec3_Gunship;
+
+void Move_REPUBLICGUNSHIP(u8 *arg0) {
+    f32 hover;
+    f32 speed;
+    f32 zero;
+    f32 timer;
+    f32 reset;
+    u8 *timer_motion;
+    u8 *mode_motion;
+    const volatile s32 *pad;
+    s32 raw_held;
+    s32 raw_pressed;
+    s32 held;
+    s32 pressed;
+    s32 trigger;
+    s32 one;
+
+    ResetCode(arg0);
+    hover = lbl_804098A0;
+    if (*(s8 *)(arg0 + 0x284) <= 1) {
+        if (*(s32 *)((u8 *)lbl_80409410 + 0x198) != 0x4C) {
+            hover = lbl_804098A4;
+        }
+        if (gPlayer1Pointer[0] != NULL &&
+            (*(u32 *)((u8 *)gPlayer1Pointer[0] + 0x20C) & 0x01000000) &&
+            gPlayer1Pointer[1] != NULL &&
+            (*(u32 *)((u8 *)gPlayer1Pointer[1] + 0x20C) & 0x01000000)) {
+            if (arg0 == (u8 *)gPlayer1Pointer[0]) {
+                hover += lbl_804098A8;
+            } else {
+                hover -= lbl_804098A8;
+            }
+        }
+    }
+    ApplyGravity((s32)arg0, 0, 0, hover, 8.0f);
+
+    if ((u8)((*(u8 **)(arg0 + 0xEEC))[0x7DF] - 0x29) <= 1U) {
+        *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x714) -= lbl_80408E9C;
+        if (*(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x714) <= lbl_801A98F8[0]) {
+            *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) = -1;
+            if ((*(u8 **)(arg0 + 0xEEC))[0x7DF] == 0x2A) {
+                if (arg0 == (u8 *)gPlayer1Pointer[0]) {
+                    *(Vec3_Gunship *)(arg0 + 0x6C) = *(Vec3_Gunship *)((u8 *)gPlayer1Pointer[1] + 0x6C);
+                } else {
+                    *(Vec3_Gunship *)(arg0 + 0x6C) = *(Vec3_Gunship *)((u8 *)gPlayer1Pointer[0] + 0x6C);
+                }
+            }
+        }
+    }
+
+    if ((*(u8 **)(arg0 + 0xEEC))[0x7DF] == 0x19) {
+        *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x714) -= lbl_80408E9C;
+        if (*(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x714) <= lbl_801A98F8[0]) {
+            *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) = -1;
+        }
+    }
+
+    timer_motion = *(u8 **)(arg0 + 0xEEC);
+    pad = *(const volatile s32 **)(timer_motion + 0x61C);
+    raw_held = pad[1];
+    zero = lbl_801A98F8[0];
+    timer = *(f32 *)(timer_motion + 0x6E0);
+    reset = 0.3f;
+    raw_pressed = pad[2];
+    held = raw_held & 0x40;
+    pressed = raw_pressed & 0x40;
+    if (timer > zero) {
+        *(f32 *)(timer_motion + 0x6E0) = timer - lbl_80408E9C;
+    }
+
+    mode_motion = *(u8 **)(arg0 + 0xEEC);
+    if (mode_motion[0x7E0] == 6 && arg0[0x28F] == 0) {
+        trigger = 0;
+        if (pressed != 0 || (held != 0 && *(f32 *)(mode_motion + 0x6E0) <= zero)) {
+            trigger = 1;
+        }
+        if (trigger != 0) {
+            one = 1;
+            fn_800AC058((*(s32 **)(*(u8 **)(arg0 + 0xEEC) + 0x61C))[0], 1);
+            (*(u8 **)(arg0 + 0xEEC))[0x7BC] = one;
+            (*(u8 **)(arg0 + 0xEEC))[0x7C5] = one;
+            *(s32 *)(arg0 + 0xF24) |= 0x80000;
+            *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x6E0) = reset;
+            (*(u8 **)(arg0 + 0xEEC))[0x7DC] = ((*(u8 **)(arg0 + 0xEEC))[0x7DC] == 0);
+        }
+    }
+
+    if ((*(u32 *)(arg0 + 0x20C) & 0x01000000) &&
+        (ForceCode(arg0, 0, 0, -1, 0), (*(u32 *)(arg0 + 0x20C) & 0x01000000))) {
+        if (*(s32 *)((u8 *)lbl_80409410 + 0x198) == 0x4C) {
+            f32 s = fn_8000ED40(NuSinApprox(*(u16 *)(*(u8 **)(*(u8 **)(arg0 + 0xEEC) + 0x61C) + 0x26)));
+            f32 c = NuCosApprox(*(u16 *)(*(u8 **)(*(u8 **)(arg0 + 0xEEC) + 0x61C) + 0x26));
+            f32 d = *(f32 *)(*(u8 **)(*(u8 **)(arg0 + 0xEEC) + 0x61C) + 0x28) - 6.0f;
+            speed = (s * d) / 48.0f + (c * d) / 12.0f;
+        } else {
+            speed = (fn_8000ED40(NuSinApprox(*(u16 *)(*(u8 **)(*(u8 **)(arg0 + 0xEEC) + 0x61C) + 0x26))) *
+                     (*(f32 *)(*(u8 **)(*(u8 **)(arg0 + 0xEEC) + 0x61C) + 0x28) - 6.0f)) /
+                    48.0f;
+        }
+        speed = speed * 0.25f + 0.7f;
+        if (arg0 == (u8 *)gPlayer1Pointer[0]) {
+            f32 *p = &lbl_80409898;
+            *p += (((speed + 1.0f) * 0.5f - *p) * lbl_80408E9C) * 2.0f;
+            fn_8006DD70("GC_GunshipEngineLp", arg0 + 0x90, *p);
+        } else {
+            f32 *p = &lbl_8040989C;
+            *p += (((speed + 1.0f) * 0.5f - *p) * lbl_80408E9C) * 2.0f;
+            fn_8006DD70("GC_GunshipEngineLp", arg0 + 0x90, *p);
+        }
+    }
+}
