@@ -8360,3 +8360,146 @@ void Move_REPUBLICGUNSHIP(u8 *arg0) {
         }
     }
 }
+
+f32 NuAtan2(f32, f32);
+void NuVecInvMtxTransform(void *, void *, void *);
+extern f32 lbl_80409858;
+
+typedef struct {
+    f32 x;
+    f32 y;
+    f32 z;
+} Vec3_FBB08;
+
+typedef struct {
+    f32 roll;
+    f32 pitch;
+    f32 yaw;
+    u8 pad0C[0x1A];
+    s16 maxPitch;
+    s16 maxYaw;
+    u8 pad2A[0x2];
+    s16 minPitch;
+    s16 minYaw;
+    u8 bone;
+    u8 flags;
+    u8 pad32[0x2];
+} RotEntry_FBB08;
+
+typedef struct {
+    u8 pad00[0x45];
+    u8 unk45;
+    u8 pad46[0x2];
+    s16 unk48;
+    s16 unk4A;
+    u8 pad4C[0x14];
+    u8 *unk60;
+    u8 *unk64;
+    u8 pad68[0xE84];
+    u8 *unkEEC;
+    u8 padEF0[0x38];
+    u32 unkF28;
+    u8 padF2C[0x34];
+    RotEntry_FBB08 rot[3];
+    s32 lookActive;
+    Vec3_FBB08 lookPos;
+    f32 lookTimer;
+    f32 lookDelay;
+    u8 pad1014[0x6F];
+    u8 rotCount;
+    u8 pad1084[0x4];
+    u8 unk1088;
+} Actor_FBB08;
+
+s32 fn_800FBB08(void *arg0) {
+    Actor_FBB08 *actor = (Actor_FBB08 *)arg0;
+    Vec3_FBB08 localPos;
+    f32 targetPitch;
+    f32 targetYaw;
+    f32 rate;
+    f32 invRate;
+    s16 anim;
+
+    if (actor->rotCount <= 2U) {
+        if (*(s8 *)(*(u8 **)(actor->unk64 + 0x20) + 0xC9) != -1) {
+            targetYaw = 0.0f;
+            targetPitch = 0.0f;
+            actor->unkF28 |= 0x1000;
+            if (actor->lookActive != 0) {
+                if (actor->lookTimer >= actor->lookDelay &&
+                    *(s8 *)(*(u8 **)(actor->unk64 + 0x20) + 0xDE) != -1) {
+                    if (actor->unk45 != 0) {
+                        anim = actor->unk48;
+                    } else {
+                        anim = actor->unk4A;
+                    }
+                    if (anim < 0 || anim >= *(s32 *)((u8 *)lbl_80408DF0 + 8) ||
+                        ((s32 *)(*(u8 **)(actor->unk60 + 0xC)))[anim] == 0 ||
+                        ((*(u16 *)(((u8 **)(*(u8 **)(actor->unk60 + 8)))[anim] + 8)) & 0x40) == 0) {
+                        NuVecInvMtxTransform(
+                            &localPos,
+                            &actor->lookPos,
+                            actor->unkEEC + ((*(s8 *)(*(u8 **)(actor->unk64 + 0x20) + 0xDE) << 6) + 0x194)
+                        );
+                        if (localPos.z < 0.0f) {
+                            f32 limit;
+                            f32 yawAngle;
+                            targetPitch = actor->rot[actor->rotCount].pitch -
+                                          NuAtan2(-localPos.y, NuFsqrt(localPos.x * localPos.x + localPos.z * localPos.z));
+                            limit = *(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x74);
+                            if (targetPitch >= limit) {
+                                targetPitch = limit;
+                            } else if (targetPitch <= -limit) {
+                                targetPitch = -limit;
+                            }
+                            yawAngle = -NuAtan2(-localPos.x, -localPos.z);
+                            targetYaw = actor->rot[actor->rotCount].yaw - yawAngle;
+                            limit = *(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x70);
+                            if (targetYaw >= limit) {
+                                targetYaw = limit;
+                            } else if (targetYaw <= -limit) {
+                                targetYaw = -limit;
+                            } else {
+                                actor->unkF28 &= ~0x1000;
+                            }
+                        }
+                    }
+                }
+            }
+            actor->rot[actor->rotCount].bone = *(u8 *)(*(u8 **)(actor->unk64 + 0x20) + 0xC9);
+            actor->rot[actor->rotCount].flags = 0;
+            rate = lbl_80408E9C * *(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x78);
+            if (rate > 1.0f) {
+                rate = 1.0f;
+            }
+            invRate = 1.0f - rate;
+            actor->rot[actor->rotCount].roll = 0.0f;
+            actor->rot[actor->rotCount].pitch = targetPitch * rate + actor->rot[actor->rotCount].pitch * invRate;
+            actor->rot[actor->rotCount].maxPitch = (s16)(s32)(*(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x74) * 10430.3779296875f);
+            actor->rot[actor->rotCount].minPitch = -(s16)(s32)(*(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x74) * 10430.3779296875f);
+            actor->rot[actor->rotCount].yaw = targetYaw * rate + actor->rot[actor->rotCount].yaw * invRate;
+            actor->rot[actor->rotCount].maxYaw = (s16)(s32)(*(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x70) * 10430.3779296875f);
+            actor->rot[actor->rotCount].minYaw = -(s16)(s32)(*(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x70) * 10430.3779296875f);
+            if (actor->rot[actor->rotCount].pitch > lbl_80409858 ||
+                actor->rot[actor->rotCount].pitch < -lbl_80409858 ||
+                actor->rot[actor->rotCount].yaw > lbl_80409858 ||
+                actor->rot[actor->rotCount].yaw < -lbl_80409858) {
+                actor->rot[actor->rotCount].flags = 1;
+                if (actor->rot[actor->rotCount].pitch != 0.0f) {
+                    actor->rot[actor->rotCount].flags |= 0x10;
+                }
+                if (actor->rot[actor->rotCount].yaw != 0.0f) {
+                    actor->rot[actor->rotCount].flags |= 0x20;
+                }
+            }
+            if (actor->lookActive != 0) {
+                actor->lookTimer -= lbl_80408E9C;
+                if (actor->lookTimer < 0.0f) {
+                    actor->unk1088 = actor->lookActive = 0;
+                    actor->lookDelay = actor->lookTimer = 0.0f;
+                }
+            }
+            actor->rotCount++;
+        }
+    }
+}
