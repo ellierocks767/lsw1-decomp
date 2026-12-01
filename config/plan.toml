@@ -3377,3 +3377,7 @@ reason = "best compile-error sweep: m2c draft does not compile; next: fix the ty
 [[parked]]
 function = "fn_800E8910"
 reason = "best 72/131: f31 reg reuse solved via double-read of c+0x28; remaining prologue sched/CSE of 80408E9C loads; next: permuter burst, ordering of top loads (work/hc/fn_800E8910_best.c)"
+
+[[parked]]
+function = "NuHGobjEvalAnimBlend"
+reason = "best 59/161: struct copy of sp8 OK; extra saved reg (lis r26 hoists lbl_801A8E74 hi); next: cut hoisted symbol uses, pointer-alias layout (work/hc/NuHGobjEvalAnimBlend_best.c)"
