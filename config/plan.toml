@@ -3373,3 +3373,7 @@ reason = "best compile-error sweep: indirect-call types and undeclared sp8; next
 [[parked]]
 function = "fn_800ED648"
 reason = "best compile-error sweep: m2c draft does not compile; next: fix the type errors on the large body and rescore"
+
+[[parked]]
+function = "fn_800E8910"
+reason = "best 72/131: f31 reg reuse solved via double-read of c+0x28; remaining prologue sched/CSE of 80408E9C loads; next: permuter burst, ordering of top loads (work/hc/fn_800E8910_best.c)"
