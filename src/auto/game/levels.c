@@ -12280,3 +12280,36 @@ void InitSplinePosition(s32 *arg0, void *arg1, f32 farg0, s8 arg2)
         }
     }
 }
+
+s32 fn_8013CBAC(s32, s32, struct nuvec_s *, struct nuvec_s *, s32, f32, f32, s32, s32, f32);
+s32 fn_8013EDCC(void);
+extern const f32 lbl_801A2248[];
+extern const f32 lbl_801A2260[];
+extern const f32 lbl_801A2264[];
+extern const f32 lbl_801A2268[];
+extern struct { f32 time; s32 id; } lbl_801D648C[];
+extern f32 lbl_8040A684;
+
+void fn_800BEC64(void)
+{
+    struct nuvec_s sp8;
+    struct nuvec_s sp18;
+    s32 i;
+
+    fn_800BE9B0();
+    if (lbl_803EAEC4[0] != 0 && lbl_802DA1E8[0] != 0) {
+        for (i = 0; i < 10; i++) {
+            if (lbl_8040A684 < lbl_801D648C[i].time && *(f32 *)((s8 *)lbl_802DA1E8[0] + 0x4C) >= lbl_801D648C[i].time) {
+                s32 r;
+                lbl_8040A684 = lbl_801D648C[i].time;
+                sp8 = *(struct nuvec_s *)fn_80013380(lbl_803EAEC4[0] + 4);
+                sp8.y = lbl_801A2248[0];
+                sp18.x = (f32)(s32)fn_800B9ED4() * (1.0f / 65535.0f) * 2.0f - 1.0f;
+                sp18.y = (f32)(s32)fn_800B9ED4() * (1.0f / 65535.0f) * 2.0f + lbl_801A2260[0];
+                sp18.z = (f32)(s32)fn_800B9ED4() * (1.0f / 65535.0f) * 2.0f - 1.0f;
+                r = fn_8013EDCC();
+                fn_8013CBAC(lbl_801D648C[i].id, r, &sp8, &sp18, -1, lbl_801A2264[0], 1.0f, 0, 1, lbl_801A2268[0]);
+            }
+        }
+    }
+}
