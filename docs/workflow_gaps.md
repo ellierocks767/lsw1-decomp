@@ -25,10 +25,9 @@ A fix records the metric's value before and after in its PR and in this table
 
 | Rank | Gap | Metric | Baseline 2026-11-12 | Target |
 |---:|---|---|---|---|
-| 1 | [8. Functions without a source unit are not swept](#8-functions-without-a-source-unit-are-not-swept) | matched bytes per child-hour (sweep) | 131 functions, 131,080 B unswept | 0 |
-| 2 | [9. Strict-only functions wait on `.rodata` layout](#9-strict-only-functions-wait-on-rodata-layout) | promoted bytes (not per run) | 203 functions, 54,460 B | 0 |
-| 3 | [13. Score latency is not yet measured](#13-score-latency-is-not-yet-measured) | `score_fn` latency | 0.13 s median (opus-gapfix-2026-11-13) | lower |
-| 4 | [7. Sweep runtime and cache invalidation](#7-sweep-runtime-and-cache-invalidation) | build/score latency (sweep) | about 1,000 s cold, 238 s warm | lower |
+| 1 | [9. Strict-only functions wait on `.rodata` layout](#9-strict-only-functions-wait-on-rodata-layout) | promoted bytes (not per run) | 203 functions, 54,460 B | 0 |
+| 2 | [13. Score latency is not yet measured](#13-score-latency-is-not-yet-measured) | `score_fn` latency | 0.13 s median (opus-gapfix-2026-11-13) | lower |
+| 3 | [7. Sweep runtime and cache invalidation](#7-sweep-runtime-and-cache-invalidation) | build/score latency (sweep) | about 1,000 s cold, 238 s warm | lower |
 
 Gaps 11 and 12 were ranked first and second until the fixes below. The first cohort
 that used them (`opus-gapfix-2026-11-13`, apiobject) measured 0.5% compile errors and a
@@ -45,7 +44,7 @@ median of 48 distinct candidates per park.
 | 5 | [The plan document carries results, and its next lead is not done](#5-the-plan-document-carries-results-and-its-next-lead-is-not-done) | start to first compiling score | fixed, #113, #116 |
 | 6 | [Smaller recurring friction](#6-smaller-recurring-friction) | mixed | partly fixed |
 | 7 | [Sweep runtime and cache invalidation](#7-sweep-runtime-and-cache-invalidation) | score and build latency | partly fixed, #119; narrow score key is opt-in (`--narrow-cache`), measured 2026-11-30 |
-| 8 | [Functions without a source unit are not swept](#8-functions-without-a-source-unit-are-not-swept) | matched bytes per child-hour | config and force swept 2026-11-30; new strict matches 0 |
+| 8 | [Functions without a source unit are not swept](#8-functions-without-a-source-unit-are-not-swept) | matched bytes per child-hour | closed 2026-12-01: `unswept:no-source` 131 functions / 131,080 B → 0 |
 | 9 | [Strict-only functions wait on `.rodata` layout](#9-strict-only-functions-wait-on-rodata-layout) | promoted bytes | partly fixed, numath promoted; string/double repair added, 0 further promotions (432 functions / 214,732 B strict-only) |
 | 10 | [Verification counts were mistaken for new progress](#10-verification-counts-were-mistaken-for-new-progress) | matched bytes per child-hour (accounting) | accounting fixed, #163; late queue additions counted from the kickoff snapshot (2026-12-01); the structural brief is in [sprint workflow](sprint_workflow.md#matching-brief) |
 | 11 | [Search attempts mostly fail to compile](#11-search-attempts-mostly-fail-to-compile) | compile-error rate | fixed: searches refuse a failing seed and stop error runs; replay 47.1% → 4.1% (11×); measured 0.5%, searches 1 / 5,036; aisys pointer drafts 4/4 → 0/4 errors |
@@ -69,8 +68,8 @@ median of 48 distinct candidates per park.
 | 29 | [Automatic ordering crossed dependencies](#29-automatic-ordering-crossed-dependencies) | usable search candidates | direct scalar/call/repeated-lvalue barriers added; native fixture wrong results 12/24 → 0/2; aliases still require review |
 | 30 | [Parallel worktrees oversubscribed the cores](#30-parallel-worktrees-oversubscribed-the-cores) | score and build latency | fixed: `tools/jobs.py` divides cores across active worktrees (floor 2); 17-worktree sweep fan-out 272 → 34 jobs |
 | 31 | [Finished claims blocked the next item in local sweeps](#31-finished-claims-blocked-the-next-item-in-local-sweeps) | candidates routed to the active sweep | fixed: `socksys-2` candidates 0 → 8 in the same worktree |
-| 32 | [Plateaued farm targets get no structural suggestions](#32-plateaued-farm-targets-get-no-structural-suggestions) | park recovery | first live rounds 2026-12-01: `suggest` lines 0 → 3, score gains 0, `permuter-wins` 0 |
-| 33 | [Table and frame sweep classes are tags, not causes](#33-table-and-frame-sweep-classes-are-tags-not-causes) | new strict matches (sweep) | measured 2026-12-01: 78 + 117 functions, best 88% exact; type synthesis not built |
+| 32 | [Plateaued farm targets get no structural suggestions](#32-plateaued-farm-targets-get-no-structural-suggestions) | park recovery | first live rounds 2026-12-01: `suggest` lines 0 → 3, score gains 0, `permuter-wins` 0; function-scoped prompts 2026-12-01: 56 KB sources now fit the default bound, `suggest` lines 3 → 6, score gains 0 |
+| 33 | [Table and frame sweep classes are tags, not causes](#33-table-and-frame-sweep-classes-are-tags-not-causes) | new strict matches (sweep) | measured 2026-12-01: 78 + 117 functions, best 88% exact; `frame_gap_buffer` repair +8 drafts, 0 matches; type synthesis not built |
 
 ## 1. Stale task packs change scores
 
@@ -272,6 +271,12 @@ the 228 that compile both times, exact instructions rose by 2,210 (164 functions
 fell by 316 (20). The 16 new errors dropped 2,112 exact from the old rows; those
 drafts now fail against source that has changed since 2026-11-10. The stack-struct
 alternative was not the body that was kept. No new strict match came from the class.
+
+**Closed (2026-12-01).** On the full sweep of 519 targets, `unswept:no-source` is 0
+functions. Every code unit has a source file. The three report units without one
+(`auto_00_80003328_init`, `auto_00_8000348C_init`, `auto_01_8018CAFC_text`) hold only
+linker padding (`pad_*`, 36 B), so there is nothing to scaffold. The 17
+`unswept:not-in-results` targets have source and are recorded plateaus or farm targets.
 
 ## 9. Strict-only functions wait on `.rodata` layout
 
@@ -1008,8 +1013,45 @@ Two limits showed up. The AI script targets' farm sources are 56–58 KB, so the
 --candidates 1 --timeout 900`, because every candidate is a whole file. And the
 suggestion scorer rescored `Action_EngageOpponent`'s best output at 639, not the
 permuter's 630, so "at least as good as the seed" compared against a different number.
-Next step: send only the target function and the declarations it uses, and return
-function bodies instead of whole files.
+
+**Function-scoped prompts and the rescore fix (2026-12-01).** Both limits are fixed
+in `tools/farm_suggest.py`.
+
+- *Rescore mismatch.* Not the base, the object or the farm tools: `permuter_score`
+  built `Scorer(ign_branch_targets=False)`, the constructor default, while
+  `permuter.py DIR` sets `ign_branch_targets=True` (its `--no-ignore-branch-targets`
+  is a `store_false` flag, so the dataclass default and the command-line default
+  disagree). Scoring the permuter's own `debug_compiled_object.o` gave 639 and 630
+  with the flag off and on. After the fix `Action_EngageOpponent`'s `output-630-1`,
+  `base.c` and the 9.5 KB seed from round 1 all rescore at 630, and
+  `Action_SnapToSockPosition` (185) and `NuPPLoadBuffer` (145) equal the farm bests.
+  Round 1's "639" candidate was therefore a 630, equal to the seed, not worse.
+  The scorer settings are one constant (`PERMUTER_SCORER`) with a test that pins them and
+  one that checks them against a local permuter checkout. One residual difference: the
+  permuter compiles its own pretty-printed regeneration of `base.c`, `farm_suggest` the
+  text as written, under a different temporary file name (cc1 records it, so the
+  objects differ byte-wise). The permuter's own object, the regeneration and the raw
+  text all scored 630 here.
+- *Prompt size.* The prompt is the target function's own text, the declarations it
+  uses (types, structs, externs, prototypes, tables, found by a token closure over
+  `permute_review.parse`; the target's own name in a dispatch table is not a use, and
+  another function appears as its prototype unless it is `static` or `inline`) and the
+  diff. The model returns replacement definitions, which `score_fn.splice_body`
+  puts into the full `base.c` (new externs are kept, redeclared ones dropped). A
+  reply with no definition of the target is a recorded `parse` error. `--whole-file`
+  keeps the old exchange.
+
+| Target | Source | Prompt before | Prompt after | Round (4 candidates, Sonnet) |
+|---|---:|---:|---:|---|
+| `Action_EngageOpponent` | 58,063 B (round 1), 9,511 B now | 71,208 B, refused at the default 48,000 B | 22,670 B | scores 1080, 840, 640, 880 against seed 630; nothing kept |
+| `Action_SnapToSockPosition` | 55,944 B | 64,133 B, refused at 48,000 B | 17,148 B | 185, 385, 390, 2435 against seed 185; one equal candidate installed |
+| `NuPPLoadBuffer` | 3,315 B | 9,054 B | 6,136 B | 175, 145, 910, 145 against seed 145; two equal candidates held (permuter running) |
+
+`suggest` lines in the shared `yield.log`: 3 → 6. Score gains 0, `permuter-wins`
+items 0, no target reached 0. For Action_EngageOpponent the model gets most of its
+prompt from the 11 KB diff, so the next lever there is a shorter diff, not fewer
+declarations. The structural suggestions still produce equal scores at best; the
+farm still needs a better hypothesis class, not a bigger prompt bound.
 
 ### Whole-job trace and retry brief (2026-11-30)
 
@@ -1242,3 +1284,20 @@ class without the hand work the plan items already schedule.
 
 Next step: count the `[reloc]` rows per function. Build type inference only when a
 cluster has functions whose only differences are those rows.
+
+**Frame class test (2026-12-01).** In 96 of the 117 `frame:smaller-same-gprs` drafts, m2c
+takes the address of an `spXX` scalar, which means a stack struct or buffer typed by its
+first word. `frame_buffer` already widens the topmost such slot. The new score-gated
+`frame_gap_buffer` repair widens the lowest one up to the next slot the draft names.
+
+- On the 38 class drafts at 50% or better, it raised 8 of them (LoadWorldInfo 507 → 545,
+  NuHGobjEval's `NuHGobjRndrMtxDwa` 110 → 122, `fn_8000F65C` 64 → 79) and matched none.
+- A unit resweep kept it for `NuHGobjRndrMtxDwa` (110 → 122 exact).
+- The best class member, `fn_800456D8`, is parked at 59/63. A 0x100-byte buffer plus a
+  0x20-byte request struct reproduces its frame exactly (58–59/63). What is left is
+  scheduling of the buffer address and of `lbl_804082A4`'s load around
+  `lbl_804082B4 = 1`, not the frame.
+
+The frame class is a missing-local symptom that the repair now covers. Its functions stay
+unmatched for the same register and control-flow reasons as the rest of their plan items.
+New strict matches from both classes: **0**.
