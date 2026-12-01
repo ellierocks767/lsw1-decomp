@@ -12340,3 +12340,26 @@ void PauseMenu_HandleEntry2(s32 arg0, s32 arg1)
         }
     }
 }
+
+s32 fn_8007EBD0(u8 *, s32 *);
+extern s32 lbl_801A2F4C[];
+extern s32 lbl_801A2F8C[];
+extern const f32 lbl_801A2FA4[];
+
+void CallDexter(void *arg0)
+{
+    s32 i;
+
+    if (lbl_803ED35C->partner != NULL && lbl_803ED35C->caller == NULL && *(s32 *)((s8 *)arg0 + 0x39C) != 0) {
+        for (i = 0; i < lbl_803ED35C->count; i++) {
+            if (lbl_803ED35C->vals[i - 4] == *(s32 *)((s8 *)arg0 + 0x39C)) {
+                SetAIMessage(lbl_80408F58, lbl_801A2F4C, lbl_803ED35C->f6c, lbl_801A2FA4[0]);
+                fn_8007EBD0((u8 *)arg0 + 0x2A0, lbl_801A2F8C);
+                fn_8007EBD0(lbl_803ED35C->partner + 0x2A0, lbl_801A2F4C);
+                lbl_803ED35C->caller = arg0;
+                *(s32 *)(lbl_803ED35C->partner + 0x39C) = lbl_803ED35C->vals[i];
+                return;
+            }
+        }
+    }
+}
