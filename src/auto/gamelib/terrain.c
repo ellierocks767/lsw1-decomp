@@ -1633,3 +1633,78 @@ void fn_8004F240(terrainpoly_s *poly)
                    lbl_8040AE5C->local_verts[3].y * lbl_8040AE5C->local_verts[3].y +
                    lbl_8040AE5C->local_verts[3].z * lbl_8040AE5C->local_verts[3].z;
 }
+
+extern s32 lbl_8040AE54;
+extern s32 lbl_8040AE58;
+extern void fn_8002782C(s32 color, f32 x0, f32 y0, f32 z0, f32 x1, f32 y1, f32 z1);
+
+void fn_8004DB9C(terrainpoly_s *poly, s32 nodeIdx)
+{
+    s8 colLo = (s8)(nodeIdx & ~0x7F);
+    s8 colHi = (s8)(nodeIdx << 6);
+    s32 i;
+    f32 scale;
+
+    lbl_8040AE54++;
+    if (lbl_8040AE58 > 0 && lbl_8040AE54 != lbl_8040AE58) {
+        return;
+    }
+
+    if (!(poly->normal2.y > 65535.0f)) {
+        for (i = 0; i <= 1; i++) {
+            f32 ax = lbl_8040AE4C->nodes[nodeIdx].origin.x + poly->verts[0].x;
+            f32 ay = lbl_8040AE4C->nodes[nodeIdx].origin.y + poly->verts[0].y;
+            f32 az = lbl_8040AE4C->nodes[nodeIdx].origin.z + poly->verts[0].z;
+            f32 bx = lbl_8040AE4C->nodes[nodeIdx].origin.x + poly->verts[2].x;
+            f32 by = lbl_8040AE4C->nodes[nodeIdx].origin.y + poly->verts[2].y;
+            f32 bz = lbl_8040AE4C->nodes[nodeIdx].origin.z + poly->verts[2].z;
+            f32 t = (f32)i;
+            fn_8002782C(
+                (colHi << 8) + colLo,
+                t * (poly->verts[1].x - poly->verts[0].x) + ax,
+                t * (poly->verts[1].y - poly->verts[0].y) + ay,
+                t * (poly->verts[1].z - poly->verts[0].z) + az,
+                t * (poly->verts[3].x - poly->verts[2].x) + bx,
+                t * (poly->verts[3].y - poly->verts[2].y) + by,
+                t * (poly->verts[3].z - poly->verts[2].z) + bz);
+        }
+        for (i = 0; i <= 1; i++) {
+            f32 ax = lbl_8040AE4C->nodes[nodeIdx].origin.x + poly->verts[0].x;
+            f32 ay = lbl_8040AE4C->nodes[nodeIdx].origin.y + poly->verts[0].y;
+            f32 az = lbl_8040AE4C->nodes[nodeIdx].origin.z + poly->verts[0].z;
+            f32 bx = lbl_8040AE4C->nodes[nodeIdx].origin.x + poly->verts[1].x;
+            f32 by = lbl_8040AE4C->nodes[nodeIdx].origin.y + poly->verts[1].y;
+            f32 bz = lbl_8040AE4C->nodes[nodeIdx].origin.z + poly->verts[1].z;
+            f32 t = (f32)i;
+            fn_8002782C(
+                (colHi << 8) + colLo,
+                t * (poly->verts[2].x - poly->verts[0].x) + ax,
+                t * (poly->verts[2].y - poly->verts[0].y) + ay,
+                t * (poly->verts[2].z - poly->verts[0].z) + az,
+                t * (poly->verts[3].x - poly->verts[1].x) + bx,
+                t * (poly->verts[3].y - poly->verts[1].y) + by,
+                t * (poly->verts[3].z - poly->verts[1].z) + bz);
+        }
+    }
+
+    scale = 0.4f;
+    fn_8002782C(
+        0xFF,
+        lbl_8040AE4C->nodes[nodeIdx].origin.x + poly->verts[0].x,
+        lbl_8040AE4C->nodes[nodeIdx].origin.y + poly->verts[0].y,
+        lbl_8040AE4C->nodes[nodeIdx].origin.z + poly->verts[0].z,
+        poly->normal.x * scale + (lbl_8040AE4C->nodes[nodeIdx].origin.x + poly->verts[0].x),
+        poly->normal.y * scale + (lbl_8040AE4C->nodes[nodeIdx].origin.y + poly->verts[0].y),
+        poly->normal.z * scale + (lbl_8040AE4C->nodes[nodeIdx].origin.z + poly->verts[0].z));
+
+    if (poly->normal2.y < 65536.0f) {
+        fn_8002782C(
+            0xFF,
+            lbl_8040AE4C->nodes[nodeIdx].origin.x + poly->verts[3].x,
+            lbl_8040AE4C->nodes[nodeIdx].origin.y + poly->verts[3].y,
+            lbl_8040AE4C->nodes[nodeIdx].origin.z + poly->verts[3].z,
+            poly->normal2.x * scale + (lbl_8040AE4C->nodes[nodeIdx].origin.x + poly->verts[3].x),
+            poly->normal2.y * scale + (lbl_8040AE4C->nodes[nodeIdx].origin.y + poly->verts[3].y),
+            poly->normal2.z * scale + (lbl_8040AE4C->nodes[nodeIdx].origin.z + poly->verts[3].z));
+    }
+}
