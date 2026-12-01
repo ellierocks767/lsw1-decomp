@@ -1379,3 +1379,171 @@ s32 fn_8005A160(s32 index)
     }
     return 1;
 }
+
+typedef struct TerrainFileChunk {
+    s16 chunk_count;
+    u16 version;
+    s32 data_word_count;
+    struct nuvec_s origin;
+    s16 chunk_type;
+    u16 field_0x16;
+    u8 pad_0x18[0x14];
+    s32 field_0x2c;
+    u8 pad_0x30[2];
+    u16 field_0x32;
+} TerrainFileChunk;
+
+typedef struct TerrainGroup {
+    struct nuvec_s origin;
+    void *data;
+    u8 pad_0x10[0x18];
+    s32 field_0x28;
+    s32 chunk_type;
+    u16 field_0x30;
+    u16 field_0x32;
+    u8 pad_0x34[4];
+} TerrainGroup;
+
+typedef struct TerrainSpatialNode {
+    u16 point_count;
+    u16 pad_0x02;
+    struct nuvec_s points[1];
+} TerrainSpatialNode;
+
+typedef struct TerrSet {
+    TerrainGroup *groups;
+    u8 pad_0x04[0x144];
+    TerrainSpatialNode *spatial_nodes;
+    u16 pad_0x14c;
+    u16 file_version;
+} TerrSet;
+
+extern void (*fn_80009970(char *file, s32 line))(char *, ...);
+extern s32 NuFileLoadBuffer(char *path, void *buf, s32 max_size);
+extern char *strcpy(char *dst, const char *src);
+extern char *strcat(char *dst, const char *src);
+extern char lbl_80194CC4[];
+extern char lbl_80194CD4[];
+extern char lbl_80194CDC[];
+extern char lbl_80194CF0[];
+extern char lbl_80194CF8[];
+extern void *lbl_8040A5EC;
+
+s32 ReadTerrain(char *base_path, s32 first_group, s16 **buffer, TerrSet *terrain)
+{
+    char path[100];
+    register s32 loaded asm("r29");
+    s16 *file_start;
+    TerrainFileChunk *chunks;
+    s32 group_count;
+    s32 i;
+    TerrainSpatialNode *node;
+
+    loaded = 0;
+    lbl_8040A5EC = (void *)loaded;
+    fn_80009970(lbl_80194C94, 0x5D1)(lbl_80194CC4, buffer);
+
+    strcpy(path, base_path);
+    strcat(path, lbl_80194CD4);
+    loaded = NuFileLoadBuffer(path, *buffer, 0x7FFFFFFF);
+    fn_80009970(lbl_80194C94, 0x5D9)(lbl_80194CDC, path, loaded);
+    if (loaded == 0) {
+        strcpy(path, base_path);
+        strcat(path, lbl_80194CF0);
+        loaded = NuFileLoadBuffer(path, *buffer, 0x7FFFFFFF);
+        fn_80009970(lbl_80194C94, 0x5F6)(lbl_80194CDC, path, loaded);
+        if (loaded == 0) {
+            return -1;
+        }
+    }
+
+    file_start = *buffer;
+    group_count = 0;
+    chunks = (TerrainFileChunk *)(file_start + *(s32 *)file_start);
+    *buffer = file_start + 2;
+
+    for (i = 0; i < chunks[0].chunk_count; i++) {
+        if (chunks[i].field_0x16 == 0x1CA) {
+            fn_80009970(lbl_80194C94, 0x606)(lbl_80194CF8, path);
+        }
+    }
+
+    terrain->file_version = chunks[0].version;
+    terrain->spatial_nodes = NULL;
+
+    for (i = 0; i < chunks[0].chunk_count; i++) {
+        if (chunks[i].chunk_type <= 1) {
+            if (chunks[i].chunk_type >= 0) {
+                goto chunk_group;
+            }
+            goto chunk_next;
+        } else if (chunks[i].chunk_type == 2) {
+            goto chunk_spatial;
+        } else if (chunks[i].chunk_type == 3) {
+            goto chunk_crash;
+        }
+        goto chunk_next;
+chunk_group:
+        group_count++;
+        terrain->groups[first_group].field_0x32 = chunks[i].field_0x32;
+        terrain->groups[first_group].chunk_type = chunks[i].chunk_type;
+        terrain->groups[first_group].field_0x30 = chunks[i].field_0x16;
+        terrain->groups[first_group].origin.x = chunks[i].origin.x;
+        terrain->groups[first_group].origin.y = chunks[i].origin.y;
+        terrain->groups[first_group].origin.z = chunks[i].origin.z;
+        terrain->groups[first_group].data = *buffer;
+        terrain->groups[first_group].field_0x28 = chunks[i].field_0x2c;
+        first_group++;
+        goto chunk_next;
+chunk_spatial:
+        if (*(s32 *)(*buffer) == 0x12345678) {
+            *(TerrainSpatialNode **)(*buffer) = terrain->spatial_nodes;
+            terrain->spatial_nodes = (TerrainSpatialNode *)((u8 *)(*buffer) + 4);
+            terrain->spatial_nodes->point_count--;
+        }
+        goto chunk_next;
+chunk_crash:
+        lbl_8040A5EC = *buffer;
+chunk_next:
+        *buffer += chunks[i].data_word_count;
+    }
+
+    node = terrain->spatial_nodes;
+    while (node != NULL) {
+        s32 idx;
+        for (idx = 0; idx < node->point_count; idx += 16) {
+            if (node->points[idx].y != 2147483648.0f) {
+                if (idx + 15 < node->point_count) {
+                    f32 min_x = node->points[idx].x;
+                    f32 max_x = min_x;
+                    f32 min_z = node->points[idx].z;
+                    f32 max_z = min_z;
+                    s32 j;
+                    for (j = idx + 1; j <= idx + 16; j++) {
+                        if (node->points[j].x < min_x) {
+                            min_x = node->points[j].x;
+                        }
+                        if (node->points[j].x > max_x) {
+                            max_x = node->points[j].x;
+                        }
+                        if (node->points[j].z < min_z) {
+                            min_z = node->points[j].z;
+                        }
+                        if (node->points[j].z > max_z) {
+                            max_z = node->points[j].z;
+                        }
+                    }
+                    node->points[idx].y = min_x;
+                    node->points[idx + 1].y = max_x;
+                    node->points[idx + 2].y = min_z;
+                    node->points[idx + 3].y = max_z;
+                } else {
+                    node->points[idx].y = 2147483648.0f;
+                }
+            }
+        }
+        node = ((TerrainSpatialNode **)node)[-1];
+    }
+
+    return group_count;
+}
