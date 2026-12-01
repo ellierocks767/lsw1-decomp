@@ -8124,3 +8124,69 @@ void UpdateDoorObstacleAllPlayers(u8 *door)
         CloseDoorObstacle(NULL, door);
     }
 }
+
+extern f32 lbl_80409864;
+extern f32 lbl_80409868;
+extern f32 lbl_8040986C;
+extern f32 lbl_80409870;
+
+typedef struct {
+    f32 angle;
+    u8 pad04[0x1C];
+    s16 maxAngle;
+    u8 pad22[0x4];
+    s16 minAngle;
+    u8 bone;
+    u8 flags;
+    u8 pad2A[0xA];
+} RotEntry_FC1BC;
+
+typedef struct {
+    u8 pad00[0x45];
+    u8 unk45;
+    u8 pad46[0x2];
+    s16 unk48;
+    s16 unk4A;
+    u8 pad4C[0x18];
+    u8 *unk64;
+    u8 pad68[0xF00];
+    RotEntry_FC1BC rot[3];
+    u8 pad1004[0x7F];
+    u8 rotCount;
+} Actor_FC1BC;
+
+void fn_800FC1BC(u8 *arg0) {
+    Actor_FC1BC *actor = (Actor_FC1BC *)arg0;
+    f32 t;
+
+    if (actor->rotCount <= 2U) {
+        if (*(s8 *)(*(u8 **)(actor->unk64 + 0x20) + 0xCB) != -1) {
+            t = NuFsqrt((actor->rot[actor->rotCount].angle - lbl_80409864) / (lbl_80409868 - lbl_80409864));
+            if (actor->unk45 != 0 ? (actor->unk48 == 6) : (actor->unk4A == 6)) {
+                t += lbl_80408E9C * lbl_8040986C;
+                if (t > 1.0f) {
+                    t = 1.0f;
+                }
+            } else {
+                t -= lbl_80408E9C * lbl_80409870;
+                if (t < 0.0f) {
+                    t = 0.0f;
+                }
+            }
+            t *= t;
+            actor->rot[actor->rotCount].bone = *(u8 *)(*(u8 **)(actor->unk64 + 0x20) + 0xCB);
+            actor->rot[actor->rotCount].angle = lbl_80409868 * t + lbl_80409864 * (1.0f - t);
+            if (actor->rot[actor->rotCount].angle != 0.0f) {
+                actor->rot[actor->rotCount].flags = 0x21;
+                if (lbl_80409864 > lbl_80409868) {
+                    actor->rot[actor->rotCount].maxAngle = (s16)(s32)(lbl_80409864 * 10430.3779296875f);
+                    actor->rot[actor->rotCount].minAngle = (s16)(s32)(lbl_80409868 * 10430.3779296875f);
+                } else {
+                    actor->rot[actor->rotCount].maxAngle = (s16)(s32)(lbl_80409868 * 10430.3779296875f);
+                    actor->rot[actor->rotCount].minAngle = (s16)(s32)(lbl_80409864 * 10430.3779296875f);
+                }
+            }
+            actor->rotCount++;
+        }
+    }
+}
