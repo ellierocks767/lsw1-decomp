@@ -47,7 +47,7 @@ median of 48 distinct candidates per park.
 | 7 | [Sweep runtime and cache invalidation](#7-sweep-runtime-and-cache-invalidation) | score and build latency | partly fixed, #119; narrow score key is opt-in (`--narrow-cache`), measured 2026-11-30 |
 | 8 | [Functions without a source unit are not swept](#8-functions-without-a-source-unit-are-not-swept) | matched bytes per child-hour | config and force swept 2026-11-30; new strict matches 0 |
 | 9 | [Strict-only functions wait on `.rodata` layout](#9-strict-only-functions-wait-on-rodata-layout) | promoted bytes | partly fixed, numath promoted; string/double repair added, 0 further promotions (432 functions / 214,732 B strict-only) |
-| 10 | [Verification counts were mistaken for new progress](#10-verification-counts-were-mistaken-for-new-progress) | matched bytes per child-hour (accounting) | accounting fixed, #163; the structural brief is in [sprint workflow](sprint_workflow.md#matching-brief) |
+| 10 | [Verification counts were mistaken for new progress](#10-verification-counts-were-mistaken-for-new-progress) | matched bytes per child-hour (accounting) | accounting fixed, #163; late queue additions counted from the kickoff snapshot (2026-12-01); the structural brief is in [sprint workflow](sprint_workflow.md#matching-brief) |
 | 11 | [Search attempts mostly fail to compile](#11-search-attempts-mostly-fail-to-compile) | compile-error rate | fixed: searches refuse a failing seed and stop error runs; replay 47.1% → 4.1% (11×); measured 0.5%, searches 1 / 5,036; aisys pointer drafts 4/4 → 0/4 errors |
 | 12 | [Functions are parked before 25 distinct hypotheses](#12-functions-are-parked-before-25-distinct-hypotheses) | distinct candidates; park recovery | fixed: `sprint_finish.py` refuses parks under 25; measured median 48, 3 of 3 parks at the floor |
 | 13 | [Score latency is not yet measured](#13-score-latency-is-not-yet-measured) | `score_fn` latency | baseline 0.13 s median score, 0.9 s finish build |
@@ -69,7 +69,8 @@ median of 48 distinct candidates per park.
 | 29 | [Automatic ordering crossed dependencies](#29-automatic-ordering-crossed-dependencies) | usable search candidates | direct scalar/call/repeated-lvalue barriers added; native fixture wrong results 12/24 → 0/2; aliases still require review |
 | 30 | [Parallel worktrees oversubscribed the cores](#30-parallel-worktrees-oversubscribed-the-cores) | score and build latency | fixed: `tools/jobs.py` divides cores across active worktrees (floor 2); 17-worktree sweep fan-out 272 → 34 jobs |
 | 31 | [Finished claims blocked the next item in local sweeps](#31-finished-claims-blocked-the-next-item-in-local-sweeps) | candidates routed to the active sweep | fixed: `socksys-2` candidates 0 → 8 in the same worktree |
-| 32 | [Plateaued farm targets get no structural suggestions](#32-plateaued-farm-targets-get-no-structural-suggestions) | park recovery | tool ready, off by default; 0 `suggest` events in the farm log |
+| 32 | [Plateaued farm targets get no structural suggestions](#32-plateaued-farm-targets-get-no-structural-suggestions) | park recovery | first live rounds 2026-12-01: `suggest` lines 0 → 3, score gains 0, `permuter-wins` 0 |
+| 33 | [Table and frame sweep classes are tags, not causes](#33-table-and-frame-sweep-classes-are-tags-not-causes) | new strict matches (sweep) | measured 2026-12-01: 78 + 117 functions, best 88% exact; type synthesis not built |
 
 ## 1. Stale task packs change scores
 
@@ -312,6 +313,17 @@ Before → after, `matching_progress.py --strict-gap` on this build: 432 functio
 214,732 bytes → the same. Promoted by this pass: 0 functions, 0 bytes. The report's
 99–100% band is 405 functions / 209,440 bytes.
 
+**Survey by unit (2026-12-01).** On the build of `27fc379`, `--strict-gap` lists 450
+functions / 230,032 bytes. The largest strict-only units have no `.rodata` range in
+`config/GL5E4F/splits.txt`: `aisys` (58 functions, 37,576 B), `levels` (23,656 B),
+`creature` (10,140 B) and `sn_vfprintf` (10,040 B). Retail-order definitions cannot
+promote them until those ranges exist, and adding a range is a split change, which
+needs Ellie's decision. Of the code-complete units that do have a range, `apisave`
+(14 functions, 2,504 B) reached a byte-identical 660-byte `.rodata` in #333, and #329
+carries the same unit plus the `Matching` flag. `NuHGobjEval` and `nustring` stay on the
+4-mod-8 double above. The rest are not code-complete (`obstacle` 79 functions left,
+`debris` 16, `gameaiscript` 7, `gcutscn` 3), so their promotion follows plan items.
+
 ## 10. Verification counts were mistaken for new progress
 
 The 2026-11-12 Nu3d continuation exposed two separate problems. Short passes
@@ -329,6 +341,16 @@ matches. Yield and plan warnings use the latter. Old baselines and newly added
 queue entries without a baseline result remain unknown; report byte deltas
 cannot replace the strict baseline because constant-pool differences and main
 changes affect them. Historical logs are preserved, not retroactively guessed.
+
+**Later queue additions (2026-12-01).** 33 of 161 finished bench runs still read
+"new matches unknown", nearly all because a verified name joined the queue after
+kickoff (the 2026-11-30 and 2026-12-01 `data` runs, `levels-8`, `debris-1`,
+`pickups-turret`). The kickoff snapshot now also records `matched_names`: every
+function at 100% in objdiff plus the strict-only set. A later queue addition is new
+when it is in neither. Only a legacy baseline without that snapshot stays unknown.
+Before: a run with any late addition records unknown. After: it records a count
+(`tests/test_sprint_finish.py`). Older records are not backfilled; their baselines
+were deleted with their worktrees.
 
 The benchmark logs also locate the effort problem: the second nuhgobj pass made
 only 2–4 scoring calls per unfinished function, while the nuportal pass spent
@@ -976,6 +998,24 @@ logged in, so no live round was run and park recovery is unchanged. The measurem
 is a later match of a function that has a `suggest` line, counted by the park
 recovery metric.
 
+**First live rounds (2026-12-01).** One round each with `claude -p --bare --model
+sonnet --tools ""` on the three longest-plateaued targets in `farm_yield.history`:
+
+| Target | Flat runs / runs | Farm best | Round result |
+|---|---:|---:|---|
+| `NuPPLoadBuffer` | 3 / 6 | 145 | 6 of 8 candidates kept at 145; none better |
+| `Action_EngageOpponent` | 7 / 14 | 630 | 1 candidate at 639, equal to the seed's own rescore; installed as a smaller seed, no gain |
+| `Action_SnapToSockPosition` | 3 / 6 | 185 | 1 candidate at 755; nothing kept |
+
+`suggest` lines in the shared `yield.log`: 0 → 3. Score gains 0, `permuter-wins` items 0.
+Two limits showed up. The AI script targets' farm sources are 56–58 KB, so the default
+48,000-byte prompt bound refuses them; they ran with `--prompt-bytes 120000
+--candidates 1 --timeout 900`, because every candidate is a whole file. And the
+suggestion scorer rescored `Action_EngageOpponent`'s best output at 639, not the
+permuter's 630, so "at least as good as the seed" compared against a different number.
+Next step: send only the target function and the declarations it uses, and return
+function bodies instead of whole files.
+
 ### Whole-job trace and retry brief (2026-11-30)
 
 Baseline is `182fd5e` (#301 pooled scoring, #303 opt-in reduced screening,
@@ -1176,3 +1216,34 @@ Keep the float probe opt-in. It recovered a known match but failed to
 improve held-out first-pass rate. The smaller budget and abstentions are
 useful observations for routing, without evidence for replacing broad
 search or claiming a general match-rate improvement.
+
+## 33. Table and frame sweep classes are tags, not causes
+
+[Strategy](strategy.md) named `reloc:symbol+offset` and `frame:smaller-same-gprs` as the
+two largest blocker classes and proposed inferring array-of-struct types for the first
+and testing missing locals or inlined helpers for the second. A full sweep of 519
+unmatched targets on 2026-12-01 (47 min, 0 strict matches, 3 near misses ≥ 90%) gives
+these sizes, with `sweep_report.py --json`:
+
+| Class | Functions | Bytes | ≥ 80% exact | 50–80% | < 50% |
+|---|---:|---:|---:|---:|---:|
+| `reloc:symbol+offset` | 78 | 104,672 | 1 | 34 | 43 |
+| `frame:smaller-same-gprs` | 117 | 184,964 | 1 | 37 | 79 |
+
+The worked examples are already matched: `lbl_803D8280` is typed in `part.c` and
+`apimenu.c`, and neither `fn_80075C78` nor `fn_80066498` is in the unmatched sweep.
+The 78 remaining `symbol+offset` functions fold an offset into about 60 different base
+symbols. The largest group is `lbl_803E0298` with 9 users, then `lbl_801DC074` with 6
+and `lbl_801D68E0` with 5. Most symbols have a single user.
+
+The best candidate, `fn_800C169C` (398/451 exact), has one `[reloc]` row
+(`lbl_802DA750+0x18`). Its other mismatches are a reused address register that retail
+rematerialises at each call (`addi r3, r31, lbl@l` each time) and a store/compare
+chain order. In `levels`, `fn_800CC8BC` already has its row and entry types and stays
+parked on loop and register shape. Typing a table fixes one or two instructions per
+function, and none of these functions is within two instructions of a match. So
+`tools/infer_table_types.py` was not built. Ten strict matches cannot come from this
+class without the hand work the plan items already schedule.
+
+Next step: count the `[reloc]` rows per function. Build type inference only when a
+cluster has functions whose only differences are those rows.
