@@ -12241,3 +12241,42 @@ void fn_800D07B0(struct levels_d07b0_arg_s *arg0, f32 farg0, f32 farg1) {
         }
     }
 }
+
+extern s32 lbl_801A2D58[];
+extern s32 lbl_801A2D60[];
+extern const f32 lbl_801A4F04[];
+
+void VaderAInit(void)
+{
+    s32 *p = lbl_802E0BBC;
+
+    memset(p, 0, 0x28);
+    *(struct ailocator_s **)((s8 *)p + 0x20) = AIPathFindLocator(lbl_80409410->unk2E8, lbl_801A2D3C);
+    lbl_802E0BBC[0] = SetAIMessage(lbl_80408F58, (s32 *)lbl_801A2D48, 0, lbl_801A4F04[0]);
+    lbl_803EAEC4[0] = FindForceObject(lbl_80409410, lbl_801A2D58, 0);
+    lbl_803EAEC4[1] = FindForceObject(lbl_80409410, lbl_801A2D60, 0);
+}
+
+s32 MoveSplinePosition(s32 *, f32);
+extern const f32 lbl_801A4FB4[];
+
+void InitSplinePosition(s32 *arg0, void *arg1, f32 farg0, s8 arg2)
+{
+    struct nuvec_s sp8;
+    s8 *temp_r31;
+
+    if (arg0 != NULL) {
+        memset(arg0, 0, 0x1C);
+        if (arg1 != NULL && *(s16 *)arg1 > 1) {
+            *(s8 *)((s8 *)arg0 + 6) = arg2;
+            arg0[0] = (s32)arg1;
+            temp_r31 = *(s8 **)((s8 *)arg1 + 8);
+            *(f32 *)((s8 *)arg0 + 0xC) = NuVecDist((struct nuvec_s *)(temp_r31 + *(s16 *)((s8 *)arg1 + 2)), (struct nuvec_s *)temp_r31, &sp8);
+            if (farg0 > lbl_801A4FB4[0]) {
+                MoveSplinePosition(arg0, farg0);
+            } else {
+                *(struct nuvec_s *)((s8 *)arg0 + 0x10) = *(struct nuvec_s *)temp_r31;
+            }
+        }
+    }
+}
