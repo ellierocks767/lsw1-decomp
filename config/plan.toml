@@ -3381,3 +3381,7 @@ reason = "best 72/131: f31 reg reuse solved via double-read of c+0x28; remaining
 [[parked]]
 function = "NuHGobjEvalAnimBlend"
 reason = "best 59/161: struct copy of sp8 OK; extra saved reg (lis r26 hoists lbl_801A8E74 hi); next: cut hoisted symbol uses, pointer-alias layout (work/hc/NuHGobjEvalAnimBlend_best.c)"
+
+[[parked]]
+function = "fn_800EB3B8"
+reason = "best 292/360 (92.3% objdiff): compiles, only reg/sched diffs: case2 f11/f1/f12 float reg assignment (target keeps var_f11 separate via fmr), case3 zero hoist, tail fn_8000ABDC fsubs operand order; next: permuter run, try separate float var for f8005A470 result"
