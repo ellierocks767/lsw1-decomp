@@ -1953,6 +1953,112 @@ void fn_8004DE90(terrainpoly_s *poly, s32 nodeIdx)
         lbl_8040AE4C->nodes[nodeIdx].origin.z + v[0].z + n.z);
 }
 
+typedef struct TerrainSkinBone_s {
+    struct numtx_s m;
+    struct nuvec4_s scale;
+    struct nuvec4_s offset;
+} TerrainSkinBone;
+
+typedef struct TerrainSkin_s {
+    struct numtx_s *m0;
+    TerrainSkinBone *m1;
+    struct nuvec4_s (*table)[11];
+    f32 length;
+} TerrainSkin;
+
+struct nuvec_s fn_8004E434(TerrainSkin *skin, struct nuvec_s *pos, s32 mode, f32 t)
+{
+    struct nuvec4_s v;
+    struct nuvec4_s v2;
+    struct nuvec_s out;
+    struct numtx_s mtx;
+
+    switch (mode) {
+    case 1:
+        v.x = pos->x;
+        v.y = pos->y;
+        v.z = pos->z;
+        v.w = 1.0f;
+        NuVec4MtxTransformVU0(&v, &v, skin->m0);
+        out.x = v.x;
+        out.y = v.y;
+        out.z = v.z;
+        return out;
+    case 0:
+    default:
+        if (t < 0.0f) {
+            t = pos->z / skin->length;
+        }
+        if (t < 0.0f) {
+            t = 0.0f;
+        }
+        if (t > 1.0f) {
+            t = 1.0f;
+        }
+
+        v2.x = pos->x;
+        v2.y = pos->y;
+        v.x = pos->x;
+        v.y = pos->y;
+        if (skin->table != NULL) {
+            t = (f32)(s32)(t * 8.0f + 0.5f) / 8.0f;
+        } else {
+            t = (f32)(s32)(t * 10.0f + 0.5f) / 10.0f;
+        }
+
+        v2.z = pos->z - skin->length * t;
+        v.z = v2.z;
+        v2.w = 1.0f;
+        v.w = 1.0f;
+
+        if (skin->table != NULL) {
+            s32 idx = (s32)(t * 8.0f);
+            mtx._00 = skin->table[0][idx].x;
+            mtx._01 = skin->table[0][idx].y;
+            mtx._02 = skin->table[0][idx].z;
+            mtx._03 = skin->table[0][idx].w;
+            mtx._10 = skin->table[1][idx].x;
+            mtx._11 = skin->table[1][idx].y;
+            mtx._12 = skin->table[1][idx].z;
+            mtx._13 = skin->table[1][idx].w;
+            mtx._20 = skin->table[2][idx].x;
+            mtx._21 = skin->table[2][idx].y;
+            mtx._22 = skin->table[2][idx].z;
+            mtx._23 = skin->table[2][idx].w;
+            mtx._30 = skin->table[3][idx].x;
+            mtx._31 = skin->table[3][idx].y;
+            mtx._32 = skin->table[3][idx].z;
+            mtx._33 = skin->table[3][idx].w;
+        } else {
+            f32 invT = 1.0f - t;
+            s32 ang = (s32)(t * 32768.0f);
+            mtx._00 = (skin->m0->_00 * invT + skin->m1->m._00 * t) * (NuSinApprox(ang) * skin->m1->scale.x + 1.0f);
+            mtx._01 = (skin->m0->_01 * invT + skin->m1->m._01 * t) * (NuSinApprox(ang) * skin->m1->scale.x + 1.0f);
+            mtx._02 = (skin->m0->_02 * invT + skin->m1->m._02 * t) * (NuSinApprox(ang) * skin->m1->scale.x + 1.0f);
+            mtx._03 = (skin->m0->_03 * invT + skin->m1->m._03 * t) * (NuSinApprox(ang) * skin->m1->scale.x + 1.0f);
+            mtx._10 = (skin->m0->_10 * invT + skin->m1->m._10 * t) * (NuSinApprox(ang) * skin->m1->scale.y + 1.0f);
+            mtx._11 = (skin->m0->_11 * invT + skin->m1->m._11 * t) * (NuSinApprox(ang) * skin->m1->scale.y + 1.0f);
+            mtx._12 = (skin->m0->_12 * invT + skin->m1->m._12 * t) * (NuSinApprox(ang) * skin->m1->scale.y + 1.0f);
+            mtx._13 = (skin->m0->_13 * invT + skin->m1->m._13 * t) * (NuSinApprox(ang) * skin->m1->scale.y + 1.0f);
+            mtx._20 = (skin->m0->_20 * invT + skin->m1->m._20 * t) * (NuSinApprox(ang) * skin->m1->scale.z + 1.0f);
+            mtx._21 = (skin->m0->_21 * invT + skin->m1->m._21 * t) * (NuSinApprox(ang) * skin->m1->scale.z + 1.0f);
+            mtx._22 = (skin->m0->_22 * invT + skin->m1->m._22 * t) * (NuSinApprox(ang) * skin->m1->scale.z + 1.0f);
+            mtx._23 = (skin->m0->_23 * invT + skin->m1->m._23 * t) * (NuSinApprox(ang) * skin->m1->scale.z + 1.0f);
+            mtx._30 = NuSinApprox(ang) * skin->m1->offset.x + (skin->m0->_30 * invT + skin->m1->m._30 * t);
+            mtx._31 = NuSinApprox(ang) * skin->m1->offset.y + (skin->m0->_31 * invT + skin->m1->m._31 * t);
+            mtx._32 = NuSinApprox(ang) * skin->m1->offset.z + (skin->m0->_32 * invT + skin->m1->m._32 * t);
+            mtx._33 = skin->m0->_33 * invT + skin->m1->m._33 * t;
+        }
+        NuVec4MtxTransformVU0(&v, &v, &mtx);
+        break;
+    }
+
+    out.x = v.x;
+    out.y = v.y;
+    out.z = v.z;
+    return out;
+}
+
 typedef struct HVQM4RecHeader {
     u16 type;
     u16 format;
