@@ -1547,3 +1547,89 @@ chunk_next:
 
     return group_count;
 }
+
+void fn_8004F240(terrainpoly_s *poly)
+{
+    volatile f32 distBefore[4];
+    volatile f32 distAfter[4];
+    f32 sinX;
+    f32 cosX;
+    f32 sinY;
+    f32 cosY;
+    f32 rotZ;
+
+    sinX = NuSinApprox((s32)(-lbl_8040AE5C->rotationX));
+    cosX = NuCosApprox((s32)(-lbl_8040AE5C->rotationX));
+    sinY = NuSinApprox((s32)(-lbl_8040AE5C->rotationY));
+    cosY = NuCosApprox((s32)(-lbl_8040AE5C->rotationY));
+
+    distBefore[0] =
+        (poly->verts[0].x - lbl_8040AE5C->pos.x) * (poly->verts[0].x - lbl_8040AE5C->pos.x) +
+        (poly->verts[0].y - lbl_8040AE5C->pos.y) * (poly->verts[0].y - lbl_8040AE5C->pos.y) +
+        (poly->verts[0].z - lbl_8040AE5C->pos.z) * (poly->verts[0].z - lbl_8040AE5C->pos.z);
+
+    distBefore[1] =
+        (poly->verts[1].x - lbl_8040AE5C->pos.x) * (poly->verts[1].x - lbl_8040AE5C->pos.x) +
+        (poly->verts[1].y - lbl_8040AE5C->pos.y) * (poly->verts[1].y - lbl_8040AE5C->pos.y) +
+        (poly->verts[1].z - lbl_8040AE5C->pos.z) * (poly->verts[1].z - lbl_8040AE5C->pos.z);
+
+    distBefore[2] =
+        (poly->verts[2].x - lbl_8040AE5C->pos.x) * (poly->verts[2].x - lbl_8040AE5C->pos.x) +
+        (poly->verts[2].y - lbl_8040AE5C->pos.y) * (poly->verts[2].y - lbl_8040AE5C->pos.y) +
+        (poly->verts[2].z - lbl_8040AE5C->pos.z) * (poly->verts[2].z - lbl_8040AE5C->pos.z);
+
+    distBefore[3] =
+        (poly->verts[3].x - lbl_8040AE5C->pos.x) * (poly->verts[3].x - lbl_8040AE5C->pos.x) +
+        (poly->verts[3].y - lbl_8040AE5C->pos.y) * (poly->verts[3].y - lbl_8040AE5C->pos.y) +
+        (poly->verts[3].z - lbl_8040AE5C->pos.z) * (poly->verts[3].z - lbl_8040AE5C->pos.z);
+
+    {
+        f32 px = lbl_8040AE5C->pos.x;
+        f32 pz = lbl_8040AE5C->pos.z;
+        f32 py = lbl_8040AE5C->pos.y;
+        f32 dx0 = poly->verts[0].x - px;
+        f32 dz0 = poly->verts[0].z - pz;
+        f32 dx1, dz1, dx2, dz2;
+
+        lbl_8040AE5C->local_verts[0].x = dz0 * sinY + dx0 * cosY;
+        rotZ = dz0 * cosY - dx0 * sinY;
+        lbl_8040AE5C->local_verts[0].y = (poly->verts[0].y - py) * cosX - rotZ * sinX;
+        lbl_8040AE5C->local_verts[0].z = (poly->verts[0].y - py) * sinX + rotZ * cosX;
+
+        dx1 = poly->verts[1].x - px;
+        dz1 = poly->verts[1].z - pz;
+        lbl_8040AE5C->local_verts[1].x = dz1 * sinY + dx1 * cosY;
+        rotZ = dz1 * cosY - dx1 * sinY;
+        lbl_8040AE5C->local_verts[1].y = (poly->verts[1].y - py) * cosX - rotZ * sinX;
+        lbl_8040AE5C->local_verts[1].z = (poly->verts[1].y - py) * sinX + rotZ * cosX;
+
+        dx2 = poly->verts[2].x - px;
+        dz2 = poly->verts[2].z - pz;
+        lbl_8040AE5C->local_verts[2].x = dz2 * sinY + dx2 * cosY;
+        rotZ = dz2 * cosY - dx2 * sinY;
+        lbl_8040AE5C->local_verts[2].y = (poly->verts[2].y - py) * cosX - rotZ * sinX;
+        lbl_8040AE5C->local_verts[2].z = (poly->verts[2].y - py) * sinX + rotZ * cosX;
+
+        if (poly->normal2.y < 65536.0f) {
+            f32 dx3 = poly->verts[3].x - px;
+            f32 dz3 = poly->verts[3].z - pz;
+            lbl_8040AE5C->local_verts[3].x = dz3 * sinY + dx3 * cosY;
+            rotZ = dz3 * cosY - dx3 * sinY;
+            lbl_8040AE5C->local_verts[3].y = (poly->verts[3].y - py) * cosX - rotZ * sinX;
+            lbl_8040AE5C->local_verts[3].z = (poly->verts[3].y - py) * sinX + rotZ * cosX;
+        }
+    }
+
+    distAfter[0] = lbl_8040AE5C->local_verts[0].x * lbl_8040AE5C->local_verts[0].x +
+                   lbl_8040AE5C->local_verts[0].y * lbl_8040AE5C->local_verts[0].y +
+                   lbl_8040AE5C->local_verts[0].z * lbl_8040AE5C->local_verts[0].z;
+    distAfter[1] = lbl_8040AE5C->local_verts[1].x * lbl_8040AE5C->local_verts[1].x +
+                   lbl_8040AE5C->local_verts[1].y * lbl_8040AE5C->local_verts[1].y +
+                   lbl_8040AE5C->local_verts[1].z * lbl_8040AE5C->local_verts[1].z;
+    distAfter[2] = lbl_8040AE5C->local_verts[2].x * lbl_8040AE5C->local_verts[2].x +
+                   lbl_8040AE5C->local_verts[2].y * lbl_8040AE5C->local_verts[2].y +
+                   lbl_8040AE5C->local_verts[2].z * lbl_8040AE5C->local_verts[2].z;
+    distAfter[3] = lbl_8040AE5C->local_verts[3].x * lbl_8040AE5C->local_verts[3].x +
+                   lbl_8040AE5C->local_verts[3].y * lbl_8040AE5C->local_verts[3].y +
+                   lbl_8040AE5C->local_verts[3].z * lbl_8040AE5C->local_verts[3].z;
+}
