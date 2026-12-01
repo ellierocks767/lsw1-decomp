@@ -8190,3 +8190,47 @@ void fn_800FC1BC(u8 *arg0) {
         }
     }
 }
+
+extern f32 lbl_8040985C;
+extern f32 lbl_80409860;
+
+void fn_800FBF98(u8 *arg0) {
+    Actor_FC1BC *actor = (Actor_FC1BC *)arg0;
+    f32 t;
+
+    if (actor->rotCount <= 2U) {
+        if (*(s8 *)(*(u8 **)(actor->unk64 + 0x20) + 0xCA) != -1) {
+            t = NuFsqrt((actor->rot[actor->rotCount].angle - *(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x80)) /
+                        (*(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x7C) - *(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x80)));
+            if (actor->unk45 != 0 ? (actor->unk48 == 6) : (actor->unk4A == 6)) {
+                t += lbl_80408E9C * lbl_8040985C;
+                if (t > 1.0f) {
+                    t = 1.0f;
+                }
+            } else {
+                t -= lbl_80408E9C * lbl_80409860;
+                if (t < 0.0f) {
+                    t = 0.0f;
+                }
+            }
+            t *= t;
+            actor->rot[actor->rotCount].bone = *(u8 *)(*(u8 **)(actor->unk64 + 0x20) + 0xCA);
+            actor->rot[actor->rotCount].angle =
+                *(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x7C) * t +
+                *(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x80) * (1.0f - t);
+            if (actor->rot[actor->rotCount].angle != 0.0f) {
+                actor->rot[actor->rotCount].flags = 0x21;
+                if (*(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x80) > *(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x7C)) {
+                    actor->rot[actor->rotCount].maxAngle = (s16)(s32)(*(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x80) * 10430.3779296875f);
+                    actor->rot[actor->rotCount].minAngle = (s16)(s32)(*(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x7C) * 10430.3779296875f);
+                } else {
+                    actor->rot[actor->rotCount].maxAngle = (s16)(s32)(*(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x7C) * 10430.3779296875f);
+                    actor->rot[actor->rotCount].minAngle = (s16)(s32)(*(f32 *)(*(u8 **)(actor->unk64 + 0x20) + 0x80) * 10430.3779296875f);
+                }
+            } else {
+                actor->rot[actor->rotCount].flags = 0;
+            }
+            actor->rotCount++;
+        }
+    }
+}
