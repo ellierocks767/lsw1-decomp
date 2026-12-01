@@ -2987,3 +2987,91 @@ s16 fn_8005D9C0(void) {
     ((struct deb_slot_d9c0 *)lbl_80408404)[slot].unk277 = 1;
     return slot;
 }
+
+typedef union {
+    void *voidptr;
+    u32 intaddr;
+} deb_variptr_u;
+
+extern void (*fn_80009948(const char *, s32))(const char *, ...);
+extern void *fn_80039E78(void *, s32 *);
+extern void *fn_80039FAC(void *, s32 *);
+extern void *fn_8003A134(void *, s32 *);
+extern void *memset(void *, s32, u32);
+extern const char lbl_80195548[];
+extern const char lbl_80195578[];
+extern void **lbl_804083EC;
+extern s32 lbl_804083F8;
+extern debriscmd_s *lbl_8040AE84;
+extern void **lbl_8040AE88;
+extern void **lbl_8040AE8C;
+extern s32 lbl_8040AE98;
+
+void fn_8005CB34(deb_variptr_u *arg0, deb_variptr_u *arg1, s32 arg2) {
+    s32 size;
+    s32 i;
+    s32 rem;
+    u32 cur;
+    u32 end = arg1->intaddr;
+
+    lbl_804083CC = arg2;
+    memset(lbl_8040AE84, 0, (arg2 + lbl_804083D0) * 2 * sizeof(debriscmd_s));
+    memset(lbl_8040AE78, 0, (lbl_804083CC + lbl_804083D0) * 2 * sizeof(debriscmd_s *));
+    memset(lbl_8040AE88, 0, lbl_804083CC * sizeof(void *));
+    memset(lbl_8040AE8C, 0, lbl_804083D0 * sizeof(void *));
+    memset(lbl_8040AE90, 0, (lbl_804083CC + lbl_804083D0) * sizeof(debristrash2_s));
+
+    arg0->intaddr = (arg0->intaddr + 0xF) & ~0xF;
+    cur = arg0->intaddr;
+    rem = lbl_804083CC * 0x430;
+    for (i = 0; i < lbl_804083CC; i++) {
+        size = rem;
+        lbl_8040AE88[i] = fn_80039E78((void *)cur, &size);
+        cur += size;
+        rem -= size;
+    }
+
+    rem = lbl_804083D0 * 0x1B0;
+    for (i = 0; i < lbl_804083D0; i++) {
+        size = rem;
+        lbl_8040AE8C[i] = fn_80039FAC((void *)cur, &size);
+        cur += size;
+        rem -= size;
+    }
+
+    lbl_8040AE98 = 0;
+    lbl_8040AE94 = 0;
+    for (i = 0; i < lbl_804083F8; i++) {
+        lbl_804083EC[i] = fn_8003A134((void *)cur, &size);
+        cur += size;
+    }
+
+    arg0->intaddr = cur;
+    if (cur > end) {
+        fn_80009948(lbl_80195548, 0x9D0)(lbl_80195578, arg0->intaddr - end);
+    }
+
+    for (i = 0; i < 32; i++) {
+        lbl_8038E5D8[0][i] = NULL;
+        lbl_8038E5D8[1][i] = NULL;
+    }
+    lbl_8040AE7C[0] = 0;
+    lbl_8040AE7C[1] = 0;
+
+    for (i = 0; i < (lbl_804083CC + lbl_804083D0) * 2; i++) {
+        lbl_8040AE78[i] = &lbl_8040AE84[i];
+    }
+    lbl_8040AE74 = 0;
+
+    for (i = 0; i < lbl_804083CC + lbl_804083D0; i++) {
+        lbl_8040AE90[i].obj = NULL;
+        lbl_8040AE90[i].owner = NULL;
+        lbl_8040AE90[i].state = 0;
+        lbl_8040AE90[i].prev = NULL;
+        lbl_8040AE90[i].next = NULL;
+    }
+
+    for (i = 4; i >= 0; i--) {
+        lbl_8038E6D8[i] = NULL;
+    }
+}
