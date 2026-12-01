@@ -2937,3 +2937,53 @@ next:
     }
     return fn_800166C4(0, 0xC);
 }
+
+struct deb_slot_d9c0 {
+    s32 unk00[32];
+    u8 pad80[0x80];
+    s16 unk100;
+    s16 unk102;
+    s16 unk104;
+    s16 unk106;
+    s16 unk108;
+    s16 unk10A;
+    s16 unk10C;
+    s16 unk10E;
+    u8 pad110[0x162];
+    s16 unk272;
+    s8 unk274;
+    s8 unk275;
+    s8 unk276;
+    s8 unk277;
+    u8 pad278[4];
+    s32 unk27C;
+    u8 pad280[0x6C];
+};
+
+s16 fn_8005D9C0(void) {
+    s16 slot;
+    s32 i;
+    struct deb_slot_d9c0 *p;
+
+    if (lbl_8040AEB4 >= lbl_804083F0) {
+        return -1;
+    }
+    slot = lbl_804083E0[lbl_8040AEB4];
+    lbl_8040AEB4++;
+    for (i = 31; i >= 0; i--) {
+        ((struct deb_slot_d9c0 *)lbl_80408404)[slot].unk00[i] = 0;
+    }
+    p = (struct deb_slot_d9c0 *)(slot * 0x2EC + lbl_80408404);
+    p->unk100 = 0;
+    p->unk10A = 0;
+    p->unk106 = 0;
+    p->unk10C = 0;
+    p->unk10E = 0;
+    p->unk108 = 0;
+    p->unk272 = -1;
+    p->unk27C = 0;
+    p->unk274 = 1;
+    ((struct deb_slot_d9c0 *)lbl_80408404)[slot].unk276 = 1;
+    ((struct deb_slot_d9c0 *)lbl_80408404)[slot].unk277 = 1;
+    return slot;
+}
