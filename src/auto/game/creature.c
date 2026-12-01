@@ -1407,3 +1407,65 @@ void fn_800A2A9C(void)
         }
     }
 }
+
+struct cr_plane_s {
+    struct creature_vec_s pos;
+    struct creature_vec_s dir;
+};
+
+extern s32 fn_800D01C4(struct creature_vec_s *, struct creature_vec_s *, struct creature_vec_s *, struct creature_vec_s *, f32 *, f32);
+extern struct cr_plane_s lbl_803E8310;
+extern struct cr_plane_s lbl_803E8328;
+extern struct cr_plane_s lbl_803E8340;
+extern struct cr_plane_s lbl_803E8358;
+extern struct creature_vec_s lbl_803E8388;
+
+static inline void fn_800A616C_project_vel(struct creature_vec_s *out, struct creature_vec_s *vel, struct creature_vec_s *rot, f32 speed)
+{
+    f32 d = (rot->x * -vel->x + rot->y * -vel->y) + rot->z * -vel->z;
+    out->x = vel->x + rot->x * d;
+    out->y = vel->y + rot->y * d;
+    out->z = vel->z + rot->z * d;
+    out->x += rot->x * speed;
+    out->z += rot->z * speed;
+}
+
+void fn_800A616C(struct NUGAMEOBJECT_s *obj)
+{
+    struct creature_vec_s v0;
+    struct creature_vec_s rot;
+    struct creature_vec_s out;
+    struct creature_vec_s *vel = (struct creature_vec_s *)((char *)obj + 0x78);
+    struct creature_vec_s *pos = (struct creature_vec_s *)((char *)obj + 0x90);
+    f32 speed;
+    f32 count;
+
+    v0 = *vel;
+    speed = *(f32 *)((char *)obj->characterData->config + 0x18) * 5.0f;
+    count = 0.0f;
+    if (fn_800D01C4(pos, &lbl_803E8340.pos, &lbl_803E8340.dir, NULL, NULL, 0.0f)) {
+        NuVecRotateY(&rot, &lbl_803E8388, 0x6000);
+        fn_800A616C_project_vel(&out, vel, &rot, speed);
+        count += 1.0f;
+    }
+    if (fn_800D01C4(pos, &lbl_803E8328.pos, &lbl_803E8328.dir, NULL, NULL, 0.0f)) {
+        NuVecRotateY(&rot, &lbl_803E8388, 0xA000);
+        fn_800A616C_project_vel(&out, vel, &rot, speed);
+        count += 1.0f;
+    }
+    if (fn_800D01C4(pos, &lbl_803E8310.pos, &lbl_803E8310.dir, NULL, NULL, 0.0f)) {
+        NuVecRotateY(&rot, &lbl_803E8388, 0x2000);
+        fn_800A616C_project_vel(&out, vel, &rot, speed);
+        count += 1.0f;
+    }
+    if (fn_800D01C4(pos, &lbl_803E8358.pos, &lbl_803E8358.dir, NULL, NULL, 0.0f)) {
+        NuVecRotateY(&rot, &lbl_803E8388, 0xE000);
+        fn_800A616C_project_vel(&out, vel, &rot, speed);
+        count += 1.0f;
+    }
+    if (count > 0.0f) {
+        count = 1.0f / count;
+        *(f32 *)((char *)obj + 0x210) = out.x * count;
+        *(f32 *)((char *)obj + 0x218) = out.z * count;
+    }
+}
