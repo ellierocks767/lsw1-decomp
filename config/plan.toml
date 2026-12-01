@@ -3389,3 +3389,7 @@ reason = "best 292/360 (92.3% objdiff): compiles, only reg/sched diffs: case2 f1
 [[parked]]
 function = "MovePlayer_CIRCLE"
 reason = "best 147/231 (objdiff ~80%): compiles, 230 vs 231 insns; diffs: float reg numbering (kk f13 vs f12), CSE of one/zero consts, sth scheduling after SeekRot; donor opensaga move.cpp name-lead read (structure only, GC SeekRot args via f31=lbl_801A8FA4); next: permuter run, try k[] as address-taken local"
+
+[[parked]]
+function = "fn_800E83E4"
+reason = "best 230/331: mode u8 raw load differs (mr r11,r0/extsb order), frame 0x68 vs 0x70, f0 vs f13 temps in lbl_80409760 seek; next: permuter on seek block, split k[]/v[] locals"
