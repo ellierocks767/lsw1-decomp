@@ -2895,7 +2895,7 @@ reason = "not attempted (0 candidates): out of time in batch; next: recover stru
 
 [[parked]]
 function = "fn_800D963C"
-reason = "best 79/82: loop-body scheduling only (lfs of lbl_801A5518 hoisted above cmpwi on flags[i]; extsh/li r4 order in fn_800D6968 arg setup); ~20 hand variants, 2000 variant_search, 5200 permuter iters; next: inline helper for the per-icon draw or different fn_800D6968 arg types"
+reason = "retried: best 81/82: reordering fn_800D6968 float/int params (s16, f32, f32, f32, f32, s32, f32, f32, s32) fixed extsh/li r4; only lfs f5,lbl_801A5518@l(r26) scheduled before cmpwi r0,0x0 instead of after; next: branch/inline structure delaying lfs f5 past cmpwi"
 
 [[parked]]
 function = "fn_800D6F58"
