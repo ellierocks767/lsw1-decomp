@@ -3385,3 +3385,7 @@ reason = "best 59/161: struct copy of sp8 OK; extra saved reg (lis r26 hoists lb
 [[parked]]
 function = "fn_800EB3B8"
 reason = "best 292/360 (92.3% objdiff): compiles, only reg/sched diffs: case2 f11/f1/f12 float reg assignment (target keeps var_f11 separate via fmr), case3 zero hoist, tail fn_8000ABDC fsubs operand order; next: permuter run, try separate float var for f8005A470 result"
+
+[[parked]]
+function = "MovePlayer_CIRCLE"
+reason = "best 147/231 (objdiff ~80%): compiles, 230 vs 231 insns; diffs: float reg numbering (kk f13 vs f12), CSE of one/zero consts, sth scheduling after SeekRot; donor opensaga move.cpp name-lead read (structure only, GC SeekRot args via f31=lbl_801A8FA4); next: permuter run, try k[] as address-taken local"
