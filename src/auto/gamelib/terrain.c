@@ -423,7 +423,10 @@ typedef struct NUTERRAININDEXEDENTRY_s {
     u32 active;
     u8 pad44[4];
     s16 compactIndex;
-    u8 pad4A[0x22];
+    u8 pad4A[2];
+    s32 unk4c;
+    u8 pad50[0x18];
+    s32 *unk68;
 } TerrainIndexedEntry;
 
 typedef struct NUTERRAINTRACKEDENTRY_s {
@@ -1815,6 +1818,139 @@ void fn_8004DB9C(terrainpoly_s *poly, s32 nodeIdx)
             poly->normal2.y * scale + (lbl_8040AE4C->nodes[nodeIdx].origin.y + poly->verts[3].y),
             poly->normal2.z * scale + (lbl_8040AE4C->nodes[nodeIdx].origin.z + poly->verts[3].z));
     }
+}
+
+extern void NuVec4MtxTransformVU0(struct nuvec4_s *dst, struct nuvec4_s *src, struct numtx_s *m);
+
+void fn_8004DE90(terrainpoly_s *poly, s32 nodeIdx)
+{
+    struct nuvec4_s v[4];
+    struct nuvec4_s n;
+    s8 colLo = (s8)(nodeIdx & ~0xF);
+    s8 colHi = (s8)(nodeIdx << 4);
+    s32 color;
+    s32 i;
+    s32 *unk68;
+
+    unk68 = lbl_8040AE4C->indexedEntries[lbl_8040AE4C->nodes[nodeIdx].index].unk68;
+    if (unk68 != NULL && !(*unk68 & 2)) {
+        return;
+    }
+
+    color = 0xFF0000;
+    v[0].x = poly->verts[0].x;
+    v[0].y = poly->verts[0].y;
+    v[0].z = poly->verts[0].z;
+    v[0].w = 0.0f;
+    v[1].x = poly->verts[1].x;
+    v[1].y = poly->verts[1].y;
+    v[1].z = poly->verts[1].z;
+    v[1].w = 0.0f;
+    v[2].x = poly->verts[2].x;
+    v[2].y = poly->verts[2].y;
+    v[2].z = poly->verts[2].z;
+    v[2].w = 0.0f;
+    v[3].x = poly->verts[3].x;
+    v[3].y = poly->verts[3].y;
+    v[3].z = poly->verts[3].z;
+    v[3].w = 0.0f;
+    n.x = poly->normal.x * 0.4f;
+    n.y = poly->normal.y * 0.4f;
+    n.z = poly->normal.z * 0.4f;
+    n.w = 0.0f;
+
+    if (poly->flags & 0x80) {
+        color = 0xFFFF;
+    }
+
+    if (lbl_8040AE4C->indexedEntries[lbl_8040AE4C->nodes[nodeIdx].index].unk4c < 0) {
+        NuVec4MtxTransformVU0(&v[0], &v[0], (struct numtx_s *)lbl_8040AE4C->indexedEntries[lbl_8040AE4C->nodes[nodeIdx].index].active);
+        NuVec4MtxTransformVU0(&v[1], &v[1], (struct numtx_s *)lbl_8040AE4C->indexedEntries[lbl_8040AE4C->nodes[nodeIdx].index].active);
+        NuVec4MtxTransformVU0(&v[2], &v[2], (struct numtx_s *)lbl_8040AE4C->indexedEntries[lbl_8040AE4C->nodes[nodeIdx].index].active);
+        NuVec4MtxTransformVU0(&v[3], &v[3], (struct numtx_s *)lbl_8040AE4C->indexedEntries[lbl_8040AE4C->nodes[nodeIdx].index].active);
+        NuVec4MtxTransformVU0(&n, &n, (struct numtx_s *)lbl_8040AE4C->indexedEntries[lbl_8040AE4C->nodes[nodeIdx].index].active);
+    }
+
+    if (poly->normal2.y > 65535.0f) {
+        for (i = 0; i <= 1; i++) {
+            f32 ax = lbl_8040AE4C->nodes[nodeIdx].origin.x + v[0].x;
+            f32 ay = lbl_8040AE4C->nodes[nodeIdx].origin.y + v[0].y;
+            f32 az = lbl_8040AE4C->nodes[nodeIdx].origin.z + v[0].z;
+            f32 bx = lbl_8040AE4C->nodes[nodeIdx].origin.x + v[1].x;
+            f32 by = lbl_8040AE4C->nodes[nodeIdx].origin.y + v[1].y;
+            f32 bz = lbl_8040AE4C->nodes[nodeIdx].origin.z + v[1].z;
+            f32 t = (f32)i;
+            fn_8002782C(
+                color,
+                ax,
+                ay,
+                az,
+                t * (v[2].x - v[1].x) + bx,
+                t * (v[2].y - v[1].y) + by,
+                t * (v[2].z - v[1].z) + bz);
+        }
+        for (i = 0; i <= 1; i++) {
+            f32 ax = lbl_8040AE4C->nodes[nodeIdx].origin.x + v[1].x;
+            f32 ay = lbl_8040AE4C->nodes[nodeIdx].origin.y + v[1].y;
+            f32 az = lbl_8040AE4C->nodes[nodeIdx].origin.z + v[1].z;
+            f32 bx = lbl_8040AE4C->nodes[nodeIdx].origin.x + v[0].x;
+            f32 by = lbl_8040AE4C->nodes[nodeIdx].origin.y + v[0].y;
+            f32 bz = lbl_8040AE4C->nodes[nodeIdx].origin.z + v[0].z;
+            f32 t = (f32)i;
+            fn_8002782C(
+                color,
+                ax,
+                ay,
+                az,
+                t * (v[2].x - v[0].x) + bx,
+                t * (v[2].y - v[0].y) + by,
+                t * (v[2].z - v[0].z) + bz);
+        }
+    } else {
+        for (i = 0; i <= 1; i++) {
+            f32 ax = lbl_8040AE4C->nodes[nodeIdx].origin.x + v[0].x;
+            f32 ay = lbl_8040AE4C->nodes[nodeIdx].origin.y + v[0].y;
+            f32 az = lbl_8040AE4C->nodes[nodeIdx].origin.z + v[0].z;
+            f32 bx = lbl_8040AE4C->nodes[nodeIdx].origin.x + v[2].x;
+            f32 by = lbl_8040AE4C->nodes[nodeIdx].origin.y + v[2].y;
+            f32 bz = lbl_8040AE4C->nodes[nodeIdx].origin.z + v[2].z;
+            f32 t = (f32)i;
+            fn_8002782C(
+                color,
+                t * (v[1].x - v[0].x) + ax,
+                t * (v[1].y - v[0].y) + ay,
+                t * (v[1].z - v[0].z) + az,
+                t * (v[3].x - v[2].x) + bx,
+                t * (v[3].y - v[2].y) + by,
+                t * (v[3].z - v[2].z) + bz);
+        }
+        for (i = 0; i <= 1; i++) {
+            f32 ax = lbl_8040AE4C->nodes[nodeIdx].origin.x + v[0].x;
+            f32 ay = lbl_8040AE4C->nodes[nodeIdx].origin.y + v[0].y;
+            f32 az = lbl_8040AE4C->nodes[nodeIdx].origin.z + v[0].z;
+            f32 bx = lbl_8040AE4C->nodes[nodeIdx].origin.x + v[1].x;
+            f32 by = lbl_8040AE4C->nodes[nodeIdx].origin.y + v[1].y;
+            f32 bz = lbl_8040AE4C->nodes[nodeIdx].origin.z + v[1].z;
+            f32 t = (f32)i;
+            fn_8002782C(
+                color,
+                t * (v[2].x - v[0].x) + ax,
+                t * (v[2].y - v[0].y) + ay,
+                t * (v[2].z - v[0].z) + az,
+                t * (v[3].x - v[1].x) + bx,
+                t * (v[3].y - v[1].y) + by,
+                t * (v[3].z - v[1].z) + bz);
+        }
+    }
+
+    fn_8002782C(
+        (colHi << 8) + colLo,
+        lbl_8040AE4C->nodes[nodeIdx].origin.x + v[0].x,
+        lbl_8040AE4C->nodes[nodeIdx].origin.y + v[0].y,
+        lbl_8040AE4C->nodes[nodeIdx].origin.z + v[0].z,
+        lbl_8040AE4C->nodes[nodeIdx].origin.x + v[0].x + n.x,
+        lbl_8040AE4C->nodes[nodeIdx].origin.y + v[0].y + n.y,
+        lbl_8040AE4C->nodes[nodeIdx].origin.z + v[0].z + n.z);
 }
 
 typedef struct HVQM4RecHeader {
