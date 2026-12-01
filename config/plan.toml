@@ -3393,3 +3393,7 @@ reason = "best 147/231 (objdiff ~80%): compiles, 230 vs 231 insns; diffs: float 
 [[parked]]
 function = "fn_800E83E4"
 reason = "best 230/331: mode u8 raw load differs (mr r11,r0/extsb order), frame 0x68 vs 0x70, f0 vs f13 temps in lbl_80409760 seek; next: permuter on seek block, split k[]/v[] locals"
+
+[[parked]]
+function = "fn_8009C2A4"
+reason = "354/516 exact (513 vs 516 insns, -0x260 exact frame): second half (seg%step, flags64&0x800 with 1.0f, if/else-if mode 1-5, *out_mtx=mtx[1]) matches structurally; only diff is loop 2 &idx[i] GIV (r19) vs lwzx without spilling position (r4) during spl04..spl10 setup; next: keep spl10->pts in caller-saved r10/r12 or permute loop 2"
