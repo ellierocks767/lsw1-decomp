@@ -1313,3 +1313,97 @@ void fn_800A2100(void)
         }
     }
 }
+
+struct cr_vec3_s {
+    f32 x;
+    f32 y;
+    f32 z;
+};
+
+struct cr_shadow_slot_s {
+    struct cr_vec3_s pos;
+    u16 unkC;
+    u16 unkE;
+    f32 unk10;
+};
+
+struct cr_shadow_mtx_s {
+    u8 pad0[0x34];
+    f32 y;
+    u8 pad38[8];
+};
+
+struct cr_player_packet_shadow_s {
+    struct cr_shadow_slot_s slots[16];
+    u8 pad140[0x54];
+    struct cr_shadow_mtx_s mtx[16];
+    u8 pad594[0x243];
+    u8 unk7D7;
+};
+
+extern void fn_80027C58(struct cr_vec3_s *, s32, f32, u16, s32, u16);
+
+static inline s32 fn_800A2A9C_should_skip(struct NUGAMEOBJECT_s *obj, s32 j)
+{
+    switch (*(s16 *)((char *)obj + 0x1074)) {
+    case 0xF:
+        if (j == 6
+            && fn_80095630((char *)obj + 8, 1, 1, 0) == 0
+            && fn_80095630((char *)obj + 8, 5, 1, 0) == 0
+            && fn_80095630((char *)obj + 8, 0xD, 1, 0) == 0) {
+            return 1;
+        }
+        break;
+    case 0x1D:
+    case 0x1E:
+        if (j == 5 && ((struct cr_player_packet_shadow_s *)obj->playerPacket)->unk7D7 <= 2) {
+            return 1;
+        }
+        break;
+    }
+    return 0;
+}
+
+void fn_800A2A9C(void)
+{
+    s32 i;
+    struct NUGAMEOBJECT_s *obj = lbl_80409430;
+
+    for (i = 0; i < lbl_8040B058; i++, obj++) {
+        if ((obj->flags20C & 0x80080000) == 0x80080000 && obj->unk28F == 0) {
+            if (!(obj->characterData->flags04 & 0x40000)) {
+                if (*(f32 *)((char *)obj + 0x1050) > 0.0f && obj->drawResult != 0 && *(u16 *)((char *)obj + 0x1072) != 0) {
+                    s32 shadow = (*(u8 *)((char *)obj->characterData->config + 0xC4) > 0xFE)
+                        ? *(u8 *)(*(char **)((char *)lbl_80409410 + 0x1A8) + 0x42)
+                        : *(u8 *)((char *)obj->characterData->config + 0xC4);
+                    if (shadow > 0) {
+                        f32 scale = *(f32 *)((char *)obj + 0x1054);
+                        if (scale > 0.0f) {
+                            f32 baseAlpha;
+                            scale *= *(f32 *)((char *)obj + 0xB8);
+                            baseAlpha = (f32)shadow * *(f32 *)((char *)obj + 0x1050);
+                            {
+                                s32 j;
+                                struct cr_shadow_slot_s *slot = (struct cr_shadow_slot_s *)obj->playerPacket;
+
+                                for (j = 0; j < 16; j++, slot++) {
+                                    if (!fn_800A2A9C_should_skip(obj, j)) {
+                                        if (slot->pos.y != 2000000.0f && slot->unk10 > 0.0f) {
+                                            if (slot->pos.y <= ((struct cr_player_packet_shadow_s *)obj->playerPacket)->mtx[j].y + 0.025f) {
+                                                struct cr_vec3_s pos;
+                                                pos.x = slot->pos.x;
+                                                pos.y = slot->pos.y + lbl_8040904C;
+                                                pos.z = slot->pos.z;
+                                                fn_80027C58(&pos, (s32)(baseAlpha * slot->unk10), scale, slot->unkC, 0, slot->unkE);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
