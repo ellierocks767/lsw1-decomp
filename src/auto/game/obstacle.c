@@ -8636,3 +8636,291 @@ void fn_800FDDF4(u8 *arg0) {
         }
     }
 }
+
+void ForcePushCode(u8 *, s32, s32, s32);
+void LightSabreLightCode(u8 *);
+void SwipeCode(u8 *, s32, s32);
+void fn_800AC534(s32, s32 *, s32 *, s32);
+s32 fn_800AC658(u8 *);
+void fn_800F0504(u8 *, s32);
+void fn_800F08B0(u8 *, s32, s32, s32);
+void fn_800F13BC(u8 *, s32, s32);
+void fn_800F22E4(u8 *, s32, s32, s32, s32);
+void fn_800F4E8C(u8 *, s32, s32, s32);
+void fn_800F5C34(u8 *, s32, s32);
+void fn_800F72B8(u8 *, s32, s32);
+extern f32 lbl_801A9694[];
+
+void Move_JEDI(u8 *arg0) {
+    s32 hitEffect;
+    s32 glowModel;
+    u8 flags[2];
+    s32 *pad;
+    s32 pressedSpecial;
+    s32 pressedAction;
+    s32 pressedJump;
+    s32 heldSpecial;
+    s32 heldAction;
+    s32 heldJump;
+    s32 special2;
+    u8 *ai;
+    u8 saberFlags;
+    u8 hasSwing;
+    s32 hasGlow;
+    s32 i;
+
+    pad = *(s32 **)(*(u8 **)(arg0 + 0xEEC) + 0x61C);
+    pressedAction = pad[2] & 0x40;
+    pressedJump = pad[2] & 0x20;
+    pressedSpecial = pad[2] & 0x80;
+    heldAction = pad[1] & 0x40;
+    heldJump = pad[1] & 0x20;
+    heldSpecial = pad[1] & 0x80;
+
+    ResetCode(arg0);
+    ApplyGravity((s32)arg0, 0, 0, 0.0f, 8.0f);
+
+    if (*(s16 *)(arg0 + 0x1074) == 0x71) {
+        (*(u8 **)(arg0 + 0xEEC))[0x7B4] = 1;
+        *(u32 *)(arg0 + 0xF24) |= 0x10000000;
+    }
+
+    if (lbl_801D59B6[0] != 0) {
+        hitEffect = 3;
+        glowModel = 0xF2;
+    } else if (*(s16 *)(arg0 + 0x1074) == 0x75) {
+        fn_800AC534(0x75, &hitEffect, &glowModel, (*(u32 *)(arg0 + 0xF28) >> 18) & 1);
+    } else if (fn_800AC658(arg0) != 0) {
+        hitEffect = 1;
+        glowModel = 0xEC;
+    } else {
+        u8 *cdata = *(u8 **)(arg0 + 0x64);
+        hitEffect = *(s8 *)(*(u8 **)(cdata + 0x20) + 0xE4);
+        if (*(s16 *)(arg0 + 0x1074) != 0x4A) {
+            glowModel = *(s16 *)(*(u8 **)(cdata + 0x20) + 0xC0);
+        } else {
+            glowModel = -1;
+        }
+    }
+
+    if ((*(u8 **)(arg0 + 0xEEC))[0x7DF] == 0x19) {
+        *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x714) -= lbl_80408E9C;
+        if (*(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x714) <= lbl_801A9694[0]) {
+            *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) = -1;
+        }
+    }
+
+    if ((*(u8 **)(arg0 + 0xEEC))[0x7DF] == 0x26) {
+        if (*(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x714) > 0.0f) {
+            *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x714) -= lbl_80408E9C;
+        }
+        if (*(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x714) <= 0.0f && arg0[0x285] != 0) {
+            *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) = -1;
+            *(f32 *)(arg0 + 0x78) = 0.0f;
+            *(f32 *)(arg0 + 0x80) = 0.0f;
+        }
+    }
+
+    ForcedBackCode(arg0);
+    fn_800EC0A0(arg0);
+
+    if (*(s16 *)(arg0 + 0x1074) == 0x4A) {
+        fn_800ED4A0(arg0, heldJump);
+    }
+
+    if (*(s16 *)(arg0 + 0x1074) == 0x71) {
+        fn_800ED648(arg0, pressedJump, heldJump, 0, pressedAction, heldAction, hitEffect);
+    } else {
+        fn_800ED648(arg0, pressedJump, heldJump, 0xB, pressedAction, heldAction, hitEffect);
+    }
+
+    if (*(s16 *)(arg0 + 0x1074) != 0x4A && *(s16 *)(arg0 + 0x1074) != 0x71 && *(s16 *)(arg0 + 0x1074) != 0x75) {
+        if (*(u32 *)(*(u8 **)(arg0 + 0x64) + 4) & 4) {
+            fn_800F72B8(arg0, pressedSpecial, glowModel);
+        }
+        ((void (*)(u8 *, s32, s32, s32))fn_800F68D8)(arg0, pressedSpecial, heldSpecial, glowModel);
+        fn_800F4E8C(arg0, pressedSpecial, heldSpecial, glowModel);
+        ForcePushCode(arg0, pressedSpecial, heldSpecial, glowModel);
+        fn_800F5C34(arg0, pressedSpecial, glowModel);
+    }
+
+    if (*(s16 *)(arg0 + 0x1074) != 0x75) {
+        ((void (*)(u8 *, s32, s32, s32, s32))ForceCode)(
+            arg0, pressedSpecial, heldSpecial, glowModel,
+            *(s16 *)(arg0 + 0x1074) != 0x4A && *(s16 *)(arg0 + 0x1074) != 0x71
+        );
+        fn_800F7B44(arg0, glowModel);
+    }
+
+    fn_800F0504(arg0, heldAction);
+    if (*(s16 *)(arg0 + 0x1074) != 0x71) {
+        fn_800EFE7C(arg0);
+        fn_800F01C4(arg0);
+        fn_800ED214(arg0);
+    }
+
+    if ((*(u8 **)(arg0 + 0xEEC))[0x7DF] == 0x1C) {
+        if (*(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x6F4) > 0.0f) {
+            *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x6F4) -= lbl_80408E9C;
+        } else if (heldAction == 0) {
+            *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) = -1;
+        }
+    }
+
+    fn_800F08B0(arg0, pressedAction, heldAction, pressedJump);
+    SwipeCode(arg0, pressedAction, heldAction);
+    fn_800F22E4(arg0, pressedAction, heldAction, pressedJump, pressedSpecial);
+    FallLandCode(arg0);
+
+    special2 = 0;
+    {
+        s16 id = *(s16 *)(arg0 + 0x1074);
+        if ((id == 0x23 || id == 0x53 || id == 0x4A || id == 0xE || id == 6) &&
+            (*(u8 **)(arg0 + 0xEEC))[0x7DF] == 0 && (*(u8 **)(arg0 + 0xEEC))[0x7BE] == 3) {
+            (*(u8 **)(arg0 + 0xEEC))[0x7D0] |= 2;
+        } else if (*(s16 *)(arg0 + 0x1074) == 0x4A &&
+                   (*(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 0x1C || *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 0xD) &&
+                   *(s16 *)(*(u8 **)(arg0 + 0xEEC) + 0x796) == 0x1D) {
+            special2 = 1;
+            (*(u8 **)(arg0 + 0xEEC))[0x7D0] |= 2;
+        } else if (*(s16 *)(arg0 + 0x1074) == 0x71 &&
+                   (*(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 0x1C || *(s8 *)(*(u8 **)(arg0 + 0xEEC) + 0x7DF) == 0xD) &&
+                   (*(s16 *)(*(u8 **)(arg0 + 0xEEC) + 0x796) == 0x1D || *(s16 *)(*(u8 **)(arg0 + 0xEEC) + 0x796) == 0x1E)) {
+            (*(u8 **)(arg0 + 0xEEC))[0x7D0] |= 2;
+        }
+    }
+
+    flags[0] = (*(u8 **)(arg0 + 0xEEC))[0x7D0];
+    flags[1] = (*(u8 **)(arg0 + 0xEEC))[0x7D0];
+    ai = *(u8 **)(arg0 + 0xEEC);
+    saberFlags = ai[0x7D0];
+    hasSwing = saberFlags & 4;
+    hasGlow = saberFlags & 2;
+
+    switch (*(s16 *)(arg0 + 0x1074)) {
+    default:
+        fn_800F13BC(arg0, 0, hitEffect);
+        break;
+    case 0x8:
+        fn_800F13BC(arg0, 0, hitEffect);
+        (*(u8 **)(arg0 + 0xEEC))[0x7D0] = 1;
+        fn_800F13BC(arg0, 1, hitEffect);
+        break;
+    case 0x4A: {
+        s32 s2 = -1;
+        s32 s1 = -1;
+        if (hasSwing) {
+            s8 st = *(s8 *)(ai + 0x7DF);
+            if (st == 0xE) {
+                s1 = 0;
+                s2 = 2;
+            } else if (st == 0x13) {
+                s1 = 2;
+                s2 = 3;
+            } else {
+                switch (*(s16 *)(ai + 0x798)) {
+                case 0x33:
+                    s1 = 0;
+                    break;
+                case 0x34:
+                    s1 = 3;
+                    break;
+                case 0x35:
+                    s1 = 3;
+                    break;
+                case 0x36:
+                    s1 = 0;
+                    s2 = 2;
+                    break;
+                case 0x37:
+                    s1 = 0;
+                    s2 = 2;
+                    break;
+                case 0x38:
+                    s1 = 0;
+                    s2 = 2;
+                    break;
+                case 0x39:
+                    s1 = 0;
+                    s2 = 2;
+                    break;
+                case 0x3B:
+                    s1 = 0;
+                    s2 = 1;
+                    break;
+                case 0x3C:
+                    s1 = 2;
+                    s2 = 3;
+                    break;
+                case 0x3D:
+                    s1 = 2;
+                    s2 = 3;
+                    break;
+                case 0x3E:
+                    s1 = 2;
+                    break;
+                case 0x3F:
+                    s1 = 2;
+                    break;
+                case 0x40:
+                    s1 = 2;
+                    break;
+                case 0x41:
+                    s1 = 2;
+                    break;
+                }
+            }
+        }
+        for (i = 0; i < 4; i++) {
+            if (special2 && i == 2) {
+                hasGlow = 0;
+            }
+            (*(u8 **)(arg0 + 0xEEC))[0x7D0] = hasGlow | 1;
+            if (hasSwing && (i == s1 || i == s2)) {
+                (*(u8 **)(arg0 + 0xEEC))[0x7D0] = (u8)hasSwing | (*(u8 **)(arg0 + 0xEEC))[0x7D0];
+            }
+            if ((*(u8 **)(arg0 + 0xEEC))[0x7DF] == 0x13) {
+                if (i == 2 || i == 3) {
+                    (*(u8 **)(arg0 + 0xEEC))[0x7D0] |= 2;
+                } else {
+                    (*(u8 **)(arg0 + 0xEEC))[0x7D0] &= ~2;
+                }
+            }
+            fn_800F13BC(arg0, i, hitEffect);
+        }
+        break;
+    }
+    case 0x71: {
+        s8 st = *(s8 *)(ai + 0x7DF);
+        if (st == 5) {
+            if (hasSwing) {
+                if (ai[0x7E2] == 2) {
+                    flags[0] &= ~4;
+                    flags[1] |= 4;
+                } else {
+                    flags[0] |= 4;
+                    flags[1] &= ~4;
+                }
+            }
+        } else if (st == 0 && ai[0x7BE] == 4) {
+            flags[0] |= 2;
+            flags[1] |= 2;
+        }
+        for (i = 0; i < 2; i++) {
+            (*(u8 **)(arg0 + 0xEEC))[0x7D0] = flags[i];
+            fn_800F13BC(arg0, i, hitEffect);
+        }
+        break;
+    }
+    }
+
+    LightSabreLightCode(arg0);
+    arg0[0x1083] = 0;
+    if (*(u32 *)(*(u8 **)(arg0 + 0x64) + 4) & 0x100000) {
+        fn_800FBB08(arg0);
+    } else {
+        fn_800FB6B0(arg0);
+    }
+    fn_800FBF98(arg0);
+    fn_800FC1BC(arg0);
+}
