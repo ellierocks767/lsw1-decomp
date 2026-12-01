@@ -1213,3 +1213,103 @@ void fn_800A2D48(char *obj)
     *(u32 *)(obj + 0x1060) |= 1 << d.v[fn_800B9ED4() / 32768];
     *(u32 *)(obj + 0x1060) |= 1 << e.v[fn_800B9ED4() / 32768];
 }
+
+struct cr_char_data_s {
+    u8 pad0[0xC0];
+    u16 unkC0;
+    u8 padC2[0x22];
+    u8 unkE4;
+    u8 padE5[7];
+};
+
+struct cr_char_entry_s {
+    s32 unk0;
+    u8 pad4[0x10];
+    void *unk14;
+    void *unk18;
+    u8 pad1C[4];
+    struct cr_char_data_s *unk20;
+    u8 pad24[0x24];
+};
+
+extern void fn_80103988(void);
+extern void fn_801039D0(void);
+extern struct cr_char_data_s lbl_801D2CE4;
+extern struct cr_char_entry_s lbl_801D2DD0[];
+extern struct cr_char_data_s lbl_803E05F0[];
+
+static inline void fn_800A2100_get_saber_info(s32 idx, s32 *a, s32 *b)
+{
+    switch (idx) {
+    case 0x03:
+    case 0x0F:
+    case 0x6D:
+    case 0x70:
+        *a = 1;
+        *b = 0xEC;
+        break;
+    case 0x04:
+    case 0x05:
+    case 0x0D:
+    case 0x5B:
+    case 0x5C:
+    case 0x61:
+    case 0x6E:
+    case 0x6F:
+        *a = 2;
+        *b = 0xF0;
+        break;
+    case 0x75:
+        *a = 2;
+        *b = 0xF0;
+        break;
+    case 0x06:
+    case 0x08:
+    case 0x0E:
+    case 0x4A:
+    case 0x4E:
+        *a = 0;
+        *b = 0xEE;
+        break;
+    case 0x23:
+    case 0x53:
+    case 0x71:
+        *a = 3;
+        *b = 0xF2;
+        break;
+    default:
+        *a = -1;
+        *b = -1;
+        break;
+    }
+}
+
+void fn_800A2100(void)
+{
+    s32 i;
+    s32 a;
+    s32 b;
+
+    for (i = 0; i < 0x85; i++) {
+        lbl_803E05F0[i] = lbl_801D2CE4;
+        lbl_801D2DD0[i].unk20 = &lbl_803E05F0[i];
+        if (lbl_801D2DD0[i].unk0 == -1) {
+            lbl_801D2DD0[i].unk0 = 1;
+        }
+        if (lbl_801D2DD0[i].unk20 == NULL) {
+            lbl_801D2DD0[i].unk20 = &lbl_801D2CE4;
+        }
+        if (lbl_801D2DD0[i].unk14 == NULL) {
+            lbl_801D2DD0[i].unk14 = fn_80103988;
+        }
+        if (lbl_801D2DD0[i].unk18 == NULL) {
+            lbl_801D2DD0[i].unk18 = fn_801039D0;
+        }
+        fn_800A2100_get_saber_info(i, &a, &b);
+        {
+            struct cr_char_data_s *d = &lbl_803E05F0[i];
+            d->unkE4 = a;
+            d->unkC0 = b;
+        }
+    }
+}
