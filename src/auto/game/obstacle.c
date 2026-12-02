@@ -1910,7 +1910,7 @@ static inline void SetObstacleStateVisibility(u8 *obstacle, s32 visible)
     }
 }
 
-s32 fn_80107BFC(void *, void *, s32);
+void fn_80107BFC(u8 *, u8 *, const char *);
 
 struct nuvec_s {
     f32 x, y, z;
@@ -10802,4 +10802,90 @@ void fn_800FC72C(u8 *actor)
     }
     fn_800FBF98(actor);
     fn_800FC1BC(actor);
+}
+
+extern const f32 lbl_801A9C10[];
+extern const f32 lbl_801A9C14[];
+extern u8 lbl_803EACC4[];
+
+struct NUFORCEOBJECT_s;
+struct CutSceneState;
+struct gcut_instance_view;
+
+void fn_801268CC(struct NUFORCEOBJECT_s *);
+struct gcut_instance_view *fn_8011EBF4(struct CutSceneState *, s32);
+void NuAnimDataFixPtrs(struct gcut_instance_view *);
+
+struct ObstaclePartAnim {
+    u8 pad[0x4C];
+    f32 frame;
+    u32 flags;
+};
+
+struct ObstacleActivationPart {
+    struct NUFORCEOBJECT_s *force;
+    u8 pad04[4];
+    struct ObstaclePartAnim *animation;
+    u8 pad0C[0x20];
+    u8 flags;
+    u8 pad2D[7];
+};
+
+void fn_80107BFC(u8 *scene, u8 *obstacle, const char *name)
+{
+    s32 i;
+    s32 index;
+
+    if (obstacle == NULL) {
+        obstacle = scene_find(scene, name);
+        if (obstacle == NULL) {
+            return;
+        }
+    }
+    obstacle[0x23] = 1;
+    i = 0;
+    if (i < obstacle[0x1E]) {
+        struct ObstacleActivationPart *part = (void *)(obstacle + 0xAC);
+        s32 offset = 0;
+        f32 start = lbl_801A9C10[0];
+        f32 end = lbl_801A9C14[0];
+
+        do {
+            if (part->flags & 8) {
+                struct NUFORCEOBJECT_s *force = part->force;
+                if (force != NULL && (*(u32 *)(obstacle + 0x18) & 0x01000000)) {
+                    fn_801268CC(force);
+                }
+            } else {
+                struct ObstaclePartAnim *anim;
+                register struct ObstaclePartAnim **firstSlot asm("r9") =
+                    &((struct ObstacleActivationPart *)(obstacle + 0xAC))->animation;
+                u8 *reloadBase = (u8 *)firstSlot;
+
+                /* Preserve the indexed-load base for the later animation reloads. */
+                asm("" : "+r"(firstSlot));
+                anim = *(struct ObstaclePartAnim **)((u8 *)firstSlot + offset);
+                if (anim != NULL) {
+                    anim->flags |= 0x80000000;
+                    if (obstacle[0x22] == 2 &&
+                        ((anim = *(struct ObstaclePartAnim **)(reloadBase + offset))->flags & 0x10000000)) {
+                        anim->frame = start;
+                    } else {
+                        (*(struct ObstaclePartAnim **)(reloadBase + offset))->frame = end;
+                    }
+                }
+            }
+            i++;
+            part++;
+            offset += sizeof(*part);
+        } while (i < obstacle[0x1E]);
+    }
+    index = (s8)obstacle[0x70];
+    if (index != -1) {
+        struct gcut_instance_view *instance = fn_8011EBF4((struct CutSceneState *)scene, index);
+        if (instance != NULL && obstacle[0x70] != 0x33) {
+            NuAnimDataFixPtrs(instance);
+        }
+        lbl_803EACC4[(s8)obstacle[0x70]] = 1;
+    }
 }
