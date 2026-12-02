@@ -3457,3 +3457,11 @@ reason = "best 242/530: repaired the indirect-call type, sound arguments and flo
 [[parked]]
 function = "NewScanRot"
 reason = "best 604/1079 exact (objdiff 88.9%, 29 candidates): mismatch FPR priority for x0/z0/x1/z1 (target f24/f25=x0/z0, mine f26/f27) and nxform spilled at 0x48(r1) (frame 0xe8 vs 0xe0); next: permuter on typed body (terrain structs now in src)"
+
+[[parked]]
+function = "fn_8005CDF4"
+reason = "best 269/572 (frame 0x50 matches, 580 vs 572 insns): the allocator/memset/struct-copy skeleton matches but callee-saved priority differs (&sp8 and the lbl_804083FC/lbl_8038E6EC table address are hoisted into callee-saved regs where retail rematerializes), the first fill loop loads lbl_8040AE9C/AEA0 outside the i<n guard and the 6 DebMtl clone blocks load src, set constants, then store the previous result; 400 variant_search variants and 15 hand candidates; next: retype lbl_8040AE9C/AEA0 as pointers (strict aliasing) and use a static inline clone helper with lis/lwz@l table access, then permuter burst"
+
+[[parked]]
+function = "fn_8005F254"
+reason = "best 366/840 exact (m2c draft + do-while(0) in slot search, 460 variants): retail keeps spC on the stack at 0xc(r1) (mine uses a register), hoists lbl_801BB3D8/lbl_801BB40C addresses into r19/r18 before the slot loop and uses r14/r24/r25/r15 for args 4-7; mine allocates fewer callee-saved regs; next: type the slot struct (0x2EC debris fx) and hand-write the two 12/32-wide block-grow loops via shared inline helpers, then permuter burst"
