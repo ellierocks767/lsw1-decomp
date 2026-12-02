@@ -232,6 +232,13 @@ The same change merged dtk's interior `.bss` labels into the two arrays audio de
 (`mulli 0x3EC`), ending exactly at the next declared symbol, `lbl_803AACAC`. Only
 audio's retail code references the removed labels.
 
+The copy alone is not enough evidence. gcutscn, nurndr, ngc_video, apiobject, NGCSound,
+force and NGCStreaming also start 4 mod 8 with a copy 0x4C earlier, but their retail
+`0x43300000` constants sit 4 mod 8 in absolute address. Moving those starts makes the
+constants 4 mod 8 inside the section, which the build never emits, and nurndr's copy
+belongs to promoted `nutex`. Move a start only when the unit's retail doubles are
+8-aligned in absolute address.
+
 Pinned ProDG 3.9.3 (`cc1` SN BUILD v1.76), with the wrapper's `-O2`, gives these
 results for `use("a string", 123.456)`:
 
