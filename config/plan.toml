@@ -2328,7 +2328,7 @@ reason = "Best 216/336 (nuportal pass 2, 393 distinct compiled candidates). Temp
 
 [[parked]]
 function = "drawClippedPortal"
-reason = "Best 132/137 (nuportal pass 2, 185 distinct compiled candidates). First debug-edge loop swaps address registers and loads float arguments in a different order; next: recover the array-element pointer or debug-line inline boundary."
+reason = "retried: Best 133/137 (58 distinct compiled candidates): reading the first edge endpoint in Z, Y, X order matches that block; only the zero-literal base and hits Z-field base swap r20/r21. Next: trace both pseudos through ProDG global allocation and vary the lifetime of the clipping-distance zero across the plane loop."
 
 [[parked]]
 function = "fn_80074A1C"
