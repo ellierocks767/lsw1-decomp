@@ -2884,7 +2884,7 @@ reason = "best 242/303: fixed-stride minikit models and signed angle updates fit
 
 [[parked]]
 function = "fn_800DCFC4"
-reason = "best 124/129: materialized selection boolean adds seven instructions; next: preserve the raw selection comparison in CR4 while keeping the two ID slots at stack 0x10"
+reason = "retried: Best 126/129 (268 distinct compiled candidates): two signed predicates on the same selection put the raw compare in CR4 and preserve IDs at stack 0x10, but emit an extra branch and schedule the ID cursor copy early; a single zero test instead spills the hoisted CC pseudo through mfcr/mtcrf. Next: trace why one use makes ProDG choose the GPR class and look for an equivalent source form whose second use disappears after allocation."
 
 [[parked]]
 function = "fn_800DF360"
