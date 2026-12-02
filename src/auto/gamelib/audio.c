@@ -1812,3 +1812,411 @@ void fn_8006B328(s32 id, void *pos_arg, f32 a, f32 b)
         }
     }
 }
+
+extern f32 fn_8006F28C(void);
+extern s32 fn_8006F37C(void);
+extern s32 fn_8006F55C(void);
+extern u8 fn_8006F71C(void);
+extern void fn_8006F7E8(char *, s32);
+
+struct ParticleColorKey {
+    f32 time;
+    u8 r;
+    u8 g;
+    u8 b;
+    u8 a;
+};
+
+struct ParticleFloatKey {
+    f32 time;
+    f32 val;
+};
+
+struct ParticleSoundEntry {
+    s32 id;
+    s32 unk4;
+    s32 unk8;
+};
+
+struct ParticleDef {
+    char name[0x10];
+    s8 unk10;
+    u8 pad11;
+    s16 unk12;
+    s16 unk14;
+    u8 pad16[2];
+    f32 unk18;
+    f32 unk1C;
+    f32 unk20;
+    f32 unk24;
+    f32 unk28;
+    u8 unk2C;
+    u8 unk2D;
+    u8 unk2E;
+    u8 unk2F;
+    f32 unk30;
+    f32 unk34;
+    f32 unk38;
+    f32 unk3C;
+    f32 unk40;
+    f32 unk44;
+    f32 unk48;
+    f32 unk4C;
+    f32 unk50;
+    f32 unk54;
+    f32 unk58;
+    f32 unk5C;
+    f32 unk60;
+    f32 unk64;
+    f32 unk68;
+    f32 unk6C;
+    f32 unk70;
+    f32 unk74;
+    f32 unk78;
+    f32 unk7C;
+    f32 unk80;
+    f32 unk84;
+    f32 unk88;
+    f32 unk8C;
+    f32 unk90;
+    f32 unk94;
+    f32 unk98;
+    f32 unk9C;
+    f32 unkA0;
+    f32 unkA4;
+    s16 unkA8;
+    u8 unkAA;
+    u8 unkAB;
+    f32 unkAC;
+    f32 unkB0;
+    f32 unkB4;
+    f32 unkB8;
+    f32 unkBC;
+    struct ParticleColorKey col[8];
+    struct ParticleFloatKey arr100[8];
+    f32 unk140;
+    f32 unk144;
+    f32 unk148;
+    f32 unk14C;
+    struct ParticleFloatKey arr150[8];
+    struct ParticleFloatKey arr190[8];
+    f32 unk1D0;
+    f32 unk1D4;
+    struct ParticleFloatKey arr1D8[8];
+    struct ParticleFloatKey arr218[8];
+    struct ParticleFloatKey arr258[8];
+    f32 unk298;
+    f32 unk29C;
+    f32 unk2A0;
+    f32 unk2A4;
+    u8 pad2A8[4];
+    struct ParticleFloatKey arr2AC[8];
+    u8 unk2EC;
+    u8 unk2ED;
+    u8 unk2EE;
+    u8 unk2EF;
+    f32 unk2F0;
+    f32 unk2F4;
+    f32 unk2F8;
+    f32 unk2FC;
+    f32 unk300;
+    f32 unk304;
+    struct ParticleFloatKey arr308[8];
+    struct ParticleFloatKey arr348[8];
+    struct ParticleFloatKey arr388[8];
+    s16 unk3C8[8];
+    struct ParticleSoundEntry sounds[4];
+    s16 unk408;
+    s16 unk40A;
+    f32 unk40C;
+    f32 unk410;
+    f32 unk414;
+};
+
+void fn_80069C40(struct ParticleDef *p, s32 version, s8 arg2)
+{
+    struct nuvec_s dummy;
+    s32 i;
+    s32 val;
+    s32 count;
+    char buf[16];
+
+    fn_8006F7E8(p->name, 0x10);
+    p->unk10 = arg2;
+    if (version <= 0x1B) {
+        val = fn_8006F55C();
+        if (val > 0) {
+            p->unk14 = val * 0x3C;
+        } else if (val < 0) {
+            p->unk14 = 0x3C / -val;
+        } else {
+            p->unk14 = 0;
+        }
+    } else {
+        p->unk14 = fn_8006F55C();
+    }
+    p->unk12 = fn_8006F55C();
+    if (version <= 0x1B) {
+        p->unk18 = (f32)fn_8006F55C() / 60.0f;
+        p->unk1C = (f32)fn_8006F55C() / 60.0f;
+        p->unk20 = (f32)fn_8006F55C() / 60.0f;
+        p->unk24 = (f32)fn_8006F55C() / 60.0f;
+        p->unk28 = (f32)fn_8006F55C() / 60.0f;
+    } else {
+        p->unk18 = fn_8006F28C();
+        p->unk1C = fn_8006F28C();
+        p->unk20 = fn_8006F28C();
+        p->unk24 = fn_8006F28C();
+        p->unk28 = fn_8006F28C();
+    }
+    p->unk2C = fn_8006F71C();
+    p->unk2D = fn_8006F71C();
+    p->unk2E = fn_8006F71C();
+    p->unk2F = fn_8006F71C();
+    p->unk30 = fn_8006F28C();
+    if (version <= 5) {
+        p->unk34 = 0.0f;
+        p->unk38 = 25.0f;
+    } else {
+        p->unk34 = fn_8006F28C();
+        p->unk38 = fn_8006F28C();
+    }
+    if (version <= 9) {
+        p->unk3C = 0.0f;
+    } else {
+        p->unk3C = fn_8006F28C();
+    }
+    if (version <= 0x16) {
+        p->unk40 = 0.0f;
+    } else {
+        p->unk40 = fn_8006F28C();
+    }
+    if (version > 0x17) {
+        p->unk44 = fn_8006F28C();
+    } else {
+        p->unk44 = 0.5f;
+    }
+    if (version <= 6) {
+        fn_8006F37C();
+        fn_8006F37C();
+    }
+    p->unk48 = fn_8006F28C();
+    p->unk4C = fn_8006F28C();
+    p->unk50 = fn_8006F28C();
+    p->unk54 = fn_8006F28C();
+    if (version <= 0x11) {
+        dummy.x = fn_8006F28C();
+        dummy.y = fn_8006F28C();
+        dummy.z = fn_8006F28C();
+    }
+    p->unk58 = fn_8006F28C();
+    p->unk5C = fn_8006F28C();
+    p->unk60 = fn_8006F28C();
+    if (version <= 0x11) {
+        dummy.x = fn_8006F28C();
+        dummy.y = fn_8006F28C();
+        dummy.z = fn_8006F28C();
+    }
+    if ((version == 0x12 || version == 0x13) && p->unk2C == 6) {
+        p->unk54 *= 2.0f;
+        p->unk60 *= 2.0f;
+    }
+    if (version > 0x1C) {
+        p->unk64 = fn_8006F28C();
+        p->unk68 = fn_8006F28C();
+        p->unk6C = fn_8006F28C();
+    } else {
+        p->unk6C = 0.0f;
+        p->unk68 = 0.0f;
+        p->unk64 = 0.0f;
+    }
+    p->unk70 = fn_8006F28C();
+    p->unk74 = fn_8006F28C();
+    p->unk78 = fn_8006F28C();
+    p->unk7C = fn_8006F28C();
+    p->unk80 = fn_8006F28C();
+    p->unk84 = fn_8006F28C();
+    p->unk88 = fn_8006F28C();
+    p->unk8C = fn_8006F28C();
+    p->unk90 = fn_8006F28C();
+    p->unk94 = fn_8006F28C();
+    p->unk98 = fn_8006F28C();
+    p->unk9C = fn_8006F28C();
+    p->unkA0 = fn_8006F28C();
+    p->unkA4 = fn_8006F28C();
+    p->unkA8 = fn_8006F55C();
+    p->unkAA = fn_8006F71C();
+    p->unkAB = fn_8006F71C();
+    p->unkAC = fn_8006F28C();
+    p->unkB0 = fn_8006F28C();
+    p->unkB4 = fn_8006F28C();
+    p->unkB8 = fn_8006F28C();
+    p->unkBC = fn_8006F28C();
+    if (version > 0x20) {
+        for (i = 0; i < 8; i++) {
+            p->col[i].time = fn_8006F28C();
+            p->col[i].r = fn_8006F71C();
+            p->col[i].g = fn_8006F71C();
+            p->col[i].b = fn_8006F71C();
+            fn_8006F71C();
+        }
+    } else {
+        for (i = 0; i < 8; i++) {
+            p->col[i].time = fn_8006F28C();
+            p->col[i].r = (s8)fn_8006F28C();
+            p->col[i].g = (s8)fn_8006F28C();
+            p->col[i].b = (s8)fn_8006F28C();
+        }
+    }
+    for (i = 0; i < 8; i++) {
+        p->arr100[i].time = fn_8006F28C();
+        p->arr100[i].val = fn_8006F28C();
+    }
+    if (version <= 0x14) {
+        p->unk140 = 0.125f;
+        p->unk144 = 0.125f;
+    } else {
+        p->unk140 = fn_8006F28C();
+        p->unk144 = fn_8006F28C();
+    }
+    p->unk148 = fn_8006F28C();
+    p->unk14C = fn_8006F28C();
+    for (i = 0; i < 8; i++) {
+        p->arr150[i].time = fn_8006F28C();
+        p->arr150[i].val = fn_8006F28C();
+    }
+    for (i = 0; i < 8; i++) {
+        p->arr190[i].time = fn_8006F28C();
+        p->arr190[i].val = fn_8006F28C();
+    }
+    p->unk1D0 = fn_8006F28C();
+    p->unk1D4 = fn_8006F28C();
+    for (i = 0; i < 8; i++) {
+        p->arr1D8[i].time = fn_8006F28C();
+        p->arr1D8[i].val = fn_8006F28C();
+    }
+    for (i = 0; i < 8; i++) {
+        p->arr218[i].time = fn_8006F28C();
+        p->arr218[i].val = fn_8006F28C();
+    }
+    for (i = 0; i < 8; i++) {
+        p->arr258[i].time = fn_8006F28C();
+        p->arr258[i].val = fn_8006F28C();
+    }
+    p->unk298 = fn_8006F28C();
+    p->unk29C = fn_8006F28C();
+    p->unk2A0 = fn_8006F28C();
+    p->unk2A4 = fn_8006F28C();
+    if (version > 2) {
+        for (i = 0; i < 8; i++) {
+            p->arr2AC[i].time = fn_8006F28C();
+            p->arr2AC[i].val = fn_8006F28C();
+        }
+        p->unk2EC = fn_8006F71C();
+    } else {
+        p->unk2EC = 0;
+    }
+    if (version > 0x10) {
+        p->unk2ED = fn_8006F71C();
+    } else {
+        p->unk2ED = 0;
+    }
+    if (p->unk2E == 7) {
+        p->unk2ED = 2;
+    }
+    if (version > 0x1E) {
+        p->unk2EE = fn_8006F71C();
+    } else {
+        p->unk2EE = 3;
+    }
+    if (version > 0x1F) {
+        p->unk2EF = fn_8006F71C();
+        p->unk2F0 = fn_8006F28C();
+        p->unk2F4 = fn_8006F28C();
+        p->unk2F8 = fn_8006F28C();
+    } else {
+        p->unk2EF = 0;
+        p->unk2F0 = 1.0f;
+        p->unk2F4 = 1.0f;
+        p->unk2F8 = 1.0f;
+    }
+    if (version > 0x1D) {
+        p->unk2FC = fn_8006F28C();
+        p->unk300 = fn_8006F28C();
+        p->unk304 = fn_8006F28C();
+        for (i = 0; i < 8; i++) {
+            p->arr308[i].time = fn_8006F28C();
+            p->arr308[i].val = fn_8006F28C();
+        }
+        for (i = 0; i < 8; i++) {
+            p->arr348[i].time = fn_8006F28C();
+            p->arr348[i].val = fn_8006F28C();
+        }
+        for (i = 0; i < 8; i++) {
+            p->arr388[i].time = fn_8006F28C();
+            p->arr388[i].val = fn_8006F28C();
+        }
+    } else {
+        p->unk2FC = 1.0f;
+        p->unk300 = 0.1f;
+        p->unk304 = 0.0f;
+        p->arr308[0].time = 0.0f;
+        p->arr308[0].val = 0.0f;
+        p->arr308[1].time = 1.0f;
+        p->arr308[1].val = 1.0f;
+        p->arr348[0].time = 0.0f;
+        p->arr348[0].val = 0.0f;
+        p->arr348[1].time = 1.0f;
+        p->arr348[1].val = 1.0f;
+        p->arr388[0].time = 0.0f;
+        p->arr388[0].val = 0.0f;
+        p->arr388[1].time = 1.0f;
+        p->arr388[1].val = 1.0f;
+    }
+    for (i = 7; i >= 0; i--) {
+        p->unk3C8[i] = -1;
+    }
+    if (version > 0x16) {
+        count = fn_8006F37C();
+        for (i = 0; i < count; i++) {
+            fn_8006F7E8(buf, 0x10);
+            p->sounds[i].id = fn_8006DDC4(buf, 0x10);
+            p->sounds[i].unk4 = fn_8006F37C();
+            p->sounds[i].unk8 = fn_8006F37C();
+        }
+        for (i = count; i < 4; i++) {
+            p->sounds[i].id = -1;
+        }
+    } else {
+        for (i = 0; i < 4; i++) {
+            if (version > 10) {
+                p->sounds[i].id = fn_8006F37C();
+                p->sounds[i].unk4 = fn_8006F37C();
+                p->sounds[i].unk8 = fn_8006F37C();
+            } else {
+                p->sounds[i].id = -1;
+                p->sounds[i].unk4 = 0;
+                p->sounds[i].unk8 = 0;
+            }
+        }
+    }
+    if (version > 0xF) {
+        p->unk408 = fn_8006F37C();
+        p->unk40C = fn_8006F28C();
+    } else {
+        p->unk408 = 0;
+        p->unk40C = 0.0f;
+    }
+    if (version > 0x18) {
+        p->unk40A = fn_8006F37C();
+        p->unk414 = fn_8006F28C();
+    } else {
+        p->unk40A = 5;
+        p->unk414 = 0.5f;
+    }
+    if (version > 0x19) {
+        p->unk410 = fn_8006F28C();
+    } else {
+        p->unk410 = 0.0f;
+    }
+}
