@@ -3477,3 +3477,7 @@ reason = "best 267/621 (try2 + do-while@46 variant, 300-variant burst): float re
 [[parked]]
 function = "TerrainInitEx"
 reason = "best 624/998 (try4, 400-variant burst best 618): callee-saved reg allocation (maxterlist r27/buf r28/cell r18/e1..e4 r22..r24,r29), float min/max var roles in bounds loops, first-section ctr loop forms; next: permuter burst or m2c-style variable splitting"
+
+[[parked]]
+function = "fnAudioSample"
+reason = "best 437/617 (try8 + do-while@30 variant; 600-variant burst, 9 typed drafts): callee-saved reg numbering (W r29/n r28/r26 table base), unfolded lbl_803B6E04+0x3C reloc base, float IV temps; next: permuter burst or reshape request-table loops"
