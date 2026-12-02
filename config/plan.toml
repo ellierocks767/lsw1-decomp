@@ -2398,7 +2398,7 @@ reason = "retried: best 165/169 after 48 distinct candidates: typed active-list 
 
 [[parked]]
 function = "fn_8012A8C8"
-reason = "best 298/308: outer state register and hatch state stores differ; next: trace the switch constant reused in the transition store and the join of the two completion paths"
+reason = "retried: historical best 298/308; rebuilt typed seed reached 285/308 across 37 distinct compiled candidates. Retail joins the successful paths after their actor halfword loads. An explicit shared success label hoists or removes those loads, and reusing the tested state for the transition does not recover the immediate and float-load schedule. Next: reproduce the previous 298/308 seed, then trace the halfword load and result assignment separately through jump optimization"
 
 [[parked]]
 function = "fn_80098858"
