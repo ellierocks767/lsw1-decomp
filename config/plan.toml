@@ -3433,3 +3433,7 @@ reason = "best 185/282 insns (85%+): reg alloc/prologue order (stmw r20 vs r19, 
 [[parked]]
 function = "fn_800A647C"
 reason = "best 116/316: stack frame/reg alloc (needs r25-r31 saved, obj in r30), planes use vel ptr CSE; next: tune local layout, float temp ordering, permuter"
+
+[[parked]]
+function = "ResetAICreature"
+reason = "best 189/349 insns: frame 0x68 vs 0x48 and 3 extra saved regs (reduce locals; vec copy via regs, v/zero stack layout); next: restructure locals, permuter"
