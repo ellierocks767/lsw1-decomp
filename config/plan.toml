@@ -2361,7 +2361,7 @@ reason = "best 40/68: constants r22/r23 hoist order and stores reordered; next: 
 
 [[parked]]
 function = "Action_SetSide"
-reason = "best 186/191: retail copies the initial record count from r0 to r3 before the loop, while the best candidate reloads the count at the tail; next: split the count live range across the entry guard and inspect literal addressing"
+reason = "retried: best 186/191 after 28 distinct compiled candidates and a 180 s permuter burst: a cached local retains the count but loses the r0-to-r3 copy after the guard; the retained 186/191 candidate reloads the count and uses a literal-pool reference; next: pass the count and zero literal address into an inline object-loop helper so the target loop preheader can form the two live values"
 
 [[parked]]
 function = "Action_EngageOpponent"
