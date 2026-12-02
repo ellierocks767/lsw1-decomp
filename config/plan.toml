@@ -190,7 +190,7 @@ note = "The nucamera run (2026-11-12) strictly matched 15 functions / 4,156 B. M
 
 [[parked]]
 function = "fn_80028DAC"
-reason = "Best 166/169 (nugscn, candidate in source), 232 distinct compiled candidates in this follow-up; statement-order search and a 180 s permuter burst did not improve the strict score. The strings base/serialized name-offset loads have different order and operand registers. Byte cursors, variptr views, explicit string locals and inline offset helpers rejected. Next: model the serialized count/name pair as one record and inspect its load dependencies across the NuVtxSetStride inline boundary; keep the 0xc-byte output record and signed-short count/stride."
+reason = "Retried at 166/169 with 26 distinct compiled candidates. Typed count/name records, moving the NuVtxSetStride inline boundary, and splitting load lifetimes kept the strings-base and serialized name-offset loads out of retail order. Next: inspect ProDG RTL for the pre-increment address combine, then test a cursor field accessor that delays the cursor writeback past the strings-base read."
 
 [[parked]]
 function = "NuMtlRender"
