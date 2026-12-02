@@ -1691,7 +1691,7 @@ reason = "best 113/120 (menu line draw, u32 alpha clamp, fn_8007BE44 with floats
 
 [[parked]]
 function = "fn_80052590"
-reason = "best 446/455: hitKind default immediates schedule early and the alternate-plane hit flag update lacks a query-pointer reload; next: vary normal and flag lvalue types together to retain the reload after the three normal stores."
+reason = "Retried from 446/455 to 451/455 with 133 distinct compiled candidates. Typed alternate-plane stores and an explicit fresh query read recovered the late reload. The two hit-kind defaults and both hit-result assignments still schedule too early. Next: compare RTL dependencies around both hit-result blocks with the adjacent terrain routines, then test a shared inline hit-record writer with the comparison and flag update in the caller."
 
 [[parked]]
 function = "fn_80052CAC"
