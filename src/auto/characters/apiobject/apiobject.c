@@ -1072,3 +1072,82 @@ s32 fn_800902C0(struct NUAPIOBJECT_s *a, struct NUAPIOBJECT_s *b)
     }
     return 1;
 }
+
+struct aisight_s {
+    u8 pad0[8];
+    u64 matrix[64];
+    s32 i;
+    s32 j;
+    s32 mode;
+};
+
+extern const f32 lbl_8019DE2C[];
+extern const f32 lbl_8019DE30[];
+
+void fn_8008FCD0(struct aisight_s *sys, s32 budget, s32 countA, struct NUAPIOBJECT_s **objsA,
+                 s32 countB, struct NUAPIOBJECT_s **objsB)
+{
+    struct NUAPIOBJECT_s *a, *b;
+    struct nuvec_s d;
+    f32 dist2, ra, rb;
+    s32 aSees, bSees;
+    s32 j0, i0;
+
+    if (sys == NULL || budget == 0 || countA == 0 || countB == 0) return;
+    if (sys->i >= countA) {
+        sys->i = 0;
+        sys->j++;
+    }
+    if (sys->j >= countB) sys->j = 0;
+    j0 = sys->j;
+    i0 = sys->i;
+    do {
+        /* Reload the target cursor separately from the saved starting index. */
+        s32 currentJ = ((volatile struct aisight_s *)sys)->j;
+        b = objsB[currentJ];
+        do {
+            a = objsA[sys->i];
+            NuVecSub(&d, (struct nuvec_s *)&a->collisionX, (struct nuvec_s *)&b->collisionX);
+            dist2 = d.x * d.x + d.y * d.y + d.z * d.z;
+            ra = a->unk234 + b->unk244;
+            rb = b->unk234 + a->unk244;
+            if (a->flags20C & 0x400000) aSees = 1;
+            else if (((a->flags20C & 0x20000) || (b->flags20C & 0x20000))
+                     && ((s32)(sys->matrix[a->sightIndex] >> b->sightIndex) & 1) && dist2 < ra * ra) aSees = 1;
+            else if (dist2 < ra * ra && -d.y < a->unk23C && -d.y > a->unk240) aSees = 1;
+            else aSees = 0;
+            if (b->flags20C & 0x400000) bSees = 1;
+            else if (((b->flags20C & 0x20000) || (a->flags20C & 0x20000))
+                     && ((s32)(sys->matrix[b->sightIndex] >> a->sightIndex) & 1) && dist2 < rb * rb) bSees = 1;
+            else if (dist2 < rb * rb && d.y < b->unk23C && d.y > b->unk240) bSees = 1;
+            else bSees = 0;
+            if (aSees | bSees) {
+                if (sys->mode < 0 || (b->flags20C & 0x200000) || (a->flags20C & 0x200000)) {
+                    if (aSees) sys->matrix[a->sightIndex] |= 1LL << b->sightIndex;
+                    else sys->matrix[a->sightIndex] &= ~(1LL << b->sightIndex);
+                    if (bSees) sys->matrix[b->sightIndex] |= 1LL << a->sightIndex;
+                    else sys->matrix[b->sightIndex] &= ~(1LL << a->sightIndex);
+                } else if (fn_8008FB18((struct nuvec_s *)&b->collisionX, &d, lbl_8019DE2C[0], lbl_8019DE30[0], NULL) == NULL) {
+                    if (aSees) sys->matrix[a->sightIndex] |= 1LL << b->sightIndex;
+                    else sys->matrix[a->sightIndex] &= ~(1LL << b->sightIndex);
+                    if (bSees) sys->matrix[b->sightIndex] |= 1LL << a->sightIndex;
+                    else sys->matrix[b->sightIndex] &= ~(1LL << a->sightIndex);
+                } else {
+                    if (aSees && (a->flags20C & 0x200000)) sys->matrix[a->sightIndex] |= 1LL << b->sightIndex;
+                    else sys->matrix[a->sightIndex] &= ~(1LL << b->sightIndex);
+                    if (bSees && (b->flags20C & 0x200000)) sys->matrix[b->sightIndex] |= 1LL << a->sightIndex;
+                    else sys->matrix[b->sightIndex] &= ~(1LL << a->sightIndex);
+                }
+            } else {
+                sys->matrix[b->sightIndex] &= ~(1LL << a->sightIndex);
+                sys->matrix[a->sightIndex] &= ~(1LL << b->sightIndex);
+            }
+            sys->i++;
+            if (--budget == 0) return;
+            if (i0 == sys->i && j0 == sys->j) return;
+        } while (sys->i < countA);
+        sys->i = 0;
+        sys->j++;
+        if (sys->j >= countB) sys->j = 0;
+    } while (i0 != sys->i || j0 != sys->j);
+}
