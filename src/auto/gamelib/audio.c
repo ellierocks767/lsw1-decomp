@@ -31,12 +31,12 @@ void fn_80066484(s32 a)
     lbl_80408490 = a;
 }
 
-s32 fn_8006648C(void)
+s32 fn_8006648C(const char *name)
 {
     return -1;
 }
 
-void fn_80066494(void)
+void fn_80066494(struct nuvec_s *pos, s32 id)
 {
 
 }
@@ -484,7 +484,8 @@ struct AudioPath {
     s16 unk28C[8];
     f32 unk29C;
     char pointNames[8][16];
-    s32 pointModes[16];
+    s32 pointModes[8];
+    s32 pointTypes[8];
     f32 pointTimes[8];
     struct nuvec_s points[8];
     struct nuvec_s unk3E0;
@@ -500,7 +501,11 @@ struct AudioAnimState {
     u32 backwards : 1;
     u32 repeating : 1;
     u32 oscillate : 1;
-    u32 padFlags : 28;
+    u32 unkBit4 : 1;
+    u32 padFlags : 27;
+    u8 pad54[8];
+    u8 animIdx;
+    u8 pad5D[3];
 };
 
 struct AudioPathSlot {
@@ -2400,7 +2405,7 @@ s32 fn_80068F14(const char *path)
                 for (j = 0; j < lbl_8039B1AC[i].pointCount; j++) {
                     fn_8006F7E8(lbl_8039B1AC[i].pointNames[j], 0x10);
                     lbl_8039B1AC[i].pointModes[j] = -1;
-                    lbl_8039B1AC[i].pointModes[j + 8] = fn_8006F37C();
+                    lbl_8039B1AC[i].pointTypes[j] = fn_8006F37C();
                     lbl_8039B1AC[i].pointTimes[j] = fn_8006F28C();
                     fn_8006F7E8((char *)&lbl_8039B1AC[i].points[j], 0xC);
                 }
@@ -2413,7 +2418,7 @@ s32 fn_80068F14(const char *path)
             } else if (version == 0xA) {
                 for (j = 0; j < lbl_8039B1AC[i].pointCount; j++) {
                     lbl_8039B1AC[i].pointModes[j] = (s32)fn_8006F28C();
-                    lbl_8039B1AC[i].pointModes[j + 8] = 1;
+                    lbl_8039B1AC[i].pointTypes[j] = 1;
                     lbl_8039B1AC[i].pointTimes[j] = fn_8006F28C();
                     fn_8006F7E8((char *)&lbl_8039B1AC[i].points[j], 0xC);
                 }
@@ -2464,4 +2469,318 @@ s32 fn_80068F14(const char *path)
         lbl_8040AED8 = -1;
         fn_80067294(1.0f);
         return 1;
+}
+
+struct AudioAnimTime {
+    f32 time;
+    f32 time_offset;
+    s32 chunk;
+    u8 padC[12];
+};
+
+struct AudioAnimChunk {
+    u8 pad0[8];
+    void **animcurvesets;
+};
+
+struct AudioAnimData {
+    f32 time;
+    u8 pad4[8];
+    struct AudioAnimChunk **chunks;
+};
+
+extern s32 fn_8005A7A4(struct nuvec_s *, s32 *, s32 *);
+extern void NuMtxSetIdentity(struct numtx_s *);
+extern void NuMtxTranslate(struct numtx_s *, struct nuvec_s *);
+extern void NuVecMtxTransform(struct nuvec_s *, struct nuvec_s *, struct numtx_s *);
+extern f32 NuVecDist(struct nuvec_s *, struct nuvec_s *, struct nuvec_s *);
+extern struct nuvec_s *fn_8006EB90(void);
+extern void fn_80016944(struct AudioAnimData *, struct AudioAnimTime *, f32);
+extern void NuAnimCurveSetApplyToMatrix(void *, struct AudioAnimTime *, struct numtx_s *);
+extern void fn_8000E540(struct numtx_s *, s32);
+extern void fn_8000E3C0(struct numtx_s *, s32);
+extern void fn_8000D134(struct numtx_s *, struct numtx_s *, struct numtx_s *);
+extern void fn_80063E64(s32, struct nuvec_s *, s32, struct numtx_s *, struct numtx_s *);
+extern s32 fn_80064A28(const char *);
+extern struct AudioAnimData *lbl_803AACAC[];
+extern u8 lbl_8038E7A0[];
+extern struct numtx_s lbl_801B0F08;
+extern f32 lbl_804085D0;
+
+void fn_80066524(f32 dt)
+{
+    struct nuvec_s vec;
+    s32 spB0;
+    s32 spB4;
+    s32 i;
+    s32 trig;
+    s32 j;
+    s32 k;
+
+    trig = fn_8005A7A4(&vec, &spB0, &spB4);
+    for (i = 0; i < 64; i++) {
+        f32 t = 1.0f;
+        struct AudioPathSlot *slot = &lbl_80399DAC[i];
+
+        if (slot->id != -1) {
+            struct AudioAnimState *anim = slot->animation;
+
+            NuMtxSetIdentity(&slot->matrix);
+            slot->matrix._30 = lbl_8039B1AC[i].unk2C[0].x;
+            slot->matrix._31 = lbl_8039B1AC[i].unk2C[0].y;
+            slot->matrix._32 = lbl_8039B1AC[i].unk2C[0].z;
+
+            if (anim != NULL && lbl_803AACAC[anim->animIdx] != NULL) {
+                struct AudioAnimData *ad;
+
+                switch (lbl_8039B1AC[i].unk12C) {
+                case 0:
+                    anim->playing = 1;
+                    break;
+                case 1:
+                    anim->playing = 0;
+                    if (lbl_8039B1AC[i].unk130 != -1 && lbl_8038E7A0[lbl_8039B1AC[i].unk130] != 0) {
+                        anim->playing = 1;
+                    }
+                    break;
+                case 2:
+                    anim->oscillate = 0;
+                    if (lbl_8039B1AC[i].unk130 != -1 && lbl_8038E7A0[lbl_8039B1AC[i].unk130] != 0 && !anim->playing) {
+                        anim->time = 1.0f;
+                        anim->playing = 1;
+                        anim->backwards = 0;
+                        anim->repeating = 0;
+                    }
+                    break;
+                case 3:
+                    anim->oscillate = 1;
+                    if (lbl_8039B1AC[i].unk130 != -1 && lbl_8038E7A0[lbl_8039B1AC[i].unk130] != 0) {
+                        anim->playing = 1;
+                    }
+                    break;
+                case 4: {
+                    f32 dist;
+                    if (fn_8006EB90() != NULL) {
+                        dist = NuVecDist((struct nuvec_s *)&lbl_80399DAC[i].matrix._30, fn_8006EB90(), NULL);
+                    } else {
+                        dist = 0.0f;
+                    }
+                    if (dist < lbl_8039B1AC[i].unk134) {
+                        anim->playing = 1;
+                    } else {
+                        anim->playing = 0;
+                    }
+                    break;
+                }
+                case 5: {
+                    f32 dist;
+                    anim->oscillate = 0;
+                    if (fn_8006EB90() != NULL) {
+                        dist = NuVecDist((struct nuvec_s *)&lbl_80399DAC[i].matrix._30, fn_8006EB90(), NULL);
+                    } else {
+                        dist = 0.0f;
+                    }
+                    if (dist < lbl_8039B1AC[i].unk134 && !anim->playing) {
+                        anim->time = 1.0f;
+                        anim->playing = 1;
+                        anim->backwards = 0;
+                        anim->repeating = 0;
+                    }
+                    break;
+                }
+                case 6: {
+                    f32 dist;
+                    anim->oscillate = 1;
+                    if (fn_8006EB90() != NULL) {
+                        dist = NuVecDist((struct nuvec_s *)&lbl_80399DAC[i].matrix._30, fn_8006EB90(), NULL);
+                    } else {
+                        dist = 0.0f;
+                    }
+                    if (dist < lbl_8039B1AC[i].unk134) {
+                        anim->playing = 1;
+                    }
+                    break;
+                }
+                case 7:
+                    if (lbl_8039B1AC[i].unk28 == trig) {
+                        lbl_8039B1AC[i].unk134 = 10.0f;
+                    }
+                    if (lbl_8039B1AC[i].unk134 > 0.0f) {
+                        lbl_8039B1AC[i].unk134 -= dt;
+                        anim->playing = 1;
+                    } else {
+                        anim->playing = 0;
+                    }
+                    break;
+                case 8:
+                    anim->oscillate = 0;
+                    if (lbl_8039B1AC[i].unk28 == trig && !anim->playing) {
+                        anim->time = 1.0f;
+                        anim->playing = 1;
+                        anim->repeating = 0;
+                        if (lbl_8039B1AC[i].unk138 > 0.0f) {
+                            anim->unk44 = lbl_8039B1AC[i].unk138 + 1.0f;
+                            anim->repeating = 1;
+                        }
+                        anim->backwards = 0;
+                    }
+                    break;
+                case 9:
+                    anim->oscillate = 1;
+                    if (lbl_8039B1AC[i].unk28 == trig) {
+                        anim->playing = 1;
+                    }
+                    break;
+                }
+
+                ad = lbl_803AACAC[anim->animIdx];
+                if (ad != NULL && anim->playing) {
+                    anim->time += dt * anim->tfactor;
+                    if (anim->repeating) {
+                        if (anim->time >= anim->unk44) {
+                            anim->repeating = 0;
+                            anim->time -= anim->unk44 - 1.0f;
+                        }
+                    }
+                    if (!anim->repeating) {
+                        if (anim->time >= ad->time + anim->unk48) {
+                            if (anim->oscillate) {
+                                if (anim->unkBit4) {
+                                    anim->backwards = !anim->backwards;
+                                }
+                                anim->time = 1.0f;
+                            } else if (!anim->unkBit4 || anim->backwards) {
+                                anim->playing = 0;
+                                if (lbl_8039B1AC[i].unk130 != -1) {
+                                    lbl_8038E7A0[lbl_8039B1AC[i].unk130] = 0;
+                                }
+                            } else {
+                                anim->time = 1.0f;
+                                anim->backwards = !anim->backwards;
+                            }
+                        }
+                        if (anim->time > ad->time) {
+                            t = ad->time;
+                        } else {
+                            t = anim->time;
+                        }
+                    }
+                } else {
+                    t = anim->time;
+                }
+
+                if (anim->backwards) {
+                    t = (ad->time + 1.0f) - t;
+                }
+
+                {
+                    struct AudioAnimTime atime;
+                    struct numtx_s mtx;
+
+                    fn_80016944(ad, &atime, t);
+                    NuAnimCurveSetApplyToMatrix(ad->chunks[atime.chunk]->animcurvesets[0], &atime, &mtx);
+                    anim->matrix = mtx;
+                    NuMtxTranslate(&anim->matrix, (struct nuvec_s *)&slot->matrix._30);
+                }
+            }
+
+            for (k = 0; k < (s32)dt; k++) {
+                for (j = 0; j < lbl_8039B1AC[i].unk1C; j++) {
+                    if (lbl_8039B1AC[i].tags[j] != -1) {
+                        if (lbl_8039B1AC[i].unk1FC[j] == 0 ||
+                            (anim != NULL && anim->playing && !(anim->time >= lbl_803AACAC[anim->animIdx]->time))) {
+                            struct numtx_s *m;
+                            struct nuvec_s pos;
+                            struct numtx_s rotMtx;
+                            struct numtx_s tmpMtx;
+                            s32 rate;
+
+                            m = &slot->matrix;
+                            if (anim != NULL) {
+                                m = &anim->matrix;
+                            }
+                            if ((lbl_8040AED0 || lbl_8040AED4) && lbl_8040AED8 == i) {
+                                m = &slot->matrix;
+                            }
+                            NuVecMtxTransform(&pos, (struct nuvec_s *)&lbl_8039B1AC[i].offsets[j], m);
+                            tmpMtx = lbl_801B0F08;
+                            fn_8000E540(&tmpMtx, lbl_8039B1AC[i].unk27C[j]);
+                            fn_8000E3C0(&tmpMtx, lbl_8039B1AC[i].unk28C[j]);
+                            fn_8000D134(&rotMtx, &tmpMtx, m);
+                            rate = lbl_8039B1AC[i].unk1DC[j];
+                            if (rate > 0) {
+                                fn_80063E64(lbl_8039B1AC[i].tags[j], &pos, rate, &rotMtx, &lbl_801B0F08);
+                            } else if (rate < 0) {
+                                s32 absRate = rate < 0 ? -rate : rate;
+                                s32 frame = (s32)(lbl_804085D0 + (f32)k);
+                                if (frame == (frame / absRate) * absRate) {
+                                    fn_80063E64(lbl_8039B1AC[i].tags[j], &pos, 1, &rotMtx, &lbl_801B0F08);
+                                }
+                            }
+                        }
+                    } else if (lbl_8039B1AC[i].slotNames[j][0] != '\0') {
+                        lbl_8039B1AC[i].tags[j] = fn_80064A28(lbl_8039B1AC[i].slotNames[j]);
+                        if (lbl_8039B1AC[i].tags[j] == -1) {
+                            fn_80068DE0(i, j);
+                            j--;
+                        }
+                    }
+                }
+            }
+
+            for (k = 0; k < lbl_8039B1AC[i].pointCount; k++) {
+                if (lbl_8039B1AC[i].pointModes[k] != -1) {
+                    s32 triggerId = -1;
+                    if (lbl_8039B1AC[i].pointTypes[k] == 1) {
+                        if ((s32)(lbl_804085D0 + dt) / (s32)lbl_8039B1AC[i].pointTimes[k] >
+                            (s32)lbl_804085D0 / (s32)lbl_8039B1AC[i].pointTimes[k]) {
+                            triggerId = lbl_8039B1AC[i].pointModes[k];
+                        }
+                    } else {
+                        if (t >= lbl_8039B1AC[i].pointTimes[k] &&
+                            lbl_8039B1AC[i].pointTimes[k] > lbl_8039B1AC[i].unk29C) {
+                            triggerId = lbl_8039B1AC[i].pointModes[k];
+                        }
+                        if (lbl_8039B1AC[i].unk08 != 0) {
+                            if (t <= lbl_8039B1AC[i].pointTimes[k]) {
+                                s32 prev = (s32)lbl_8039B1AC[i].unk29C;
+                                s32 absPrev = prev < 0 ? -prev : prev;
+                                if (lbl_8039B1AC[i].pointTimes[k] < (f32)absPrev) {
+                                    triggerId = lbl_8039B1AC[i].pointModes[k];
+                                }
+                            }
+                        }
+                    }
+                    if (triggerId != -1) {
+                        struct numtx_s *m;
+                        struct nuvec_s pos;
+
+                        if (anim != NULL) {
+                            m = &anim->matrix;
+                        } else {
+                            m = &slot->matrix;
+                        }
+                        if ((lbl_8040AED0 || lbl_8040AED4) && lbl_8040AED8 == i) {
+                            m = &slot->matrix;
+                        }
+                        NuVecMtxTransform(&pos, &lbl_8039B1AC[i].points[k], m);
+                        fn_80066494(&pos, triggerId);
+                    }
+                } else if (lbl_8039B1AC[i].pointNames[k][0] != '\0') {
+                    lbl_8039B1AC[i].pointModes[k] = fn_8006648C(lbl_8039B1AC[i].pointNames[k]);
+                    if (lbl_8039B1AC[i].pointModes[k] == -1) {
+                        fn_80068CB8(i, k);
+                        k--;
+                    }
+                }
+            }
+
+            if (lbl_8039B1AC[i].unk08 != 0) {
+                lbl_8039B1AC[i].unk29C = -t;
+            } else {
+                lbl_8039B1AC[i].unk29C = t;
+            }
+        }
+    }
+    lbl_804085D0 += dt;
 }
