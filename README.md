@@ -19,8 +19,8 @@ A work-in-progress decompilation of **LEGO Star Wars: The Video Game** for the N
 
 | Measure | Matched | Total | Progress |
 |---------|---------|-------|----------|
-| Code bytes | 785,028 | 1,612,280 | 48.69% |
-| Functions | 3,605 | 4,318 | 83.49% |
+| Code bytes | 813,068 | 1,612,280 | 50.43% |
+| Functions | 3,649 | 4,318 | 84.51% |
 
 **Symbol naming** (`config/GL5E4F/symbols.txt`):
 
