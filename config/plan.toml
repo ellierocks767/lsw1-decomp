@@ -3044,9 +3044,6 @@ reason = "best 166/349: recovered four pairs of vectors, centroid expressions an
 function = "fn_800AD4C4"
 reason = "compile blocked: the sweep body uses void calls as values and omits live stack members. The 800AEDA4 call to fn_800CF3D8 puts the interpolation input in f1 and stack arguments in r4/r5; next: recover contiguous vector and probe records around spA8 and spC8 and validate call prototypes against GameCube blocks"
 
-[[parked]]
-function = "fn_800C3A24"
-reason = "best 73/76: target hoists magic double first then scale, base (regs f31/f30/f29); mine loads magic last or swaps f30/f31; next: permuter burst on work/fn_800C3A24/v8.c"
 
 
 [[parked]]
@@ -3155,9 +3152,6 @@ reason = "best 247/299 (251 only with do-while wrap): saved regs r24-r31 vs targ
 function = "fn_80107A6C"
 reason = "best 94/100: reloads each animation pointer with an add plus displaced load instead of a precomputed base and indexed load; next: compare ProDG CSE RTL for typed record indexing and loop induction"
 
-[[parked]]
-function = "fn_80107BFC"
-reason = "best 102/106: initial animation-pointer lookup uses an add and displaced load before a separate reload base, versus an indexed load with a preserved base copy; next: compare ProDG CSE and allocation RTL for first lookup versus reload paths"
 
 [[parked]]
 function = "InitObstacles"
