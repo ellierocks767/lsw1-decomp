@@ -3473,3 +3473,7 @@ reason = "best 212/398 (try5 + decl-order variant, 200-variant burst): callee-sa
 [[parked]]
 function = "fn_80064E6C"
 reason = "best 267/621 (try2 + do-while@46 variant, 300-variant burst): float reg roles (farg0 f30/f29 hold/f28 step) and E840 base hoist (r16) differ, uninitialised spA8/AC/B0 NuVecDist args likely a different local shape; next: permuter burst, type the 0x5C/0x4C/0x50 special object as a struct"
+
+[[parked]]
+function = "TerrainInitEx"
+reason = "best 624/998 (try4, 400-variant burst best 618): callee-saved reg allocation (maxterlist r27/buf r28/cell r18/e1..e4 r22..r24,r29), float min/max var roles in bounds loops, first-section ctr loop forms; next: permuter burst or m2c-style variable splitting"
