@@ -3116,7 +3116,7 @@ reason = "best 147/152: held-input load uses r11 and its two masks swap r26/r27 
 
 [[parked]]
 function = "Move_DROIDEKA"
-reason = "best 129/132: motion pointer loads late into r9 between the gravity constant loads and byte store; next: recover the retail ApplyGravity argument order from call sites with nonzero integer arguments, then test a typed inline preamble"
+reason = "Retried at 129/132 after 25 distinct compiled candidates. Retail ApplyGravity takes a nullable float input in r4 and nullable float result input in r5, with scalars in f1/f2. Interleaving the typed arguments, splitting the timer preamble, and typing the motion record leave the motion pointer load after the first scalar load. Next: compare the post-ResetCode RTL schedule with another movement wrapper that sets byte 0x7B4, looking for why the two literal addresses stay live across the motion load."
 
 [[parked]]
 function = "fn_80100910"
