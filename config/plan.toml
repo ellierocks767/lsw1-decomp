@@ -3021,7 +3021,7 @@ reason = "best 26/32: both 12-byte stack vectors and renderer arguments recovere
 
 [[parked]]
 function = "fn_800AC8C8"
-reason = "best 136/140: matches the signed RNG conversion and the remainder after the prologue; incoming f1 and the branch result are coalesced, losing two fmr instructions; next: inspect RTL copy coalescing for the fallback target with the known caller signature"
+reason = "retried: best 136/140 after 51 distinct compiled candidates: the fallback argument copy is eliminated, leaving f1 in the comparison and dropping both fmr instructions. ProDG RTL and explicit copy, type and scope variants retain the coalescing. Next: reconstruct the selection as the output of a caller-equivalent inline speed clamp and compare where its incoming and outgoing pseudos first overlap"
 
 [[parked]]
 function = "Menu_Unknown5_BuildOptions"
