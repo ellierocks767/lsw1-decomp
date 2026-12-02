@@ -3429,3 +3429,7 @@ reason = "best 164/236: mismatch (insn count equal 236; and-mask r7 hoist, i-- l
 [[parked]]
 function = "fn_800A55D4"
 reason = "best 185/282 insns (85%+): reg alloc/prologue order (stmw r20 vs r19, hoisted addi temps, sp8 addr in r23); next: vary temp locals/ordering, permuter; needs unprototyped memset"
+
+[[parked]]
+function = "fn_800A647C"
+reason = "best 116/316: stack frame/reg alloc (needs r25-r31 saved, obj in r30), planes use vel ptr CSE; next: tune local layout, float temp ordering, permuter"
