@@ -3421,3 +3421,7 @@ reason = "best 427/861: the candidate omits the condition-register save and is 1
 [[parked]]
 function = "fn_800622F0"
 reason = "best 242/530: repaired the indirect-call type, sound arguments and floating history stores, but the candidate saves r19 onward instead of r16 onward and is 23 instructions short. 45 distinct candidates tested callback, audio dispatch and history layouts. Next: keep the separate history axis bases live from 0x80062650 and recover the repeated signed-index loads around 0x800628BC."
+
+[[parked]]
+function = "fn_800A5DBC"
+reason = "best 164/236: mismatch (insn count equal 236; and-mask r7 hoist, i-- loop cmp order, 0.0f compare reg, cr7 flag); next: permuter on loop/flag shape; work/hc/fn_800A5DBC_best.c"
