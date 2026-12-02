@@ -3453,3 +3453,7 @@ reason = "best 427/861: the candidate omits the condition-register save and is 1
 [[parked]]
 function = "fn_800622F0"
 reason = "best 242/530: repaired the indirect-call type, sound arguments and floating history stores, but the candidate saves r19 onward instead of r16 onward and is 23 instructions short. 45 distinct candidates tested callback, audio dispatch and history layouts. Next: keep the separate history axis bases live from 0x80062650 and recover the repeated signed-index loads around 0x800628BC."
+
+[[parked]]
+function = "NewScanRot"
+reason = "best 604/1079 exact (objdiff 88.9%, 29 candidates): mismatch FPR priority for x0/z0/x1/z1 (target f24/f25=x0/z0, mine f26/f27) and nxform spilled at 0x48(r1) (frame 0xe8 vs 0xe0); next: permuter on typed body (terrain structs now in src)"
