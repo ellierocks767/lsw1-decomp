@@ -3441,3 +3441,15 @@ reason = "best 287/542: fixed byte offsets and typed active/free list insertion,
 [[parked]]
 function = "fn_8010ACC0"
 reason = "best 76/288: recovered the 256 by 0x24 vertex buffer, but the 0x2470 frame is 0x18 smaller than retail and the candidate omits part of the alpha conversion; 27 distinct candidates tested vertex typing, paired writes and alpha branch shape. Next: preserve the two independent unsigned alpha conversions at 0x8010AD68 and 0x8010ADA8 in the clamp."
+
+[[parked]]
+function = "fn_80060120"
+reason = "best 288/496: typed transform copies and a shared slot base recover part of initialization, but the candidate is 20 instructions longer. 32 distinct candidates tested allocation shape, matrix copies, table indexing and loop variants. Next: recover the definition and slot base lifetimes shared across the initialization at 0x8006020C through 0x800603DC."
+
+[[parked]]
+function = "fn_80061454"
+reason = "best 427/861: the candidate omits the condition-register save and is 15 instructions longer. 26 distinct candidates tested the stack vector copy, integer types and removal-loop comparisons. Next: keep the original removal index comparison live across the chunk shift from 0x80061D78 to 0x80061F40."
+
+[[parked]]
+function = "fn_800622F0"
+reason = "best 242/530: repaired the indirect-call type, sound arguments and floating history stores, but the candidate saves r19 onward instead of r16 onward and is 23 instructions short. 45 distinct candidates tested callback, audio dispatch and history layouts. Next: keep the separate history axis bases live from 0x80062650 and recover the repeated signed-index loads around 0x800628BC."
