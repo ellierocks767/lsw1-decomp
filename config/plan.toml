@@ -2394,7 +2394,7 @@ reason = "best 279/531: loop condition registers and packed flag temporaries dif
 
 [[parked]]
 function = "fn_8012BF24"
-reason = "best 165/169: active list and shift seed swap r28/r29; next: compare the loop-pass creation of each pseudo against its global allocation priority"
+reason = "retried: best 165/169 after 48 distinct candidates: typed active-list and alternate frame-mask control flow leave list and shift seed swapped in r28/r29; next: try a frame-bit inline helper that changes the relative allocator priorities while retaining the call and mask instruction stream"
 
 [[parked]]
 function = "fn_8012A8C8"
