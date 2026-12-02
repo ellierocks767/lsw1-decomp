@@ -3421,3 +3421,11 @@ reason = "best 427/861: the candidate omits the condition-register save and is 1
 [[parked]]
 function = "fn_800622F0"
 reason = "best 242/530: repaired the indirect-call type, sound arguments and floating history stores, but the candidate saves r19 onward instead of r16 onward and is 23 instructions short. 45 distinct candidates tested callback, audio dispatch and history layouts. Next: keep the separate history axis bases live from 0x80062650 and recover the repeated signed-index loads around 0x800628BC."
+
+[[parked]]
+function = "fn_800D05E0"
+reason = "best 103/116 in five ProDG candidates; the box scan coalesces the scene pointers and the final 64-slot scan uses CTR with an updating pointer; next: vary the lifetime of the slot index independently of the address induction and inspect pre-reload RTL for the two scene copies"
+
+[[parked]]
+function = "fn_800C9E44"
+reason = "best 67/117 in three ProDG candidates; first mismatch is a 0x2010 frame versus retail 0x2000, with different register allocation in the name-building loop; next: preserve separate table bases across NuStrLen and let the saved register count determine the scratch frame"
