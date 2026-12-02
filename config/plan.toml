@@ -3255,7 +3255,7 @@ reason = "best 415/771: typed vector copies and shared-endpoint masking recover 
 
 [[parked]]
 function = "fn_8007D550"
-reason = "best 707/709: the reference-list address and stack spill schedule before first-list iteration. An r11 pin in the scratch scalar-copy candidate isolated the remaining difference. Next: preserve the first list head result and schedule the reference-list spill after that call."
+reason = "retried: best 707/709 (scratch register alias; plain C 700/709): retained-head and typed-list variants still spill the reference list before the first head call; next: trace the early spill through ProDG RTL scheduling and register allocation, then split the reference pointer lifetime in plain C"
 
 [[parked]]
 function = "fn_8007AC80"
