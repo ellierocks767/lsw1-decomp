@@ -239,6 +239,32 @@ byte-identical and lowered no score; it counts bytes only once each unit's pools
 retail order. nurndr's copy is the tail of promoted `nutex` (`#include "numath/VuMath.h"`
 at the end of `nutex.c`), and moving that boundary changes the DOL, so it stays.
 
+Audio's pools then reached retail order up to `0x80198700` (unit offset `0x1D08`). Three
+ProDG facts made that possible. A string literal used by several functions is emitted once,
+in the first user's pool: `".wav"` sits in asm-only `fnAudioSample`'s pool, so
+`fn_8006C748` names that copy. A `const char` array of 8 bytes or less goes to `.sdata`
+unless it carries `__attribute__((section(".rodata")))`. Pool entries follow first use, so
+a function whose retail pool lists `0.5f` before `15.0f` computes the `0.5f` store first.
+Audio's range holds two more `VuMath.h` copies, at `0x801986F8` and `0x80198780`. Each opens
+a pool, `fn_8006E3E0`'s and an unreferenced string table, so they are candidate TU starts
+inside audio's `.text`. They stay unsplit until `fn_8006E3E0` is matched and the `.text`
+side has evidence too.
+
+`terrain` was a TU absorbed into its neighbour. Its provisional range began at
+`0x80049DC0`, but the code up to `0x8004C118` is HVQM4 player, buffer queue and DVD
+streaming code (`HVQM4Bufa*`, `HVQM4Bufv*`, `NuFmvNgc_Alloc` and `DVD*` callers), and its
+`.rodata` (`0x80194C0C..0x80194C48`) holds only the two `HVQM4 buf? alloc error` strings. `ReadTerrain`
+(`0x8004C118`) is the first function to load terrain.c's `__FILE__`, and the `VuMath.h`
+copy at `0x80194C48` opens terrain's `.rodata`. With that start every retail double in
+the range is 8-aligned relative to the object, as ProDG emits it; at `0x80194C0C`
+(4 mod 8) none of them could be. The earlier range is now `auto/nufmv/ngc/HVQM4PlayerEx_2.c`
+(it has no path string or header copy, so it may be the tail of `HVQM4PlayerEx.c`'s
+original TU, which stays separate because that unit is promoted), and `lbl_80194C28` was
+shrunk to end at the boundary. The relinked DOL is byte-identical. One more ProDG fact
+from terrain: a file-scope string defined between two functions is emitted between
+their pools, so `fn_8005A338`'s message, which retail places right after `ReadTerrain`'s
+pool, is defined after `ReadTerrain`.
+
 Pinned ProDG 3.9.3 (`cc1` SN BUILD v1.76), with the wrapper's `-O2`, gives these
 results for `use("a string", 123.456)`:
 
