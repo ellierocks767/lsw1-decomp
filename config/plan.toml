@@ -2452,7 +2452,7 @@ reason = "best 40/43: 0 length diffs, only add r9,r6,r9 operand order and stw r8
 
 [[parked]]
 function = "fn_8005D6E4"
-reason = "best 114/118: 0 opcode/length diffs, only r9/r11 swap in debris_insert after variant_search (29) and 25s permuter (1302 iters); next: test inlining debris_insert without helper or different index expression"
+reason = "retried: historical best 114/118; recovered a 96/118 candidate with the scan and unlink blocks matching. Inlining the insertion, varying the index and base expression, and changing the null-link stores kept the insertion preheader and live register set different. Next: recover the earlier debris_insert seed or compare its preheader RTL with the sibling debris insertion routines, then keep the removal slot and insertion index in separate scopes"
 
 [[parked]]
 function = "fn_8005CB34"
