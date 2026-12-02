@@ -2868,7 +2868,7 @@ reason = "best 144/187: whole-struct position and transform copies align but bas
 
 [[parked]]
 function = "fn_800E5454"
-reason = "best 169/176: exact length and late audio path match; next: split the entry pointer load from the first signed key test and reproduce the high-only address hoist in the sentinel cue loop"
+reason = "retried: Best 171/176 (26 distinct compiled candidates): separating the initial entry base and widening the saved signed key matches the entry block. The cue loop still hoists both halves of the table address instead of hoisting only HIGH into r8. Next: trace the cue lookup through ProDG loop invariant motion and keep the LO_SUM live only from the indexed key read to the selected cue load."
 
 [[parked]]
 function = "fn_800E1D0C"
