@@ -3116,7 +3116,7 @@ reason = "best 147/152: held-input load uses r11 and its two masks swap r26/r27 
 
 [[parked]]
 function = "Move_DROIDEKA"
-reason = "Retried at 129/132 after 25 distinct compiled candidates. Retail ApplyGravity takes a nullable float input in r4 and nullable float result input in r5, with scalars in f1/f2. Interleaving the typed arguments, splitting the timer preamble, and typing the motion record leave the motion pointer load after the first scalar load. Next: compare the post-ResetCode RTL schedule with another movement wrapper that sets byte 0x7B4, looking for why the two literal addresses stay live across the motion load."
+reason = "Retried at 129/132 after 27 distinct compiled candidates. Retail ApplyGravity reads optional values through float pointers in r4 and r5, with scalars in f1/f2. Interleaving the typed arguments, splitting the timer preamble, and typing the motion record leave the motion pointer load after the first scalar load. Next: compare the post-ResetCode RTL schedule with another movement wrapper that sets byte 0x7B4, looking for why the two literal addresses stay live across the motion load."
 
 [[parked]]
 function = "fn_80100910"
@@ -3185,7 +3185,7 @@ reason = "best 78/94: call-live bitset address and chunk quotient allocate to th
 
 [[parked]]
 function = "ConfigureLevelBeforeLoad"
-reason = "best 84/86 (ledger fb80c42577f630154437, attempt 3; 0x8010CB48, 344 B): an empty pointer barrier prevents lbzux after NuStrLen, but the stack output address is still scheduled before the call and the first character uses lbz instead of lbzx with the zero index. Next: recover the shared inline integer-reader shape from repeated NuAToI blocks in ConfigureLevelAfterLoad, then use it to place the output address after the pointer advance and keep the zero index live for the first byte."
+reason = "Retried at 84/86 with the earlier scratch pointer barrier; plain C reached 83/86. ConfigureLevelAfterLoad confirms the indexed initial byte load and the inlined reader returning the consumed count. Changes to the inline boundary, digit-loop form and stack result scope did not reproduce both the first indexed load and the post-advance output address. Next: trace the first load through ProDG CSE and loop rotation to find where the zero-index form is folded or merged into lbzux."
 
 
 [[parked]]
