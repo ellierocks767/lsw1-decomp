@@ -3425,3 +3425,7 @@ reason = "best 242/530: repaired the indirect-call type, sound arguments and flo
 [[parked]]
 function = "fn_800A5DBC"
 reason = "best 164/236: mismatch (insn count equal 236; and-mask r7 hoist, i-- loop cmp order, 0.0f compare reg, cr7 flag); next: permuter on loop/flag shape; work/hc/fn_800A5DBC_best.c"
+
+[[parked]]
+function = "fn_800A55D4"
+reason = "best 185/282 insns (85%+): reg alloc/prologue order (stmw r20 vs r19, hoisted addi temps, sp8 addr in r23); next: vary temp locals/ordering, permuter; needs unprototyped memset"
