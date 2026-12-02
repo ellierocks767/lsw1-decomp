@@ -2315,14 +2315,6 @@ function = "fn_80090FB0"
 reason = "Best 103/136 (apiobject; OpenSaga APIObjectCollisions by body, donor shape with an extra do{}while(0) from variant_search). Instruction stream and reload pattern agree; the outer/inner loop pointers take different callee-saved registers. variant_search 2000 variants and order_search 6 orderings gave nothing better. Next: give the three outer cursors (objs, mins, maxs) one struct-of-arrays lifetime, or split the inner loop into a static inline helper."
 
 [[parked]]
-function = "fn_800902C0"
-reason = "Best 350/351 (apiobject, 125 distinct candidates). One fmuls is scheduled before the second NuVecDot instead of after. Next: move the scale factor into its own statement after the second dot product, or make the dot product a block-local temporary, then a 180 s permuter burst."
-
-[[parked]]
-function = "fn_8008FCD0"
-reason = "Best 370/380 (apiobject, 25 distinct candidates; possibly OpenSaga APIObjectLOSChecks, which calls QuickNewRayCast = fn_8008FB18). sys->j is reloaded in the target, and the i0/j0 counters swap r21/r22. Next: read sys->j through a per-iteration local, and declare j0 before i0."
-
-[[parked]]
 function = "fn_800913BC"
 reason = "Short park, not attempted (0xC04 bytes, ~740 instructions). OpenSaga has an older, longer AddAnimEffects with the same body shape; matching it needs a long hand climb that did not fit this benchmark pass. Next: start from the donor AddAnimEffects control flow and the Ghidra decompile in work/fn_800913BC."
 
@@ -2469,10 +2461,6 @@ reason = "best 170/176: 0 length diffs, only align/lbl_804083CC schedule at @40 
 [[parked]]
 function = "fn_8005BE2C"
 reason = "best 249/284 (284 vs 284 insns, permuter 1530): f28/f29 swap in quadratic roots + r6/r7 swap + unk18 max_t scheduling; next: inspect SolveQuadratic inline / focused permuter on quadratic+cmd block"
-
-[[parked]]
-function = "fn_8009E8B4"
-reason = "best 173/179: 1 missing mr r9, r0 after lwz r0, lbl_804093B0 before cmpwi r0, 0x7e (inlined fn_800A1CEC matched all 10 stack-copy insns); next: check nested if or local copy of lbl_804093B0"
 
 [[parked]]
 function = "fn_8009E310"
@@ -3109,10 +3097,6 @@ reason = "best 335/564: 0x1500 frame and instruction count recovered, but vector
 [[parked]]
 function = "fn_800F9374"
 reason = "best 248/408: 0x190 frame recovered, but the outer actor loop carries a different register set; next: derive the actor/index increments and shared matrix-copy branches from the retail CFG"
-
-[[parked]]
-function = "fn_800FC72C"
-reason = "best 147/152: held-input load uses r11 and its two masks swap r26/r27 after exhaustive assignment orders; next: test grouping the held-mask extraction in an inline input helper"
 
 [[parked]]
 function = "Move_DROIDEKA"
