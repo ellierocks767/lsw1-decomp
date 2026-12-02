@@ -2063,7 +2063,7 @@ reason = "Score N/A (0 executable instructions): 4 zero bytes of .text end paddi
 
 [[parked]]
 function = "fn_801563DC"
-reason = "Best 306/314, score [1,13,0,-306,0] (newlib; docs/sn_runtime.md): double-word extraction and decimal-insertion scheduling/register allocation, plus positive-Inf high-half relocation. Next: reconstruct original union/bitfield access and special-value destination expression. No OpenSaga hit or JP PC pair; RE4 read-only evidence, not imported source."
+reason = "retried: best 306/314 after 60 distinct candidates: union word order, bitfield views and decimal-index forms leave the entry copy, decimal insertion schedule and positive-Inf high-half relocation unmatched; next: reconstruct the positive-Inf and NaN paths as a shared word-assignment tail, then diff the address instructions"
 
 [[parked]]
 function = "strtod"
