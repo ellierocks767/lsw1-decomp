@@ -3465,3 +3465,11 @@ reason = "best 269/572 (frame 0x50 matches, 580 vs 572 insns): the allocator/mem
 [[parked]]
 function = "fn_8005F254"
 reason = "best 366/840 exact (m2c draft + do-while(0) in slot search, 460 variants): retail keeps spC on the stack at 0xc(r1) (mine uses a register), hoists lbl_801BB3D8/lbl_801BB40C addresses into r19/r18 before the slot loop and uses r14/r24/r25/r15 for args 4-7; mine allocates fewer callee-saved regs; next: type the slot struct (0x2EC debris fx) and hand-write the two 12/32-wide block-grow loops via shared inline helpers, then permuter burst"
+
+[[parked]]
+function = "fn_80065C14"
+reason = "best 212/398 (try5 + decl-order variant, 200-variant burst): callee-saved/CR allocation (ver r22/cr3,cr2,cr4), f31 zero hoist, spilled sp54 IV copy and mr r7,r6;stwx first-store form differ; next: permuter burst on slot/ver locals, or restructure the per-set fill as a static inline helper"
+
+[[parked]]
+function = "fn_80064E6C"
+reason = "best 267/621 (try2 + do-while@46 variant, 300-variant burst): float reg roles (farg0 f30/f29 hold/f28 step) and E840 base hoist (r16) differ, uninitialised spA8/AC/B0 NuVecDist args likely a different local shape; next: permuter burst, type the 0x5C/0x4C/0x50 special object as a struct"
