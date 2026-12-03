@@ -909,8 +909,8 @@ def inherited_commits() -> list[tuple[str, str, list[str]]]:
     me = git("branch", "--show-current")
     out = []
     for sha in git("rev-list", "--reverse", "origin/main..HEAD").split():
-        others = [b for b in git("branch", "--format=%(refname:short)", "--contains", sha).split()
-                  if b != me]
+        others = [b for b in git("for-each-ref", "--format=%(refname:short)", "--contains", sha,
+                                 "refs/heads").split() if b != me]
         if not others:
             break
         out.append((sha[:8], git("log", "-1", "--format=%s", sha), others))
