@@ -509,8 +509,9 @@ def split_source(src: str, assign: dict[str, int], count: int,
     A data chunk (placeholder, file-scope string or variable) and leading comments travel
     with the definition after them; a definition the retail object does not list goes with
     the definition after it too, and is reported. A placeholder named for its address
-    (`unk_801A2BE8`, `lbl_...`) inside one of RANGES (each piece's `.rodata`) goes to that
-    piece instead, with the comments before it.
+    (`unk_801A2BE8`, `lbl_...`) or a filler stub (`static inline ... unk_801A1AC4_stub`)
+    inside one of RANGES (each piece's `.rodata`) goes to that piece instead, with the
+    comments before it.
     """
     chunks = split_chunks(src)
     names = set(assign)
@@ -525,8 +526,9 @@ def split_source(src: str, assign: dict[str, int], count: int,
             for j in pend:
                 owner[j] = p
             pend = []
-        elif k == "data" and ranges and (m := _PLACEHOLDER.search(c)) and any(
-                lo <= int(m[1], 16) < hi for lo, hi in ranges):
+        elif k in ("data", "shared") and ranges and (m := _PLACEHOLDER.search(c) or (
+                k == "shared" and re.fullmatch(r"unk_([0-9A-Fa-f]{8})_stub", definition_name(c) or ""))) \
+                and any(lo <= int(m[1], 16) < hi for lo, hi in ranges):
             p = next(n for n, (lo, hi) in enumerate(ranges) if lo <= int(m[1], 16) < hi)
             owner[i] = p
             for j in pend:

@@ -126,6 +126,15 @@ class SplitTests(unittest.TestCase):
         self.assertIn("/* pool */", texts[0])
         self.assertNotIn("unk_80001010", texts[1])
 
+    def test_filler_stub_goes_to_the_piece_holding_its_address(self):
+        src = ("void a(void) { }\n"
+               "static inline const char *unk_80001024_stub(void) { return \"~p\"; }\n"
+               "void b(void) { }\n")
+        texts, _ = rp.split_source(src, {"a": 0, "b": 1}, 2, [(0x80001000, 0x80001020),
+                                                               (0x80001020, 0x80001040)])
+        self.assertNotIn("unk_80001024_stub", texts[0])
+        self.assertIn("unk_80001024_stub", texts[1])
+
     SRC = """#include "types.h"
 extern int g;
 

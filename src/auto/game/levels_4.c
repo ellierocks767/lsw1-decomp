@@ -4896,12 +4896,6 @@ void fn_800D98B4(void);
 s32 fn_800D98F0(u32 arg0);
 
 void fn_800D9AB0(void);
-/* Retail .rodata 0x801A1AC4..0x801A1ACC (4/8B pool gap). */
-static inline const char *unk_801A1AC4_stub(void) { return "~p0000C"; }
-/* Retail .rodata 0x801A50E0..0x801A50E8 (4/8B pool gap). */
-static inline const char *unk_801A50E0_stub(void) { return "~p00018"; }
-/* Retail .rodata 0x801A5258..0x801A5260 (4/8B pool gap). */
-static inline const char *unk_801A5258_stub(void) { return "~p0001C"; }
 struct haze_node_s {
     u8 pad0[0xB0];
     struct haze_node_s *next;
@@ -4997,7 +4991,6 @@ struct Fn800C3A24Entry {
     } while (0)
 
 #undef LOAD_BOLT_PACK_BYTES
-
 
 #define NuSpecialGetInstAnim ((struct nuinstanim_s *(*)(struct nuhspecial_s *))fn_8001384C)
 
@@ -5443,8 +5436,6 @@ static const u32 unk_801A4FA8[10] = {
 #define fn_800B9ED4 ((s32 (*)(void))fn_800B9ED4)
 
 #undef fn_800B9ED4
-
-
 
 #define fn_800ABF7C ((s32 (*)(s32 *))fn_800ABF7C)
 
