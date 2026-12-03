@@ -38,7 +38,8 @@ typically counted 0–1 functions each. Run this lane before hand-matching whene
      name; the others are `UNIT_2`, `UNIT_3`, and so on. A head without a copy goes to the
      previous unit, with the declarations the moved code needs. Run it against target objects
      built from the original splits: after a failed build, restore `splits.txt` and rebuild
-     before splitting again. Example: `nuportal_gen` (four pieces and a tail for `NuHGobjEval`).
+     before splitting again (`split` refuses a target object whose `.text` size disagrees
+     with `splits.txt`). Example: `nuportal_gen` (four pieces and a tail for `NuHGobjEval`).
    - A boundary moves only on this retail evidence (AGENTS.md: no split without it).
 3. **Retail `.text` order.** Run `python3 tools/rodata_promote.py order UNIT --write`.
    Pools are emitted in definition order. Placeholder chunks stay with the definition that
