@@ -27,8 +27,6 @@ struct PickupCollectDef { char unk0[0x14]; f32 height14; char unk18[4]; s32 awar
 extern struct PickupCollectDef lbl_801E15E8[];
 struct PickupHeight { f32 height; char unk4[0x30]; };
 extern struct PickupHeight lbl_801E1614[];
-extern f32 lbl_801AECD4[];
-extern f32 lbl_801AECD8[];
 extern s32 lbl_80348074[];
 extern u16 lbl_8040B05C;
 extern u16 lbl_8040B05E;
@@ -330,6 +328,9 @@ s32 fn_8013C6EC(struct NUPICKUPVISUAL_s* visual)
 #define fn_8000CB50 ((f32 (*)(s32))fn_8000CB50)
 #define fn_8006DD1C ((s32 (*)(s32 *, void *))fn_8006DD1C)
 
+/* fn_8013F24C's pickup name: retail emits it ahead of every other string. */
+static const char pickup_lego_single[] = "LegoSingle";
+
 void PartImpact_Coin(void *arg0) {
     f32 temp_f31;
     f32 var_f1;
@@ -525,6 +526,11 @@ void fn_8013D438(struct NUPICKUPPOOL_s* pool)
 }
 
 extern void *memset(void *, s32, u32);
+
+/* Pool of asm-only fn_8013CBAC (retail .rodata 0x801AECB4..0x801AECCC). */
+static const char unk_801AECB4[] = "CoinsLand";
+static const u32 unk_801AECC0[3] = { 0x3F800000, 0xC0C00000, 0x3DCCCCCD };
+
 #define PICKUP_LOAD_RECORD                                                     \
     ((struct PickupLoadRecord *)(offset + (s32)pool->data))
 s32 fn_8013D550(struct NUPICKUPPOOL_s *arg0) {
@@ -608,6 +614,9 @@ s32 fn_8013D550(struct NUPICKUPPOOL_s *arg0) {
 
 #undef PICKUP_LOAD_RECORD
 
+/* fn_8013D7E0's start distance and default height (retail .rodata 0x801AECD4). */
+static const f32 pickup_spacing[2] __attribute__((section(".rodata"))) = { 9999.9f, 0.0f };
+
 void fn_8013D7E0(struct NUPICKUP_s *base, s32 count)
 {
     struct PickupVec d;
@@ -625,8 +634,8 @@ void fn_8013D7E0(struct NUPICKUP_s *base, s32 count)
     f32 dist;
     struct NUPICKUP_s *p;
     struct NUPICKUP_s *q;
-    f32 *pd = lbl_801AECD8;
-    f32 *pmin = lbl_801AECD4;
+    f32 *pd = &pickup_spacing[1];
+    f32 *pmin = &pickup_spacing[0];
     if (base != NULL && i < count) {
         f32 dflt = *pd;
         do {
@@ -673,7 +682,7 @@ void fn_8013D7E0(struct NUPICKUP_s *base, s32 count)
             else
                 base[i].link1C = 0;
             q = &base[i];
-            q->baseY = fn_8005A470(q, -1, 0.0f, 5.0f);
+            q->baseY = fn_8005A470(q, -1, pickup_spacing[1], 5.0f);
             if (q->baseY == 2.0e+06f)
                 q->baseY = dflt;
             i++;
@@ -703,6 +712,13 @@ void fn_8013D9FC(struct NUPICKUPPOOL_s *pool, s32 update)
         }
     }
 }
+
+/* Pool of asm-only fn_8013DB18 (retail .rodata 0x801AECE4..0x801AECF0). */
+static const u32 unk_801AECE4[3] = { 0, 0x3F000000, 0x3F800000 };
+
+/* fn_8013EF38's assert strings; retail emits them ahead of later pools. */
+static const char pickup_file[] = "ngc_obj/../pickups.c";
+static const char pickup_overflow_msg[] = "Buffer overflow - please save at least %i bytes.";
 
 void fn_8013DE58(struct PickupMaskPool *pool)
 {
@@ -868,7 +884,7 @@ void fn_8013E4DC(struct PickupLoopPool *pool, struct NUPICKUP_s *first, s32 coun
                             if ((fl2 & 0x10) && (fl2 & 1))
                                 p->y = NuSinApprox(p->angle30 + i * (((lbl_80409A34 + i) << 16) / 360)) * lbl_80409A38 + p->previousY;
                             if (p->flags38 & 8)
-                                p->angle30 = (s32)(lbl_80408E9C * 16384.0f + (f32)(s32)p->angle30);
+                                p->angle30 = (s32)((f32)(s32)p->angle30 + lbl_80408E9C * 16384.0f);
                             if ((lbl_801E15E8[p->kind3E].flags & 0x20) && (p->flags38 & 1))
                                 fn_80095A44(pool->effect1B8, 0x10, p, fn_800957E0(25.0f, lbl_80408E9C), 0);
                             if (sound != -1) {
@@ -935,6 +951,9 @@ void PickupHitPoint(void *arg0, struct NUPICKUP_s *p) {
 #undef fn_8000CB50
 #undef fn_8006DD1C
 
+
+/* fn_8013F050's format string; retail emits it after PickupHitPoint's pool. */
+static const char pickup_hash[] __attribute__((section(".rodata"))) = "#";
 
 void fn_8013EA90(struct NUPICKUPPOOL_s *pool, struct NUPICKUP_s *first, s32 count)
 {
@@ -1066,11 +1085,14 @@ void fn_8013EF38(struct NUPICKUPPOOL_s *pool)
         pool->buffers[1] = next;
         pool->buffers[0] = base;
         if (overflow > 0)
-            fn_80009948("ngc_obj/../pickups.c", 0x7cd)("Buffer overflow - please save at least %i bytes.", overflow);
+            fn_80009948(pickup_file, 0x7cd)(pickup_overflow_msg, overflow);
         fn_8013D550(pool);
     }
 }
 
+
+/* fn_8013F0AC's sound name; retail emits it before fn_8013EFD8's pool. */
+static const char pickup_mk_appear[] = "MK-Appear";
 
 void fn_8013EFD8(struct PickupFadeOwner* owner)
 {
@@ -1092,7 +1114,7 @@ void fn_8013EFD8(struct PickupFadeOwner* owner)
 void fn_8013F050(s32 value)
 {
     lbl_80409488 = 4;
-    fn_800D5680("#", value, 0, 0xff, 0xff, 0xff, 0x83, 0.4f, 0.0f, 0.0f);
+    fn_800D5680(pickup_hash, value, 0, 0xff, 0xff, 0xff, 0x83, 0.4f, 0.0f, 0.0f);
 }
 
 void fn_8013F0AC(s32 id)
@@ -1126,7 +1148,7 @@ void fn_8013F0AC(s32 id)
     }
     if (count > 0.0f) {
         if (count > 1.0f) NuVecScale(&sum, &sum, 1.0f / count);
-        fn_8006DCD4("MK-Appear", &sum);
+        fn_8006DCD4(pickup_mk_appear, &sum);
     }
 }
 
@@ -1167,7 +1189,7 @@ void fn_8013F24C(struct NUPICKUPVISUAL_s* visual)
                 if (dist > 1.0f)
                     dist = 1.0f;
                 NuCosApprox((s32)((1.0f - dist) * 16384.0f));
-                fn_8006DD1C("LegoSingle", visual->unk0 + 0x30);
+                fn_8006DD1C(pickup_lego_single, visual->unk0 + 0x30);
                 lbl_80409A28 = 0.1f;
             }
         }

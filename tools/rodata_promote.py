@@ -890,6 +890,15 @@ def place_asm_pools(src: str, runs: list[dict], decls: list[list[str]], base: in
         notes.append(f"{label}: before {run['before'] or 'end of file'}")
     out = []
     for i, c in enumerate(chunks):
+        if inserts.get(i) and out:
+            # never between a `#define ... \` and its continuation: go before the directive
+            lines = out[-1].split("\n")
+            k = len(lines)
+            while k and lines[k - 1].rstrip().endswith("\\"):
+                k -= 1
+            if k < len(lines):
+                out[-1] = "\n".join(lines[:k])
+                c = "\n".join(lines[k:]) + "\n" + c
         for t in inserts.get(i, []):
             out.append(t)
         out.append(c)
