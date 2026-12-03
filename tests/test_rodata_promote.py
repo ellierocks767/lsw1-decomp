@@ -294,6 +294,14 @@ class AsmPoolTests(unittest.TestCase):
             {"start": 0x64, "end": 0x68, "owners": ["asm_c"], "before": None},
         ])
 
+    def test_extern_read_word_joins_the_run(self):
+        # c_late/c_next read 0x60 through lbl_ADDR, so the run carries it on to asm_c's float
+        runs = rp.asm_pool_runs(self.RETAIL, {"c_fn", "c_next", "c_late"}, {0x60})
+        self.assertEqual(runs, [
+            {"start": 0x54, "end": 0x68, "owners": ["asm_a", "asm_b", "c_late", "c_next", "asm_c"],
+             "before": None},
+        ])
+
     def test_place_before_definition_and_at_end(self):
         src = "int a;\n\nvoid c_fn(void) {\n}\n\nvoid c_late(void) {\n}\n"
         runs = rp.asm_pool_runs(self.RETAIL, {"c_fn", "c_late"})
