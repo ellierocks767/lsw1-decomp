@@ -141,9 +141,17 @@ auto/nu3d/nuportal_gen.c:
 	.text       start:0x8001DCEC end:0x8001EE20
 	.rodata     start:0x80190928 end:0x80190A3C
 
+auto/nu3d/nuportal_gen_5.c:
+	.text       start:0x8001EE20 end:0x8001FBB0
+	.rodata     start:0x80190A3C end:0x80190A50
+
 auto/nu3d/nuqfnt.c:
-	.text       start:0x8001EE20 end:0x800215CC
-	.rodata     start:0x80190A3C end:0x80190C90
+	.text       start:0x8001FBB0 end:0x80020478
+	.rodata     start:0x80190A50 end:0x80190B30
+
+auto/nu3d/nuqfnt_2.c:
+	.text       start:0x80020478 end:0x800215CC
+	.rodata     start:0x80190B30 end:0x80190C90
 
 auto/nu3d/ngc/nucamera.c:
 	.text       start:0x800215CC end:0x800244A8
@@ -276,9 +284,17 @@ auto/effects/objects/part.c:
 	.text       start:0x80071E9C end:0x80072028
 	.rodata     start:0x80199A04 end:0x80199A64
 
+auto/effects/objects/part_2.c:
+	.text       start:0x80072028 end:0x80074DDC
+	.rodata     start:0x80199A64 end:0x80199B18
+
+auto/gui/gamemenu/apimenu_2.c:
+	.text       start:0x80074DDC end:0x80075D00
+	.rodata     start:0x80199B18 end:0x8019AFF8
+
 auto/gui/gamemenu/apimenu.c:
-	.text       start:0x80072028 end:0x80078E40
-	.rodata     start:0x80199A64 end:0x8019B938
+	.text       start:0x80075D00 end:0x80078E40
+	.rodata     start:0x8019AFF8 end:0x8019B938
 
 auto/gui/gamemenu/apisave.c:
 	.text       start:0x80078E40 end:0x8007AC0C
