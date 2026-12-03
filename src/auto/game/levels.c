@@ -5965,7 +5965,7 @@ void Menu_Unknown16_HandleSelection(void *menu) {
             if (lbl_8040B0E0 >= 0.5f) {
                 lbl_8040B060[0] = 2;
                 fn_8006DCD4(str_Select, 0);
-                goto fullProgress;
+                progress = 1.0f;
             } else {
                 progress = 2.0f * lbl_8040B0E0;
             }
@@ -5975,8 +5975,7 @@ void Menu_Unknown16_HandleSelection(void *menu) {
                 lbl_8040B060[0] = 3;
                 lbl_8040B0E0 = 0.0f;
             }
-fullProgress:
-            progress = lbl_801A03D0[0];
+            progress = 1.0f;
             break;
         default:
             if (lbl_8040B0E0 >= 0.6f) {

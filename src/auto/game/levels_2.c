@@ -5939,9 +5939,9 @@ s32 fn_800B9D2C(s32 arg0) {
     lbl_804093C0 = (-1 - arg0) == 0;
 }
 
-/* Retail .rodata 0x801A19D0..0x801A19E0 (stripped/unmatched pool). */
-static const u32 unk_801A19D0[4] = {
-    0x38D1B717, 0x3E800000, 0x3F800000, 0,
+/* Retail .rodata 0x801A19CC..0x801A19E0 (stripped/unmatched pool). */
+static const u32 unk_801A19CC[5] = {
+    0, 0x38D1B717, 0x3E800000, 0x3F800000, 0,
 };
 
 f32 fn_800B9D44(u8* settings)

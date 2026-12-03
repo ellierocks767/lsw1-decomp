@@ -5365,8 +5365,8 @@ void fn_800D2AF0(void) {
     }
 }
 
-/* Retail .rodata 0x801A50E0..0x801A50E8 (4/8B pool gap). */
-static inline const char *unk_801A50E0_stub(void) { return "~p00018"; }
+/* Retail .rodata 0x801A50E0..0x801A50E8 (pool of an assembly function). */
+static const u32 unk_801A50E0[2] __attribute__((section(".rodata"))) = { 0x37800080, 0x3F333333 };
 
 void fn_800D2C5C(void *arg0, s32 arg1, f32 farg0) {
     u32 idx;
@@ -5916,8 +5916,8 @@ void fn_800D5090(void *arg0) {
     (*(f32 *)((s8 *)(arg0) + (0x1030))) = (f32) ((temp_f11 - temp_f12) / (2.0f * (*(f32 *)((s8 *)(arg0) + (0x1028)))));
 }
 
-/* Retail .rodata 0x801A5258..0x801A5260 (4/8B pool gap). */
-static inline const char *unk_801A5258_stub(void) { return "~p0001C"; }
+/* Retail .rodata 0x801A5258..0x801A525C (pool of an assembly function). */
+static const u32 unk_801A5258[1] __attribute__((section(".rodata"))) = { 0x3DCCCCCD };
 
 void fn_800D50B8(s32 arg0, s8 arg1) {
     s8 *found;
@@ -5935,6 +5935,8 @@ void fn_800D50B8(s32 arg0, s8 arg1) {
         }
     }
 }
+
+static const u32 unk_801A5264[1] __attribute__((section(".rodata"))) = { 0x4CBEBC20 };
 
 s32 fn_800D515C(s32 arg0, s32 arg1, s32 arg2) {
     s32 i;
