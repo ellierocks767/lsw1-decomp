@@ -82,6 +82,7 @@ extern void fn_8013DF98(struct NUPICKUP_s *, void *, s32);
 extern void PickupHitPoint(void *, struct NUPICKUP_s *);
 extern void fn_8014165C(struct NUPICKUP_s *);
 extern void fn_800AC020(s32, f32);
+extern f32 lbl_801AED54[];
 static inline s32 pickup_collect(struct NUPICKUP_s *p, struct PickupFindActor *actor)
 {
     s32 collected = 1;
@@ -94,7 +95,7 @@ static inline s32 pickup_collect(struct NUPICKUP_s *p, struct PickupFindActor *a
         break;
     case 5:
         fn_8014165C(p);
-        fn_800AC020(*((struct PickupCollectActor *)actor)->owner->handle, 0.2f);
+        fn_800AC020(*((struct PickupCollectActor *)actor)->owner->handle, lbl_801AED54[0]);
         break;
     }
     return collected;
@@ -614,8 +615,16 @@ s32 fn_8013D550(struct NUPICKUPPOOL_s *arg0) {
 
 #undef PICKUP_LOAD_RECORD
 
-/* fn_8013D7E0's start distance and default height (retail .rodata 0x801AECD4). */
-static const f32 pickup_spacing[2] __attribute__((section(".rodata"))) = { 9999.9f, 0.0f };
+/* fn_8013D7E0 reads its constants through these labels; the definitions give
+ * them their retail bytes and position (retail .rodata 0x801AECD4..0x801AECE4). */
+extern f32 lbl_801AECD4[];
+extern f32 lbl_801AECD8[];
+extern f32 lbl_801AECDC[];
+extern f32 lbl_801AECE0[];
+static const f32 pickup_min_dist[1] __asm__("lbl_801AECD4") __attribute__((section(".rodata"))) = { 9999.9f };
+static const f32 pickup_default_y[1] __asm__("lbl_801AECD8") __attribute__((section(".rodata"))) = { 0.0f };
+static const f32 pickup_probe_y[1] __asm__("lbl_801AECDC") __attribute__((section(".rodata"))) = { 5.0f };
+static const f32 pickup_no_ground[1] __asm__("lbl_801AECE0") __attribute__((section(".rodata"))) = { 2.0e+06f };
 
 void fn_8013D7E0(struct NUPICKUP_s *base, s32 count)
 {
@@ -634,8 +643,8 @@ void fn_8013D7E0(struct NUPICKUP_s *base, s32 count)
     f32 dist;
     struct NUPICKUP_s *p;
     struct NUPICKUP_s *q;
-    f32 *pd = &pickup_spacing[1];
-    f32 *pmin = &pickup_spacing[0];
+    f32 *pd = lbl_801AECD8;
+    f32 *pmin = lbl_801AECD4;
     if (base != NULL && i < count) {
         f32 dflt = *pd;
         do {
@@ -682,8 +691,8 @@ void fn_8013D7E0(struct NUPICKUP_s *base, s32 count)
             else
                 base[i].link1C = 0;
             q = &base[i];
-            q->baseY = fn_8005A470(q, -1, pickup_spacing[1], 5.0f);
-            if (q->baseY == 2.0e+06f)
+            q->baseY = fn_8005A470(q, -1, lbl_801AECD8[0], lbl_801AECDC[0]);
+            if (q->baseY == lbl_801AECE0[0])
                 q->baseY = dflt;
             i++;
             fn_800CFD80(lbl_80348074, 0, 0);
@@ -789,6 +798,11 @@ void fn_8013DF98(struct NUPICKUP_s *p, void *arg1, s32 award) {
     }
 }
 
+
+/* pickup_collect's rumble strength. The inline reads it through the extern
+ * declaration (retail hoists its address out of fn_8013E34C's loop); this
+ * definition gives the label its retail bytes and position. */
+static const f32 pickup_collect_rumble[1] __asm__("lbl_801AED54") __attribute__((section(".rodata"))) = { 0.2f };
 
 s32 fn_8013E34C(struct PickupFindActor *actor)
 {
