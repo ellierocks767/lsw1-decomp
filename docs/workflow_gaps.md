@@ -27,7 +27,7 @@ A fix records the metric's value before and after in its PR and in this table
 |---:|---|---|---|---|
 | 1 | [9. Strict-only functions wait on `.rodata` layout](#9-strict-only-functions-wait-on-rodata-layout) | promoted bytes (not per run) | 203 functions, 54,460 B; 2026-12-01: 450 / 230,032 B → 294 / 157,912 B | 0 |
 | 2 | [13. Score latency is not yet measured](#13-score-latency-is-not-yet-measured) | `score_fn` latency | 0.13 s median (opus-gapfix-2026-11-13) | lower |
-| 3 | [7. Sweep runtime and cache invalidation](#7-sweep-runtime-and-cache-invalidation) | build/score latency (sweep) | about 1,000 s cold, 238 s warm | lower |
+| 3 | [7. Sweep runtime and cache invalidation](#7-sweep-runtime-and-cache-invalidation) | build/score latency (sweep) | about 1,000 s cold, 238 s warm; 2026-12-03 `--all` warm 235 s → 38 s | lower |
 
 Gaps 11 and 12 were ranked first and second until the fixes below. The first cohort
 that used them (`opus-gapfix-2026-11-13`, apiobject) measured 0.5% compile errors and a
@@ -43,7 +43,7 @@ median of 48 distinct candidates per park.
 | 4 | [`tools/sweep.py` is one module that every sprint edits](#4-toolssweeppy-is-one-module-that-every-sprint-edits) | none (merge friction) | fixed, #109, #114 |
 | 5 | [The plan document carries results, and its next lead is not done](#5-the-plan-document-carries-results-and-its-next-lead-is-not-done) | start to first compiling score | fixed, #113, #116 |
 | 6 | [Smaller recurring friction](#6-smaller-recurring-friction) | mixed | partly fixed |
-| 7 | [Sweep runtime and cache invalidation](#7-sweep-runtime-and-cache-invalidation) | score and build latency | partly fixed, #119; narrow score key is opt-in (`--narrow-cache`), measured 2026-11-30 |
+| 7 | [Sweep runtime and cache invalidation](#7-sweep-runtime-and-cache-invalidation) | score and build latency | partly fixed, #119; narrow score key is opt-in (`--narrow-cache`), measured 2026-11-30; worker processes and stale-scoped reruns 2026-12-03: warm `--all` 235 s → 38 s |
 | 8 | [Functions without a source unit are not swept](#8-functions-without-a-source-unit-are-not-swept) | matched bytes per child-hour | closed 2026-12-01: `unswept:no-source` 131 functions / 131,080 B → 0 |
 | 9 | [Strict-only functions wait on `.rodata` layout](#9-strict-only-functions-wait-on-rodata-layout) | promoted bytes | partly fixed; retail-evidenced `.rodata` and TU boundaries 2026-12-01: matched code 637,336 → 709,456 B (+72,120), strict-only 450 / 230,032 B → 294 / 157,912 B |
 | 10 | [Verification counts were mistaken for new progress](#10-verification-counts-were-mistaken-for-new-progress) | matched bytes per child-hour (accounting) | accounting fixed, #163; late queue additions counted from the kickoff snapshot (2026-12-01); the structural brief is in [sprint workflow](sprint_workflow.md#matching-brief) |
@@ -166,6 +166,13 @@ commits touching its inputs since it ran.
   helpers, and #116 a return type on the line above the name.
 - `Text file busy` on the shared `wibo` appeared in six sessions between 2026-10-31 and
   2026-11-04. Downloads have replaced the binary atomically since; no later session hit it.
+- `AtomicToolDownload.test_replaces_running_executable_without_text_file_busy` failed
+  intermittently on CI (run 46745446135). The child printed `coreutils: unknown program 'tool'`:
+  rust-coreutils dispatches on the kernel's exec path, not argv[0], so the copied `sleep` named
+  `tool` always exited, and the test passed only when `poll()` ran first. The stand-in is now
+  a shell copy under its own name that reports `ready` before the file is replaced and exits 0
+  afterwards. No retry was added: 60/60 local passes, and an in-place write still fails it
+  with `Text file busy`.
 - Rate limits stopped about ten sessions mid-task. This is outside the repository; short
   scoped threads and the audit in gap 2 limit what a stopped session can strand.
 - Code-identical functions fail `--strict-symbols` on string-literal addresses
@@ -230,6 +237,19 @@ with the cache bypassed. It does not match when a neighbour body fails to compil
 `NewRumble` stayed a cached MISMATCH 13/21 while the direct score was COMPILE-ERROR,
 for a broken body both before it and after it. score_fn compiles the whole
 translation unit, so that verdict is real, and the narrow key stays opt-in.
+
+**Worker processes and scoped reruns (2026-12-03).** An unchanged `--all` rerun (488
+targets, shared cache) took 235 s with every score and m2c output a cache hit: the
+repairs are Python text passes, and threads serialised them on the GIL. Targets now run in
+forked worker processes, and each unit's prototype parse is shared across its drafts
+(`unit_protos`: `auto/game/obstacle_5` at `-j 1` 47 s → 28 s). The same rerun takes 38 s
+with identical rows. After a merge that re-split one unit, kickoff's rerun took 41 s at 99%
+hit; one unit (`--all --unit auto/game/obstacle_5`) takes 7 s. The tools digest was not the
+invalidator: 10 of the last 371 commits changed a score tool. kickoff printed
+`sweep.py --apply`, which covers only the plan item (0 targets in stage s7-data) yet
+marked the sweep fresh. It now prints `--all --unit U` per changed unit source, or `--all`
+when a header, sweep tool, repair or patch changed. meta.json records the scope, and an
+`--all --unit` sweep marks its unit rescored.
 
 **`--stack-structs` draft (2026-11-30).** One extra m2c draft per target, cached like
 the sized-deref draft and kept only when it scores strictly more exact instructions.
@@ -376,6 +396,7 @@ DOL stays byte-identical. Moving a boundary without such evidence stays forbidde
 | #377 | `obstacle`: `rodata_promote.py split` cut the unit at its `VuMath.h` copies into `obstacle` … `obstacle_5`. Fixes: `_chunk_kind` keeps a prototype returning a function pointer (`fn_80009948`) shared instead of moving it as data (obstacle_6 failed to compile); `split --join N` keeps piece N in piece N-1 for a cut the code cannot take yet, because ProDG carries loop-optimizer state between functions (`fn_80105194` fell 348 B → 0 fell). Alias relocations fixed by naming the retail symbol while keeping the code: `fn_800DF1AC` addresses its struct through `(u8 *)lbl_801DCFC8 - 0x6C`, `fn_800DF2D4` reads `gSuperkitTotal[0]`, `fn_800E283C` stores `lbl_8040A704[0]`; `fn_800E25A0`'s pool placeholder moved to `0x801A59EC` | +868 | 858,048 → 858,916 B matched code |
 | #406 | `socksys`: `rodata_promote.py split --promote` cut the unit at its `VuMath.h` copies into `socksys_2` (`.text` `0x80092E18..0x80095BA0`), `socksys` (`0x80095BA0..0x8009CC00`) and `socksys_3` (`0x8009CC00..0x8009CD4C`) and placed each piece's literals with no hand edits; every piece gates exit 0 with the DOL unchanged. `fn_80098190` stays below 100% (known) | +556 | 886,592 → 887,148 B matched code |
 | #407 | `nufmvmtl`: `rodata_promote.py split --promote` cut the unit at its `VuMath.h` copy into `nufmvmtl_2` (`.text` `0x80048348..0x80048528`, `.rodata` `0x80194570..0x801945D8`) and `nufmvmtl` (`0x80048528..0x80049AFC`); `place` added the `VuMath.h` include (dropping the local `fn_80009948` prototype) and placeholders for the stripped words; no hand edits, both pieces gate exit 0 with the DOL unchanged | +384 | 886,592 → 886,976 B matched code |
+| #409 | `creature`: the automatic alias repair (`rodata_promote.py place`, #408) spelled `fn_800AB534`'s low-byte read of `lbl_8040907C` as a base offset from `lbl_8040907F`, the label retail names, and added a placeholder for the stripped run `0x8019FF18..0x8019FF20`; 57/57 strict, DOL unchanged | +620 | 887,148 → 887,768 B matched code |
 | #410 | `nucamera`: the automatic alias repair (`rodata_promote.py place`, #408) spelled `fn_80023628`'s `lbl_80313268.farclip` read as a base offset from `lbl_803132B4`, the label retail names; 31/31 strict, DOL unchanged | +956 | 887,148 → 888,104 B matched code |
 | this PR | `obstacle_5`: the side-by-side word listing again located every placeholder off by a neighbouring pool. Placeholders retargeted to retail ranges (`ApplyGravity` +1 word, `fn_800EC2F4`, `FindLock`, `fn_800FC4F4`, `fn_800FE2A0`…`Move_ASTROMECH`, `fn_801013FC`…`fn_801018F4`, the `fn_800FE878` word and a 4-byte tail); `"~p00015"`/`"~p00016"`/`"00X"`/`"00Y"` filler stubs replaced by retail words; `fn_800FA720`, `fn_800FC39C`, `Move_GEONOSIAN` back on string literals and `fn_800FDDF4` on the earlier pool's named strings. Motion wrappers (`fn_800FC72C`, `fn_80100218`) keep the timer-0x19 compare on the extern and load one `zero` for the 0x26 block (literal there hoists the load; extern everywhere reloads it); `fn_800FC72C` stays at the file end, where it compiles as retail. `.rodata` is byte-identical | +7,904 | 858,916 → 866,820 B matched code |
 | hc-20261202 | `debris`: `fn_8005B0BC` computes `rot_y`/`rot_z` before its `0.0f` stores, so its conversion double precedes `0.0f` as in retail (same code; the `"001"` filler stub at `0x801954D0` goes); `fn_8005E2EC` moves from the end of the file to its retail `.text` slot after `unk_801955E4`, trimmed to `0x801955E4..0x80195600`. `fn_8005CB34` still misses one `.sdata` relocation (`lbl_8040AE80`). Parked `levels` and `obstacle`: each `.rodata` range holds six or seven retail TUs | +2,512 | 127 / 824,256 B baseline → 125 strict-only |
