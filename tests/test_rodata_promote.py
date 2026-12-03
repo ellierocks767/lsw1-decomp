@@ -135,6 +135,16 @@ class SplitTests(unittest.TestCase):
         self.assertNotIn("unk_80001024_stub", texts[0])
         self.assertIn("unk_80001024_stub", texts[1])
 
+    def test_reorder_keeps_a_filler_stub_before_its_definition(self):
+        # the stub emits its string where it stands; hoisting it moved every later literal
+        src = ("void a(void) { }\n"
+               "void b(void) { }\n"
+               "static inline const char *unk_80001024_stub(void) { return \"~p\"; }\n"
+               "void c(void) { }\n")
+        text, _ = rp.reorder(src, ["a", "b", "c"])
+        self.assertLess(text.index("void b("), text.index("unk_80001024_stub"))
+        self.assertLess(text.index("unk_80001024_stub"), text.index("void c("))
+
     SRC = """#include "types.h"
 extern int g;
 

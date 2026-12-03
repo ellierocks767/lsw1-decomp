@@ -976,6 +976,8 @@ def place_asm_pools(src: str, runs: list[dict], decls: list[list[str]], base: in
             if k < len(lines):
                 out[-1] = "\n".join(lines[:k])
                 c = "\n".join(lines[k:]) + "\n" + c
+            elif re.match(r"\s*#\s*define\b[^\n]*\\\n", out[-1]):
+                c = out.pop() + "\n" + c  # a continued `#define` chunk: go before it too
         for t in inserts.get(i, []):
             out.append(t)
         out.append(c)
