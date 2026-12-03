@@ -5136,10 +5136,6 @@ struct Fn800C3A24Entry {
 
 #undef fn_800133FC
 
-/* Retail .rodata 0x801A50E0..0x801A50E8 (4/8B pool gap). */
-static inline const char *unk_801A50E0_stub(void) { return "~p00018"; }
-/* Retail .rodata 0x801A5258..0x801A5260 (4/8B pool gap). */
-static inline const char *unk_801A5258_stub(void) { return "~p0001C"; }
 static const u32 unk_801A501C[12] = {
     0x3F800000, 0x49F42400, 0x7F7FFFFF, 0x43524154, 0x455F504F, 0x50000000, 0x43524154, 0x455F5041,
     0x52540000, 0x4E656743, 0x5F437261, 0x74650000,
@@ -5369,6 +5365,8 @@ void fn_800D2AF0(void) {
     }
 }
 
+/* Retail .rodata 0x801A50E0..0x801A50E8 (4/8B pool gap). */
+static inline const char *unk_801A50E0_stub(void) { return "~p00018"; }
 
 void fn_800D2C5C(void *arg0, s32 arg1, f32 farg0) {
     u32 idx;
@@ -5918,6 +5916,8 @@ void fn_800D5090(void *arg0) {
     (*(f32 *)((s8 *)(arg0) + (0x1030))) = (f32) ((temp_f11 - temp_f12) / (2.0f * (*(f32 *)((s8 *)(arg0) + (0x1028)))));
 }
 
+/* Retail .rodata 0x801A5258..0x801A5260 (4/8B pool gap). */
+static inline const char *unk_801A5258_stub(void) { return "~p0001C"; }
 
 void fn_800D50B8(s32 arg0, s8 arg1) {
     s8 *found;

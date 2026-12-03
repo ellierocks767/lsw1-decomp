@@ -516,6 +516,10 @@ def split_source(src: str, assign: dict[str, int], count: int,
     chunks = split_chunks(src)
     names = set(assign)
     kinds = [_chunk_kind(c, names) for c in chunks]
+    # a filler stub emits its string where it stands: data, never a hoisted declaration
+    stub = re.compile(r"unk_([0-9A-Fa-f]{8})_stub")
+    kinds = ["data" if k == "shared" and stub.fullmatch(definition_name(c) or "") else k
+             for c, k in zip(chunks, kinds)]
     owner: list[int | None] = [None] * len(chunks)
     notes = []
     pend: list[int] = []
@@ -526,8 +530,8 @@ def split_source(src: str, assign: dict[str, int], count: int,
             for j in pend:
                 owner[j] = p
             pend = []
-        elif k in ("data", "shared") and ranges and (m := _PLACEHOLDER.search(c) or (
-                k == "shared" and re.fullmatch(r"unk_([0-9A-Fa-f]{8})_stub", definition_name(c) or ""))) \
+        elif k == "data" and ranges and (m := _PLACEHOLDER.search(c) or stub.fullmatch(
+                definition_name(c) or "")) \
                 and any(lo <= int(m[1], 16) < hi for lo, hi in ranges):
             p = next(n for n, (lo, hi) in enumerate(ranges) if lo <= int(m[1], 16) < hi)
             owner[i] = p
