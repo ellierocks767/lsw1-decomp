@@ -1428,7 +1428,3 @@ u16 fn_8012708C(struct nuvec_s *arg0, s32 arg1) {
     }
     return fn_8000ABDC(pos->x - arg0->x, pos->z - arg0->z);
 }
-
-
-
-
