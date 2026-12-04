@@ -43,7 +43,8 @@ The float range reducers give their table definitions explicit bounds
 ProDG 3.9.3 then emits the retail `@sda21` address loads for the tables in
 `.sdata2`. The last word of `PIo2` is zero. Typed float literals preserve the
 instruction constant pool in `.sdata` and remove duplicate named scalar objects
-from `.sdata2`. The edits retain the newlib calculations and license.
+from `.sdata2`. The same literal treatment applies to the float sine and cosine kernels,
+`cosf`, `floorf` and `scalbnf`. The edits retain the newlib calculations and license.
 `.gitattributes` marks the upstream trees `-whitespace` so `git diff --check`
 leaves their trailing blanks alone.
 
@@ -147,7 +148,7 @@ every promoted unit; the whole image stays at 0 differing bytes.
 | string | `memchr`, `memcmp`, `memcpy`, `memmove`, `memset`, `strcasecmp`, `strcat`, `strcmp`, `strcpy`, `strlen`, `strncmp`, `strncpy`, `strstr` |
 | reent | `_close_r`, `_fstat_r`, `_lseek_r`, `_read_r`, `_write_r` |
 | stdio | `fflush`, `findfp` (`std`, `__sinit`, `_cleanup_r`), `fread` (`fread_copy`, `fread`), `fwalk`, `makebuf`, `refill` (`lflush`, `__srefill`), `sprintf`, `sscanf` (`eofread`, `sscanf`), `stdio` (`__sread`, `__swrite`, `__sseek`, `__sclose`), `ungetc`, `vfscanf` (`__svfscanf`, `__sccl`), `vprintf`, `vsprintf` |
-| libm | `floor`, `fmod`, `log`, `log10`, `s_nan` (`nan`); float: `sf_fabs` (`fabsf`), `sf_copysign` (`copysignf`), `ef_rem_pio2` (`__ieee754_rem_pio2f`) and `kf_rem_pio2` (`__kernel_rem_pio2f`). `NonMatching`: `sf_cos` (`cosf`), `kf_cos` (`__kernel_cosf`), `kf_sin` (`__kernel_sinf`), `sf_floor` (`floorf`) and `sf_scalbn` (`scalbnf`) strictly match but have no split range for their `.sdata2` literals yet. |
+| libm | `floor`, `fmod`, `log`, `log10`, `nan`; float: `cosf`, `__kernel_cosf`, `__kernel_sinf`, `__ieee754_rem_pio2f`, `fabsf`, `__kernel_rem_pio2f`, `floorf`, `scalbnf`, `copysignf` |
 | libsn | `dummy` (`fn_8018AB8C`, `fn_8018ABE8`, `_write`, `_close`, `_fstat`, `_lseek`, `_read`), `FSasync` (13 functions with its `.data` and `.bss`). `NonMatching`: `sndvd` (10 of 11 functions; `DSIHandler` at 146/157) |
 | libgcc | `__main` (`__do_global_ctors`, `__main`), `_exit` (SN's `L_exit` block: `.long 0; blr`), `__ashldi3`, `__ashrdi3`, `__divdi3`, `__lshrdi3`, `__moddi3`, `__udivdi3`, `__umoddi3` |
 

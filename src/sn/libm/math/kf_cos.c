@@ -16,18 +16,13 @@
 
 #include "fdlibm.h"
 
-#ifdef __STDC__
-static const float 
-#else
-static float 
-#endif
-one =  1.0000000000e+00, /* 0x3f800000 */
-C1  =  4.1666667908e-02, /* 0x3d2aaaab */
-C2  = -1.3888889225e-03, /* 0xbab60b61 */
-C3  =  2.4801587642e-05, /* 0x37d00d01 */
-C4  = -2.7557314297e-07, /* 0xb493f27c */
-C5  =  2.0875723372e-09, /* 0x310f74f6 */
-C6  = -1.1359647598e-11; /* 0xad47d74e */
+#define one 1.0000000000e+00f /* 0x3f800000 */
+#define C1 4.1666667908e-02f /* 0x3d2aaaab */
+#define C2 -1.3888889225e-03f /* 0xbab60b61 */
+#define C3 2.4801587642e-05f /* 0x37d00d01 */
+#define C4 -2.7557314297e-07f /* 0xb493f27c */
+#define C5 2.0875723372e-09f /* 0x310f74f6 */
+#define C6 -1.1359647598e-11f /* 0xad47d74e */
 
 #ifdef __STDC__
 	float __kernel_cosf(float x, float y)
