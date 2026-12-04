@@ -334,7 +334,9 @@ struct nuportal_viewport_s {
 extern struct numtx_s lbl_803142D4;
 extern struct numtx_s lbl_801B1678, lbl_801B16B8, lbl_801B16F8;
 extern struct numtx_s lbl_801B1738, lbl_801B1778, lbl_801B17B8;
-extern struct numtx_s lbl_801B17F8, lbl_801B1838, lbl_801B1878, lbl_8020D7D8;
+extern struct numtx_s lbl_801B17F8, lbl_801B1838, lbl_801B1878;
+/* .bss: retail range, address order (tools/bss_promote.py) */
+struct numtx_s lbl_8020D7D8 __attribute__((section(".bss")));
 extern s32 lbl_80407C50, lbl_80407C60, lbl_80407C64;
 extern f32 lbl_80407C5C, lbl_80408118, lbl_8040811C;
 extern s32 lbl_8040AD4C, lbl_8040AD50;

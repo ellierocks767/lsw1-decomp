@@ -10,7 +10,17 @@ extern f32 lbl_80407CC4;
 
 
 typedef union { void* void_ptr; u32 addr; u8* u8_ptr; } VARIPTR;
-extern u8 lbl_8020D8F4[0x1000];
+typedef struct { f32 x, y, z; } NUVEC;
+typedef struct { f32 x, y, z, d; } NUPLANE;
+typedef struct { f32 m[4][4]; } NUMTX;
+
+/* .bss: retail range, address order (tools/bss_promote.py) */
+NUMTX lbl_8020D818 __attribute__((section(".bss")));
+NUMTX lbl_8020D858 __attribute__((section(".bss")));
+NUMTX lbl_8020D898 __attribute__((section(".bss")));
+NUPLANE lbl_8020D8D8 __attribute__((section(".bss")));
+NUVEC lbl_8020D8E8 __attribute__((section(".bss")));
+u8 lbl_8020D8F4[0x1000] __attribute__((section(".bss")));
 extern VARIPTR lbl_8040A324;
 extern VARIPTR lbl_8040A328;
 extern VARIPTR lbl_8040A32C;
@@ -23,9 +33,7 @@ void NuPortalInit(void)
     lbl_8040A328.addr = (lbl_8040A328.addr + 0xF) & ~0xF;
 }
 
-typedef struct { f32 x, y, z; } NUVEC;
 typedef struct { NUVEC center; f32 radius; } NUPORTALSPHERE;
-typedef struct { f32 x, y, z, d; } NUPLANE;
 typedef struct NUFRUSTRUM {
     f32 transposed_planes[32]; /* 0x00 */
     NUPLANE* planes;           /* 0x80 */
@@ -70,7 +78,6 @@ typedef struct nugscn_s {
     s32 portalInstanceCount;
     NUPORTALSPHERE* spheres;
 } NUGSCN;
-extern NUVEC lbl_8020D8E8;
 
 s32 checkPortalVisibility(NUPORTAL* portal, NUFRUSTRUM* frustum, NUGSCN* scene, s32 room_id, s32 next_room)
 {
@@ -159,10 +166,6 @@ extern s32 lbl_8040AD4C;
 extern s32 lbl_8040AD50;
 
 
-typedef struct { f32 m[4][4]; } NUMTX;
-extern NUMTX lbl_8020D818;
-extern NUMTX lbl_8020D858;
-extern NUMTX lbl_8020D898;
 extern NUPLANE lbl_803145D0;
 extern NUVEC lbl_801B0ED8;
 extern NUVEC lbl_801B0EE4;
@@ -343,7 +346,6 @@ extern void* lbl_8040A320;
 extern s32* lbl_8040A330;
 extern NUFRUSTRUM** lbl_8040A334;
 extern NUVEC lbl_80313298;
-extern NUPLANE lbl_8020D8D8;
 
 s32 NuPortalVisibility(NUGSCN* scene)
 {
