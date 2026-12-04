@@ -835,14 +835,6 @@ function = "fn_8003A134"
 reason = "Strict VERIFIED 56/56 at baseline (nungc-nufmv, PR 140; docs/nungc_nufmv_matching.md); objdiff stays below 100% only on pool placement. Next: complete the unit's missing functions and reproduce per-TU pools at current boundaries."
 
 [[parked]]
-function = "__ieee754_rem_pio2f"
-reason = "Best 200/212 (sn-tail, PR 139; docs/sn_runtime.md): exact newlib 1.8.2 source, but ours forms two_over_pi's address with lis/addi where retail uses @sda21. Next: find the cc1 option or declaration (small-data size/section attribute) that puts two_over_pi in .sdata, then split the .sdata2 literals so the float units promote."
-
-[[parked]]
-function = "__kernel_rem_pio2f"
-reason = "Best 200/212 (sn-tail, PR 139; docs/sn_runtime.md): exact newlib 1.8.2 source, but ours forms two_over_pi's address with lis/addi where retail uses @sda21. Next: find the cc1 option or declaration (small-data size/section attribute) that puts two_over_pi in .sdata, then split the .sdata2 literals so the float units promote."
-
-[[parked]]
 function = "DSIHandler"
 reason = "Best 146/157 (sn-tail; docs/sn_runtime.md#libsn-pc-file-server-and-dvd-emulation): logic and switch layout match; ours swaps ctx/offset between r28 and r29, and retail threads the CheckSeekOffset != 0 branch straight to ForceDvdDeIrq where ours reloads g_nDvdError first. Next: a 180 s permuter burst on the CheckSeekOffset block and the ctx/offset declarations; its .rodata/.data/.bss splits are in place, but sndvd.o's .bss is 0x52 bytes against the 0x60 split (dtk refuses a split end at 0x802F3552; 0x802F3552..0x802F3560 is the next object's alignment), so promotion also needs verify_unit to accept trailing linker alignment."
 

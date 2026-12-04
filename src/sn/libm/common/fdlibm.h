@@ -260,10 +260,3 @@ do {								\
   sf_u.word = (i);						\
   (d) = sf_u.value;						\
 } while (0)
-
-#ifdef __PRODG__
-static const __int32_t two_over_pi[198];
-static const __int32_t npio2_hw[32];
-static const int init_jk[3];
-static const float PIo2[11];
-#endif

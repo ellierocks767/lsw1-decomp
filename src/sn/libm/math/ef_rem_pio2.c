@@ -27,9 +27,9 @@
  * Table of constants for 2/pi, 396 Hex digits (476 decimal) of 2/pi 
  */
 #ifdef __STDC__
-static const __int32_t two_over_pi[] = {
+static const __int32_t two_over_pi[198] = {
 #else
-static __int32_t two_over_pi[] = {
+static __int32_t two_over_pi[198] = {
 #endif
 0xA2, 0xF9, 0x83, 0x6E, 0x4E, 0x44, 0x15, 0x29, 0xFC,
 0x27, 0x57, 0xD1, 0xF5, 0x34, 0xDD, 0xC0, 0xDB, 0x62, 
@@ -58,9 +58,9 @@ static __int32_t two_over_pi[] = {
 /* This array is like the one in e_rem_pio2.c, but the numbers are
    single precision and the last 8 bits are forced to 0.  */
 #ifdef __STDC__
-static const __int32_t npio2_hw[] = {
+static const __int32_t npio2_hw[32] = {
 #else
-static __int32_t npio2_hw[] = {
+static __int32_t npio2_hw[32] = {
 #endif
 0x3fc90f00, 0x40490f00, 0x4096cb00, 0x40c90f00, 0x40fb5300, 0x4116cb00,
 0x412fed00, 0x41490f00, 0x41623100, 0x417b5300, 0x418a3a00, 0x4196cb00,
@@ -80,21 +80,16 @@ static __int32_t npio2_hw[] = {
  * pio2_3t:  pi/2 - (pio2_1+pio2_2+pio2_3)
  */
 
-#ifdef __STDC__
-static const float 
-#else
-static float 
-#endif
-zero =  0.0000000000e+00, /* 0x00000000 */
-half =  5.0000000000e-01, /* 0x3f000000 */
-two8 =  2.5600000000e+02, /* 0x43800000 */
-invpio2 =  6.3661980629e-01, /* 0x3f22f984 */
-pio2_1  =  1.5707855225e+00, /* 0x3fc90f80 */
-pio2_1t =  1.0804334124e-05, /* 0x37354443 */
-pio2_2  =  1.0804273188e-05, /* 0x37354400 */
-pio2_2t =  6.0770999344e-11, /* 0x2e85a308 */
-pio2_3  =  6.0770943833e-11, /* 0x2e85a300 */
-pio2_3t =  6.1232342629e-17; /* 0x248d3132 */
+#define zero 0.0000000000e+00f /* 0x00000000 */
+#define half 5.0000000000e-01f /* 0x3f000000 */
+#define two8 2.5600000000e+02f /* 0x43800000 */
+#define invpio2 6.3661980629e-01f /* 0x3f22f984 */
+#define pio2_1 1.5707855225e+00f /* 0x3fc90f80 */
+#define pio2_1t 1.0804334124e-05f /* 0x37354443 */
+#define pio2_2 1.0804273188e-05f /* 0x37354400 */
+#define pio2_2t 6.0770999344e-11f /* 0x2e85a308 */
+#define pio2_3 6.0770943833e-11f /* 0x2e85a300 */
+#define pio2_3t 6.1232342629e-17f /* 0x248d3132 */
 
 #ifdef __STDC__
 	__int32_t __ieee754_rem_pio2f(float x, float *y)
