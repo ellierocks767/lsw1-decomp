@@ -16,11 +16,7 @@
 
 #include "fdlibm.h"
 
-#ifdef __STDC__
-static const float one=1.0;
-#else
-static float one=1.0;
-#endif
+#define one 1.0f
 
 #ifdef __STDC__
 	float cosf(float x)

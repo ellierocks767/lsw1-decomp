@@ -25,11 +25,12 @@
 
 #include "fdlibm.h"
 
-#ifdef __STDC__
-static const float huge = 1.0e30;
-#else
-static float huge = 1.0e30;
+#ifdef __PRODG__
+/* The retail floorf constant pool begins at an eight-byte boundary. */
+__asm__(".section .sdata,\"aw\"\n.balign 8\n.previous");
 #endif
+
+#define huge 1.0e30f
 
 #ifdef __STDC__
 	float floorf(float x)
