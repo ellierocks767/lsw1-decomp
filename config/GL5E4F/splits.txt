@@ -143,6 +143,7 @@ auto/nu3d/nuportal_gen_2.c:
 auto/nu3d/nuportal_gen_3.c:
 	.text       start:0x8001C20C end:0x8001D0D8
 	.rodata     start:0x80190788 end:0x801908CC
+	.bss        start:0x8020D7D8 end:0x8020D818
 
 auto/nu3d/nuportal_gen_4.c:
 	.text       start:0x8001D0D8 end:0x8001DCEC
@@ -155,6 +156,7 @@ auto/nu3d/nuportal_gen.c:
 auto/nu3d/nuportal_gen_5.c:
 	.text       start:0x8001EE20 end:0x8001FBB0
 	.rodata     start:0x80190A3C end:0x80190A50
+	.bss        start:0x8020D818 end:0x8020E8F4
 
 auto/nu3d/nuqfnt.c:
 	.text       start:0x8001FBB0 end:0x80020478
@@ -214,6 +216,7 @@ auto/nu3d/ngc/nustream.c:
 auto/nu3d/ngc/ngc_mtl.c:
 	.text       start:0x8002D0FC end:0x80033FA8
 	.rodata     start:0x80191FC8 end:0x801923E0
+	.bss        start:0x8021F9F8 end:0x802292C0
 
 auto/nu3d/ngc/ngc_video_2.c:
 	.text       start:0x80033FA8 end:0x800350B8

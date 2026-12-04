@@ -53,7 +53,55 @@ struct ngc_mtl_state_s {
 
 extern struct ngc_mtl_state_s lbl_803127F0;
 
-extern s32 lbl_8021FBA8[];
+/* .bss: retail range, address order (tools/bss_promote.py) */
+static u8 lbl_8021F9F8[0x30] __attribute__((section(".bss")));
+static u8 lbl_8021FA28[0x4] __attribute__((section(".bss")));
+/* fn_80030A98 loads one float at a 12-byte stride in this range. */
+f32 lbl_8021FA2C[0x17C / sizeof(f32)] __attribute__((section(".bss")));
+s32 lbl_8021FBA8[0x20 / sizeof(s32)] __attribute__((section(".bss")));
+static u8 lbl_8021FBC8[0x20] __attribute__((section(".bss")));
+static u8 lbl_8021FBE8[0x20] __attribute__((section(".bss")));
+static u8 lbl_8021FC08[0x38] __attribute__((section(".bss")));
+static u8 lbl_8021FC40[0x40] __attribute__((section(".bss")));
+static u8 lbl_8021FC80[0x30] __attribute__((section(".bss")));
+s32 lbl_8021FCB0[0x1000 / sizeof(s32)] __attribute__((section(".bss")));
+s32 lbl_80220CB0[0x24 / sizeof(s32)] __attribute__((section(".bss")));
+static u8 lbl_80220CD4[0x24] __attribute__((section(".bss")));
+static u8 lbl_80220CF8[0x24] __attribute__((section(".bss")));
+s32 lbl_80220D1C[0x24 / sizeof(s32)] __attribute__((section(".bss")));
+static u8 lbl_80220D40[0x24] __attribute__((section(".bss")));
+static u8 lbl_80220D64[0x24] __attribute__((section(".bss")));
+s32 lbl_80220D88[0x24 / sizeof(s32)] __attribute__((section(".bss")));
+static u8 lbl_80220DAC[0x24] __attribute__((section(".bss")));
+static u8 lbl_80220DD0[0x24] __attribute__((section(".bss")));
+s32 lbl_80220DF4[0x24 / sizeof(s32)] __attribute__((section(".bss")));
+static u8 lbl_80220E18[0x24] __attribute__((section(".bss")));
+static u8 lbl_80220E3C[0x24] __attribute__((section(".bss")));
+static u8 lbl_80220E60[0x24] __attribute__((section(".bss")));
+s32 lbl_80220E84[0x24 / sizeof(s32)] __attribute__((section(".bss")));
+s32 lbl_80220EA8[0x24 / sizeof(s32)] __attribute__((section(".bss")));
+static u8 lbl_80220ECC[0x24] __attribute__((section(".bss")));
+static u8 lbl_80220EF0[0x24] __attribute__((section(".bss")));
+static u8 lbl_80220F14[0xC] __attribute__((section(".bss")));
+static u8 lbl_80220F20[0xC] __attribute__((section(".bss")));
+static u8 lbl_80220F2C[0xC] __attribute__((section(".bss")));
+static u8 lbl_80220F38[0xC] __attribute__((section(".bss")));
+static u8 lbl_80220F44[0xC] __attribute__((section(".bss")));
+static u8 lbl_80220F50[0x6C] __attribute__((section(".bss")));
+s32 lbl_80220FBC[0x1FC / sizeof(s32)] __attribute__((section(".bss")));
+s32 lbl_802211B8[0x4 / sizeof(s32)] __attribute__((section(".bss")));
+static u8 lbl_802211BC[0x24] __attribute__((section(".bss")));
+static u8 lbl_802211E0[0x4000] __attribute__((section(".bss")));
+static u8 lbl_802251E0[0x20] __attribute__((section(".bss")));
+static u8 lbl_80225200[0x4000] __attribute__((section(".bss")));
+static u8 lbl_80229200[0xC] __attribute__((section(".bss")));
+static u8 lbl_8022920C[0xC] __attribute__((section(".bss")));
+static u8 lbl_80229218[0xC] __attribute__((section(".bss")));
+static u8 lbl_80229224[0xC] __attribute__((section(".bss")));
+static u8 lbl_80229230[0x20] __attribute__((section(".bss")));
+static u8 lbl_80229250[0x20] __attribute__((section(".bss")));
+static u8 lbl_80229270[0x20] __attribute__((section(".bss")));
+static u8 lbl_80229290[0x30] __attribute__((section(".bss")));
 
 extern s32 lbl_8040A378;
 
@@ -99,10 +147,6 @@ extern s32 lbl_80407F18;
 
 extern s32 lbl_80407F1C;
 
-extern s32 lbl_80220FBC[];
-
-extern s32 lbl_802211B8[];
-
 s32 fn_8002303C();
 
 void fn_8002DE44();
@@ -140,8 +184,6 @@ void OSPanic(void *, int, void *, ...);
 extern s32 lbl_80192290[];
 
 extern s32 lbl_801923B4[];
-
-extern s32 lbl_8021FCB0[];
 
 struct numtx_s *NuCameraGetProjectionMtx(void);
 
@@ -218,18 +260,6 @@ struct ngc_tev_material_s {
 void GXSetTevKColor(s32, NgcColor);
 
 void fn_800316D4(void *);
-
-extern s32 lbl_80220CB0[];
-
-extern s32 lbl_80220D1C[];
-
-extern s32 lbl_80220D88[];
-
-extern s32 lbl_80220DF4[];
-
-extern s32 lbl_80220E84[];
-
-extern s32 lbl_80220EA8[];
 
 extern u8 lbl_8040ADE1[1];
 
@@ -553,7 +583,6 @@ static const u32 unk_80191FC8[122] = {
 
 extern void fn_8003083C(s32, f32, f32);
 extern void DCFlushRange(void *, u32);
-extern struct nuvec_s lbl_8021FA2C[];
 
 struct ngc_30a98_s {
     u8 pad0[8];
@@ -579,7 +608,7 @@ void fn_80030A98(u32 *buf, struct ngc_30a98_s *arg1, s32 arg2, struct ngc_30a98_
     idx = arg1->idx;
     for (i = 0; i < arg1->count; i++) {
         out[i].x = src[i].x;
-        out[i].y = src[i].y + lbl_8021FA2C[idx[i]].x;
+        out[i].y = src[i].y + lbl_8021FA2C[3 * idx[i]];
         out[i].z = src[i].z;
     }
     DCFlushRange(out, arg1->count * sizeof(struct nuvec_s));
