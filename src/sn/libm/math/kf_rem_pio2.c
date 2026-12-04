@@ -20,15 +20,16 @@
    integers, not 24 bit integers.  113 bit precision is not supported.  */
 
 #ifdef __STDC__
-static const int init_jk[] = {4,7,9}; /* initial value for jk */
+static const int init_jk[3] = {4,7,9}; /* initial value for jk */
 #else
-static int init_jk[] = {4,7,9}; 
+static int init_jk[3] = {4,7,9}; 
 #endif
 
+/* The retail table includes a trailing zero word. */
 #ifdef __STDC__
-static const float PIo2[] = {
+static const float PIo2[12] = {
 #else
-static float PIo2[] = {
+static float PIo2[12] = {
 #endif
   1.5703125000e+00, /* 0x3fc90000 */
   4.5776367188e-04, /* 0x39f00000 */
@@ -43,15 +44,10 @@ static float PIo2[] = {
   6.3331015649e-25, /* 0x17440000 */
 };
 
-#ifdef __STDC__
-static const float			
-#else
-static float			
-#endif
-zero   = 0.0,
-one    = 1.0,
-two8   =  2.5600000000e+02, /* 0x43800000 */
-twon8  =  3.9062500000e-03; /* 0x3b800000 */
+#define zero 0.0f /* 0x00000000 */
+#define one 1.0f /* 0x3f800000 */
+#define two8 2.5600000000e+02f /* 0x43800000 */
+#define twon8 3.9062500000e-03f /* 0x3b800000 */
 
 #ifdef __STDC__
 	int __kernel_rem_pio2f(float *x, float *y, int e0, int nx, int prec, const __int32_t *ipio2) 

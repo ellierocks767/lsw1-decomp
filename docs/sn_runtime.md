@@ -13,7 +13,7 @@ that reproduce retail and what is still assembly fallback.
 | `src/sn/libc/stdlib/sn_stdlib.c`, `src/sn/libc/stdio/sn_vfprintf.c` | reconstructed for this project from GL5E4F assembly and Ghidra control flow | project |
 | `src/sn/libc/stdio/sn_vfprintf_core.h` | newlib 1.8.2 BSD formatter parser, with SN output and float adaptations reconstructed from GL5E4F | BSD notice retained in file |
 | `src/sn/libm/math/` | newlib 1.8.2 fdlibm: `libm/math/{s_floor,e_fmod,e_log,e_log10}.c` and `libm/common/fdlibm.h`, unmodified | SunPro's permissive notice, kept in each file |
-| `src/sn/libm/common/`, `src/sn/libm/math/{sf,kf,ef}_*.c` | newlib 1.8.2 fdlibm float kernels (`libm/{common,math}`), each `.c` with a one-line provenance comment; `libm/common/fdlibm.h` adds a `#ifdef __PRODG__` block that declares the sizes of `two_over_pi[198]`, `npio2_hw[32]`, `init_jk[3]` and `PIo2[11]` | SunPro's permissive notice, kept in each file |
+| `src/sn/libm/common/`, `src/sn/libm/math/{sf,kf,ef}_*.c` | newlib 1.8.2 fdlibm float kernels (`libm/{common,math}`), each `.c` with a one-line provenance comment | SunPro's permissive notice, kept in each file |
 | `src/sn/libm/{fmod,log,log10}.c` | written for this project: the `__ieee754_*` renames, then `#include "math/e_*.c"` | project |
 | `src/sn/include/` | newlib 1.8.2 `newlib/libc/include`, plus gcc `ginclude` headers (`stddef.h`, `stdarg.h`, `va-ppc.h`, `stdbool.h`, `iso646.h`, `limits.h`). `sys/reent.h` and `va-ppc.h` carry `SN Systems:` edits | newlib: as above; gcc headers: GPL-2+ with the runtime exception |
 | `src/sn/libgcc/libgcc2.c` | SN Systems' GPL source release of GCC 2.95 (`NGC_GNU_SRC/NGC/gcc/libgcc2.c`), trimmed to the matched `L_*` sections, with the upstream block that restores the normal C types before `L__main` | GPL-2+ with the libgcc exception |
@@ -38,12 +38,14 @@ SN's GPL release. Nothing here ships retail bytes.
 Match edits and reconstructions follow retail code evidence: the `#define`
 wrappers, the trimmed `libgcc2.c`, the `SN Systems:` edits below and the
 [stdlib/formatter reconstruction](#newlib-hand-match-results).
-The float libm kernels also need the `#ifdef __PRODG__` size declarations in
-`src/sn/libm/common/fdlibm.h`: `cc1.exe` must know the sizes of `two_over_pi`,
-`npio2_hw`, `init_jk` and `PIo2` before `make_decl_rtl` runs on their initializers,
-which places them in `.sdata2` as retail has them. `ef_rem_pio2` and
-`kf_rem_pio2` still address `two_over_pi` with `lis`/`addi`, not retail's `@sda21`.
-Apart from the reconstructed stdlib/formatter files listed above, every other newlib and fdlibm file is byte-for-byte upstream. `.gitattributes` marks the upstream trees `-whitespace` so `git diff --check` leaves their trailing blanks alone.
+The float range reducers give their table definitions explicit bounds
+(`two_over_pi[198]`, `npio2_hw[32]`, `init_jk[3]` and `PIo2[12]`).
+ProDG 3.9.3 then emits the retail `@sda21` address loads for the tables in
+`.sdata2`. The last word of `PIo2` is zero. Typed float literals preserve the
+instruction constant pool in `.sdata` and remove duplicate named scalar objects
+from `.sdata2`. The edits retain the newlib calculations and license.
+`.gitattributes` marks the upstream trees `-whitespace` so `git diff --check`
+leaves their trailing blanks alone.
 
 ## SN edits
 
@@ -145,7 +147,7 @@ every promoted unit; the whole image stays at 0 differing bytes.
 | string | `memchr`, `memcmp`, `memcpy`, `memmove`, `memset`, `strcasecmp`, `strcat`, `strcmp`, `strcpy`, `strlen`, `strncmp`, `strncpy`, `strstr` |
 | reent | `_close_r`, `_fstat_r`, `_lseek_r`, `_read_r`, `_write_r` |
 | stdio | `fflush`, `findfp` (`std`, `__sinit`, `_cleanup_r`), `fread` (`fread_copy`, `fread`), `fwalk`, `makebuf`, `refill` (`lflush`, `__srefill`), `sprintf`, `sscanf` (`eofread`, `sscanf`), `stdio` (`__sread`, `__swrite`, `__sseek`, `__sclose`), `ungetc`, `vfscanf` (`__svfscanf`, `__sccl`), `vprintf`, `vsprintf` |
-| libm | `floor`, `fmod`, `log`, `log10`, `s_nan` (`nan`); float: `sf_fabs` (`fabsf`), `sf_copysign` (`copysignf`). `NonMatching`: `sf_cos` (`cosf`), `kf_cos` (`__kernel_cosf`), `kf_sin` (`__kernel_sinf`), `sf_floor` (`floorf`) and `sf_scalbn` (`scalbnf`) strictly match but have no split range for their `.sdata2` literals yet; `ef_rem_pio2` (`__ieee754_rem_pio2f`) and `kf_rem_pio2` (`__kernel_rem_pio2f`) are at 200/212 exact instructions because ours forms `two_over_pi`'s address with `lis`/`addi` where retail uses `@sda21` |
+| libm | `floor`, `fmod`, `log`, `log10`, `s_nan` (`nan`); float: `sf_fabs` (`fabsf`), `sf_copysign` (`copysignf`), `ef_rem_pio2` (`__ieee754_rem_pio2f`) and `kf_rem_pio2` (`__kernel_rem_pio2f`). `NonMatching`: `sf_cos` (`cosf`), `kf_cos` (`__kernel_cosf`), `kf_sin` (`__kernel_sinf`), `sf_floor` (`floorf`) and `sf_scalbn` (`scalbnf`) strictly match but have no split range for their `.sdata2` literals yet. |
 | libsn | `dummy` (`fn_8018AB8C`, `fn_8018ABE8`, `_write`, `_close`, `_fstat`, `_lseek`, `_read`), `FSasync` (13 functions with its `.data` and `.bss`). `NonMatching`: `sndvd` (10 of 11 functions; `DSIHandler` at 146/157) |
 | libgcc | `__main` (`__do_global_ctors`, `__main`), `_exit` (SN's `L_exit` block: `.long 0; blr`), `__ashldi3`, `__ashrdi3`, `__divdi3`, `__lshrdi3`, `__moddi3`, `__udivdi3`, `__umoddi3` |
 
