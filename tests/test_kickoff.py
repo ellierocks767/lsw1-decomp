@@ -7,6 +7,7 @@ import contextlib
 import io
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -257,6 +258,7 @@ class StartTests(unittest.TestCase):
                 "dol_sha1": "x", "head": "abc"}
         patches = [mock.patch.object(ko, "ROOT", root), mock.patch.object(ko, "BUILD", build),
                    mock.patch.object(sf, "ROOT", root), mock.patch.object(sf, "BASELINE", root / "work" / "sprint_baseline.json"),
+                   mock.patch.object(ko.retail_report, "problem", return_value=None),
                    mock.patch.object(sf, "snapshot", return_value=snap),
                    mock.patch.object(sf, "behind_origin", side_effect=lambda: self.behind),
                    mock.patch.object(ko.nt, "collect", return_value=(ready, 0)),
@@ -329,7 +331,7 @@ class StartTests(unittest.TestCase):
         (ko.BUILD / "report.json").unlink()
         code, out = self.run_main("--start", "auto/u", "--restart", *off)
         self.assertEqual(code, 2)
-        self.assertIn("run bash build.sh", out)
+        self.assertIn("run tools/build-quiet", out)
 
 
     def test_off_plan_starts_refuse_without_reason(self):
@@ -550,24 +552,73 @@ class StrictOnlyLaneTests(unittest.TestCase):
         self.assertIn("no strict-only functions", why)
 
 
-class ReportStaleTests(unittest.TestCase):
-    def test_source_newer_than_report(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
-            (root / "src").mkdir()
-            src = root / "src" / "a.c"
-            src.write_text("int a;\n")
-            subprocess.run(["git", "add", "src/a.c"], cwd=root, check=True)
-            report = root / "report.json"
-            report.write_text("{}")
-            os.utime(src, (1, 1))
-            with mock.patch.object(ko, "ROOT", root):
-                self.assertEqual(ko.report_stale(report), [])
-                os.utime(src, None)
-                os.utime(report, (2, 2))
-                self.assertEqual(ko.report_stale(report), ["src/a.c"])
-                self.assertEqual(ko.report_stale(root / "missing.json"), [])
+@unittest.skipUnless(shutil.which("ninja"), "retail report freshness uses Ninja")
+class ReportFreshnessTests(unittest.TestCase):
+    def test_stale_build_blocks_selection_until_rebuilt(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        build = root / "build/GL5E4F"
+        (build / "asm").mkdir(parents=True)
+        (build / "asm/test.s").touch()
+        (build / "main.dol").touch()
+        report = build / "report.json"
+        source = root / "input.json"
+        source.write_text(json.dumps({"measures": {"matched_code": 509528}, "units": [
+            {"name": "main/u", "functions": [{"name": "left", "size": 4}]}]}))
+        (root / "build.ninja").write_text(
+            "rule report\n  command = cp $in $out\nbuild build/GL5E4F/report.json: report input.json\n")
+        rebuild = ["ninja", str(report.relative_to(root))]
+        subprocess.run(rebuild, cwd=root, check=True, capture_output=True)
+        source.write_text(source.read_text().replace("509528", "892136"))
+        os.utime(report, (1, 1))  # deterministic even on a coarse filesystem
+
+        plan_file = root / "plan.toml"
+        for module, name, value in ((ko, "ROOT", root), (ko, "BUILD", build),
+                                    (ko.plan, "ROOT", root), (ko.plan, "REPORT", report),
+                                    (ko.plan, "PLAN", plan_file), (sf, "ROOT", root),
+                                    (sf, "BASELINE", root / "work/sprint_baseline.json")):
+            self.enterContext(mock.patch.object(module, name, value))
+        for module, name, value in ((ko.nt, "collect", ([], 0)), (ko, "worktree_summary", ""),
+                                    (ko.sb, "compare", []), (ko.plan, "strict_only", set()),
+                                    (ko.plan, "claims", {"items": {}, "stale": []})):
+            self.enterContext(mock.patch.object(module, name, return_value=value))
+        strict = self.enterContext(mock.patch.object(ko, "strict_only_state", return_value=None))
+        claim = self.enterContext(mock.patch.object(ko.plan, "claim"))
+
+        def kickoff(*args):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+                code = ko.main(["--no-remote", *args])
+            return code, out.getvalue()
+
+        for args in ((), ("--start", "--item", "next"), ("--start", "--item", "unit"),
+                     ("--start-lane", "strict-only"), ("--start", "u", "--off-plan", "test"),
+                     ("--unattended", "--start", "--launched-at", "1")):
+            with self.subTest(args=args):
+                code, out = kickoff(*args)
+                self.assertEqual(code, 2 if args else 0, out)
+                self.assertIn("stale build/GL5E4F/report.json", out)
+                self.assertIn("tools/build-quiet", out)
+                for misleading in ("build ready", "509,528", "plan needs revision", "Recommendation:", "next item:"):
+                    self.assertNotIn(misleading, out)
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(sf.main(["--baseline", "--allow-behind"]), 2)
+            self.assertEqual(ko.plan.main(["--validate"]), 2)
+        claim.assert_not_called()
+        strict.assert_not_called()
+        self.assertFalse(sf.BASELINE.exists())
+        self.assertFalse((root / "work/sprint_bench.jsonl").exists())
+
+        subprocess.run(rebuild, cwd=root, check=True, capture_output=True)
+        plan_file.write_text('revision = 1\n[[stage]]\nid = "s"\n[[stage.item]]\nid = "unit"\n'
+                             'functions = ["left", "typo"]\n')
+        code, out = kickoff()
+        self.assertEqual(code, 0, out)
+        self.assertIn("build ready", out)
+        self.assertIn("892,136", out)
+        self.assertIn("Recommendation: stage s, item unit", out)
+        self.assertIn("plan needs revision: item unit names function typo", out)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(ko.plan.main(["--validate"]), 1)
 
 
 class InheritedCommitTests(unittest.TestCase):

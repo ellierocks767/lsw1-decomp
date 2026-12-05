@@ -317,6 +317,7 @@ class BaselineTimerTests(unittest.TestCase):
             snap = {'functions': 1, 'code': 2, 'strict_only_functions': 0}
             with mock.patch.object(sprint_finish, 'ROOT', root), \
                     mock.patch.object(sprint_finish, 'BASELINE', root / 'work' / 'sprint_baseline.json'), \
+                    mock.patch.object(sprint_finish.retail_report, 'problem', return_value=None), \
                     mock.patch.object(sprint_finish, 'snapshot', return_value=snap), \
                     mock.patch.object(sprint_finish, 'verify', return_value=False), \
                     mock.patch('sys.stdout'):

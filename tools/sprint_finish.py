@@ -38,6 +38,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import retail_report
 import sprint_metrics as metrics
 import strict_gap  # noqa: E402
 import verify_fn as vf  # noqa: E402
@@ -304,6 +305,9 @@ def record_baseline(queue: list[str], allow_behind: bool = False, idle_cap: floa
         if behind:
             print(BEHIND_ERROR.format(behind), file=sys.stderr)
             return 2
+    if reason := retail_report.problem(ROOT):
+        print(f"error: {reason}; run tools/build-quiet, then rerun the baseline", file=sys.stderr)
+        return 2
     snap = snapshot()
     snap["queue"] = metrics.dedupe(queue)
     snap["strict_baseline"] = {name: verify(name) for name in snap["queue"]}
