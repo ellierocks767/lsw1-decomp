@@ -31,7 +31,7 @@ class UnattendedKickoffTests(unittest.TestCase):
             self.context[relative] = hashlib.sha256(path.read_bytes()).hexdigest()
         for obj, key, kwargs in (
             (ko, "ROOT", {"new": self.root}),
-            (ko, "build_state", {"return_value": {"ready": True}}),
+            (ko, "build_state", {"return_value": {"missing": [], "report_problem": None}}),
             (ko, "plan_status", {"return_value": self.state}),
             (ko.plan, "load_plan", {"return_value": {}}),
             (ko.nt, "collect", {"return_value": (self.rows, 0)}),

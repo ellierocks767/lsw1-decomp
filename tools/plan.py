@@ -55,10 +55,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import farm_yield  # noqa: E402
+import retail_report  # noqa: E402
 import shared_work  # noqa: E402
 
 PLAN = ROOT / "config" / "plan.toml"
-REPORT = ROOT / "build" / "GL5E4F" / "report.json"
+REPORT = ROOT / retail_report.TARGET
 PLAN_PREFIX = "t3/plan-"
 CLAIMS = "lsw1-plan-claims"
 CLAIM_HOURS = 3.0     # an unfinished claim expires: unattended runs last about an hour
@@ -92,7 +93,10 @@ def load_plan(path: Path | None = None) -> dict:
 
 
 def load_report(path: Path | None = None) -> dict:
-    path = path or REPORT
+    if path is None:
+        if reason := retail_report.problem(ROOT):
+            raise PlanError(f"{reason}; run tools/build-quiet")
+        path = REPORT
     try:
         return json.loads(path.read_text())
     except (OSError, ValueError) as exc:
@@ -884,17 +888,17 @@ def main(argv=None) -> int:
         if again:
             print(f"re-parked {len(again)} (reason replaced, marked retried): {' '.join(again)}")
         return 0
-    if args.farm_backlog:
-        report = load_report()
-        names = farm_backlog(parked_names(load_plan()), index_report(report), strict_only(report),
-                             prepare=args.prepare,
-                             explain=(lambda line: print(line, file=sys.stderr)) if args.explain else None)
-        print("\n".join(names))
-        return 0
-    if args.release:
-        print(f"released {args.release}" if release(args.release) else f"no claim record for {args.release}")
-        return 0
     try:
+        if args.farm_backlog:
+            report = load_report()
+            names = farm_backlog(parked_names(load_plan()), index_report(report), strict_only(report),
+                                 prepare=args.prepare,
+                                 explain=(lambda line: print(line, file=sys.stderr)) if args.explain else None)
+            print("\n".join(names))
+            return 0
+        if args.release:
+            print(f"released {args.release}" if release(args.release) else f"no claim record for {args.release}")
+            return 0
         if args.validate:
             report = load_report()
             state = evaluate(load_plan(), report, strict_only(report))

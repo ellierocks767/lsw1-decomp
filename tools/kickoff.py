@@ -22,8 +22,8 @@ the lane the pre-plan rule would pick.
 
 `--start` never builds: it refuses when the checkout is behind origin/main (`--allow-behind`),
 when HEAD carries commits another local branch holds (a child cut from its parent's branch
-instead of origin/main; `--allow-stacked`) or when the build is missing. It prints ownership
-conflicts, saves the queue and baseline through `sprint_finish.record_baseline` and opens a
+instead of origin/main; `--allow-stacked`) or when build outputs are missing or the report is stale. It prints
+ownership conflicts, saves the queue and baseline through `sprint_finish.record_baseline` and opens a
 `sprint_bench` run with lane, unit, item and model (`--model`, else `$LSW1_MODEL`; a manual
 start without one is refused, the hillclimb dispatcher's `--unattended --start` is not).
 `--start --item ID` also claims the item (`plan.claim`); it
@@ -62,6 +62,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import next_target as nt  # noqa: E402
 import plan  # noqa: E402
+import retail_report  # noqa: E402
 import sprint_bench as sb  # noqa: E402
 import sprint_finish as sf  # noqa: E402
 import sprint_metrics as metrics  # noqa: E402
@@ -92,10 +93,12 @@ def build_state() -> dict:
     """What scoring needs: generated target assembly (sweep, score_fn) and the report and DOL
     (sprint_finish baseline)."""
     asm = BUILD / "asm"
-    state = {"asm": asm.is_dir() and any(asm.rglob("*.s")), "report": (BUILD / "report.json").is_file(),
-             "dol": (BUILD / "main.dol").is_file()}
-    state["ready"] = all(state.values())
-    return state
+    outputs = {"asm": asm.is_dir() and any(asm.rglob("*.s")), "report": (ROOT / retail_report.TARGET).is_file(),
+               "dol": (BUILD / "main.dol").is_file()}
+    missing = [name for name, exists in outputs.items() if not exists]
+    report_problem = retail_report.problem(ROOT)
+    problem = f"missing {', '.join(missing)}" if missing else report_problem
+    return {"missing": missing, "problem": problem, "report_problem": report_problem}
 
 
 def report_figures() -> dict | None:
@@ -110,10 +113,11 @@ def checkout_state() -> dict:
     counts = git("rev-list", "--left-right", "--count", "origin/main...HEAD").split()
     behind, ahead = (int(counts[0]), int(counts[1])) if len(counts) == 2 else (None, None)
     fetch_head = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir") or ROOT / ".git") / "FETCH_HEAD"
+    build = build_state()
     return {"branch": git("branch", "--show-current") or "detached", "head": git("rev-parse", "--short", "HEAD"),
             "behind": behind, "ahead": ahead,
             "fetched_hours": (time.time() - fetch_head.stat().st_mtime) / 3600 if fetch_head.exists() else None,
-            "build": build_state(), "report": report_figures()}
+            "build": build, "report": None if build["report_problem"] else report_figures()}
 
 
 # --- sweep ----------------------------------------------------------------------------------
@@ -428,16 +432,22 @@ def gather(sweep_dir: Path, remote: bool) -> dict:
         ranked, _ = nt.rank_units(small, owned, 3)
         units = [{"unit": u, "ready": len(rs), "left": rs[0]["unit_left"],
                   "wave_bytes": sum(r["size"] for r in rs[:nt.WAVE_SIZE])} for u, rs in ranked]
-    try:
-        plan_state, plan_error = plan_status(remote), None
-    except plan.PlanError as exc:
-        plan_state, plan_error = None, str(exc)
+    checkout = checkout_state()
+    report_problem = checkout["build"]["report_problem"]
+    plan_state, plan_error = None, None
+    if report_problem:
+        plan_error = "run tools/build-quiet, then rerun kickoff"
+    else:
+        try:
+            plan_state = plan_status(remote)
+        except plan.PlanError as exc:
+            plan_error = str(exc)
     return {"plan": plan_state, "plan_error": plan_error,
-            "checkout": checkout_state(), "sweep_dir": sweep_dir, "rows": rows,
+            "checkout": checkout, "sweep_dir": sweep_dir, "rows": rows,
             "sweep": sweep_status(rows, meta, mtime), "meta": meta, "ready": ready,
             "ready_error": ready_error, "owned": owned, "units": units,
             "blockers": read_blockers(BLOCKERS), "records": sb.compare(), "worktrees": worktree_summary(),
-            "strict_only": strict_only_state()}
+            "strict_only": None if report_problem else strict_only_state()}
 
 
 def strict_only_state() -> dict | None:
@@ -583,16 +593,6 @@ def strict_choose(units: list[dict], leads: dict[str, dict], parked: dict[str, s
     return None, f"no free strict-only unit ({counts or 'none left'})"
 
 
-def report_stale(report: Path) -> list[str]:
-    """Tracked build inputs modified after the objdiff report was written (missing report: [])."""
-    if not report.exists():
-        return []
-    built = report.stat().st_mtime
-    out = subprocess.run(["git", "ls-files", "src", "include", "config", "configure.py"],
-                         cwd=ROOT, capture_output=True, text=True).stdout.split()
-    return [f for f in out if (ROOT / f).exists() and (ROOT / f).stat().st_mtime > built]
-
-
 def strict_pick(args) -> dict | None:
     """Choose and describe the unit for --start-lane strict-only; None after printing why not."""
     import rodata_layout as rl
@@ -611,12 +611,6 @@ def strict_pick(args) -> dict | None:
     before = ROOT / "work" / f"report-before-{leaf}.json"
     before.parent.mkdir(exist_ok=True)
     if not before.exists() or args.restart:
-        newer = report_stale(rl.REPORT)
-        if newer:
-            print(f"strict-only lane: {rl.REPORT.relative_to(ROOT)} is older than {len(newer)} source "
-                  f"file(s), e.g. {newer[0]} (a branch switch?); run `bash build.sh`, then start "
-                  "again so the gate baseline matches this checkout", file=sys.stderr)
-            return None
         before.write_bytes(rl.REPORT.read_bytes())
     lead = row["lead"]
     print(f"strict-only: {row['unit']} ({len(row['functions'])} functions, {row['bytes']:,} B)"
@@ -777,14 +771,17 @@ def print_report(state: dict) -> None:
            else "origin/main unknown")
     fetched = f" (fetched {c['fetched_hours']:.0f} h ago)" if c["fetched_hours"] is not None else ""
     b = c["build"]
-    build = "ready" if b["ready"] else ("missing " + ", ".join(k for k in ("asm", "report", "dol") if not b[k])
-                                       + ": run bash build.sh")
+    build = "incomplete" if b["problem"] else "ready"
+    if b["missing"]:
+        build += " (missing " + ", ".join(b["missing"]) + ")"
     print(f"Checkout: {c['branch']} @ {c['head']}, {rel}{fetched}; build {build}")
     rep = c["report"]
     if rep:
         print(f"Report:   {int(rep.get('matched_functions', 0)):,}/{int(rep.get('total_functions', 0)):,} functions, "
               f"{int(float(rep.get('matched_code', 0))):,}/{int(rep.get('total_code', 0)):,} code bytes "
               "(last build/GL5E4F/report.json)")
+    elif b["report_problem"]:
+        print(f"Report:   unavailable ({b['report_problem']})")
     else:
         print("Report:   none (bash build.sh writes it)")
     rows = state["rows"]
@@ -802,8 +799,8 @@ def print_report(state: dict) -> None:
     print("\n".join("  " + l for l in yield_lines(state["records"])))
     lane, why, alt = recommend(state["sweep"], near_lane, unit, blocker, lane_rates(state["records"]))
     print(f"  off-plan lane rule would pick {lane}: {why}" + (f"; alternative {alt}" if alt else ""))
-    if not c["build"]["ready"]:
-        print("\nbash build.sh first (scoring needs it).")
+    if b["missing"] and not b["report_problem"]:
+        print("\nRun tools/build-quiet, then rerun kickoff.")
     print()
     print("\n".join(plan_lines(state)))
 
@@ -1040,6 +1037,15 @@ MODEL_ERROR = ("error: name the model for the bench record: --model ID (the exac
 
 
 def start(lane: str, unit: str | None, names: list[str], args, item_id: str | None = None) -> int:
+    if problem := build_state()["problem"]:
+        print(f"error: {problem}; run tools/build-quiet, then rerun kickoff", file=sys.stderr)
+        return 2
+    if item_id == "next":
+        item_id, why = resolve_next(args)
+        if item_id is None:
+            print(f"error: {why}", file=sys.stderr)
+            return 2
+        print(f"next item: {item_id} ({why})")
     error, state = plan_gate(lane, item_id, args)
     if error:
         print(error, file=sys.stderr)
@@ -1055,11 +1061,6 @@ def start(lane: str, unit: str | None, names: list[str], args, item_id: str | No
             print(sf.BEHIND_ERROR.format(behind), file=sys.stderr)
             return 2
     if refuse_inherited(args):
-        return 2
-    build = build_state()
-    if not build["ready"]:
-        missing = ", ".join(k for k in ("asm", "report", "dol") if not build[k])
-        print(f"error: build output missing ({missing}); run bash build.sh, then rerun kickoff", file=sys.stderr)
         return 2
     strict = None
     if lane == "strict-only":
@@ -1278,8 +1279,9 @@ def unattended(args) -> int:
     if args.start is not None and not (args.launched_at and 0 < args.launched_at <= time.time()):
         print("error: unattended start requires a past dispatch timestamp (--launched-at)", file=sys.stderr)
         return 2
-    if not build_state()["ready"]:
-        print("Run bash build.sh once, then rerun the same kickoff command.")
+    build = build_state()
+    if build["missing"] or (build["report_problem"] and not args.checkpoint):
+        print(f"{build['problem']}; run tools/build-quiet, then rerun kickoff.", file=sys.stderr)
         return 2
     if args.start is not None and not args.allow_behind and (behind := sf.behind_origin()):
         print(sf.BEHIND_ERROR.format(behind), file=sys.stderr)
@@ -1516,13 +1518,6 @@ def main(argv=None) -> int:
         if args.item:
             if args.start:
                 ap.error("--start --item ID takes no unit; the item names its functions")
-            if args.item == "next":
-                item_id, why = resolve_next(args)
-                if item_id is None:
-                    print(f"error: {why}", file=sys.stderr)
-                    return 2
-                print(f"next item: {item_id} ({why})")
-                args.item = item_id
             return start("plan", None, [], args, item_id=args.item)
         if not args.start:
             ap.error("--start needs --item ID (or, off plan, a UNIT)")
