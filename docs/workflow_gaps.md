@@ -79,6 +79,7 @@ fix. Replay against their union and count each resulting function once.
 | 32 | [Plateaued farm targets get no structural suggestions](#32-plateaued-farm-targets-get-no-structural-suggestions) | park recovery | first live rounds 2026-12-01: `suggest` lines 0 → 3, score gains 0, `permuter-wins` 0; function-scoped prompts 2026-12-01: 56 KB sources now fit the default bound, `suggest` lines 3 → 6, score gains 0 |
 | 33 | [Table and frame sweep classes are tags, not causes](#33-table-and-frame-sweep-classes-are-tags-not-causes) | new strict matches (sweep) | measured 2026-12-01: 78 + 117 functions, best 88% exact; `frame_gap_buffer` repair +8 drafts, 0 matches; type synthesis not built |
 | 34 | [Short runs took items they could not finish](#34-short-runs-took-items-they-could-not-finish) | matched bytes per child-hour (short runs) | fixed: unfit 15-minute picks on the 2026-12-02 plan 3/3 → 0/3 |
+| 35 | [Agents re-derived function context per question](#35-agents-re-derived-function-context-per-question) | start to first compiling score | fixed 2026-12-08: commands for a function's unit, status, callers, data and park 5 → 1; lookup 108 ms → 3.9 ms in session |
 
 ## 1. Stale task packs change scores
 
@@ -1468,3 +1469,19 @@ first, then other items smallest unparked function first, skipping the data item
 parked-retry lane. Longer budgets keep the plan's next item. On the same plan state, the
 three picks became `obstacle-5` (412 B), `levels-6` (500 B) and `force-1` (608 B): unfit
 picks 3/3 → 0/3. Hillclimb's lsw1 kickoff passes `--item next` with the run's budget.
+
+## 35. Agents re-derived function context per question
+
+Before drafting, a child read a function's unit from `splits.txt`, its percent from
+`report.json`, its callers with a grep over `build/GL5E4F/asm`, its park from
+`plan.toml` and its pair from the PC anchors: five commands with five output formats.
+Nothing said which answers a rebuild had made stale, and conclusions about a function
+(a field, a likely name, a ruled-out donor) lived only in PR text and handoffs.
+
+`tools/lsw1_session.py` ([agent session](agent_session.md)) answers all of these in one
+`lookup` from a resident session, with `changes_since` tokens for staleness. It also
+carries an append-only fact store (`config/GL5E4F/facts.jsonl`) whose records need a
+status and evidence. Measured on `74ff9ce4`: commands 5 → 1, `lookup` 108 ms (cold
+`ls1_lookup_symbol.py`) → 3.9 ms, load 3.1 s. Exact-shape twins found 1 unmatched
+function (104 B) with a matched template, and near twins at a score of 0.5 or more found 4
+(2,236 B). The repeated code is already matched, so twins are not a matching lane.
