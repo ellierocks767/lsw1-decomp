@@ -10,6 +10,8 @@ from doldecomp/dolsdk2004. CrashWOC's CodeWarrior game code generation does not 
 - Retail build and progress report: `tools/build-quiet`. Use the printed log path for full output.
 - Fast Python syntax check: `python3 -m compileall -q configure.py tools tests`. Check patch whitespace with `git diff --check`.
 - One test file: `python3 -m unittest discover -s tests -p test_dol_compare.py`.
+- Function questions (unit, asm, callers, data refs, status, facts, twins): `python3 tools/lsw1_session.py lookup NAME`,
+  or `serve`/`mcp` for a resident session; see [agent session](docs/agent_session.md).
 - Game sources live in `src/`, matching tools in `tools/`, tests in `tests/` and retail splits and symbols in `config/GL5E4F/`.
 - For scoped checks and CI requirements see [development workflow](docs/development_workflow.md#checks).
 

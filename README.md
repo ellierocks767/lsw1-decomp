@@ -114,6 +114,7 @@ the binary; donor projects supply evidence.
 | [Workflow metrics](docs/workflow_metrics.md) | Agent speed and quality metrics, baseline and before → after comparisons |
 | [Sweep blockers](docs/sweep_blockers.md) | Generated ranking of what blocks the automatic sweep, by functions and bytes |
 | [Matching quickstart](docs/matching_quickstart.md) | Bootstrap, pick a target, score, record and verify in six steps |
+| [Agent session](docs/agent_session.md) | One resident front door for function questions, change tokens, facts and twins (CLI, JSON lines, MCP) |
 | [C matching](docs/code_matching_workflow.md) | Toolchain, bounded experiments, strict verification, promotion and link blockers |
 | [Compiler evaluation](docs/compiler_evaluation.md) | ProDG audit, RTL diagnostics and SN GCC v1.79 results |
 | [Research](docs/research.md) | Symbol recovery, donor mining, Ghidra and REA, RAM dumps and evidence provenance |

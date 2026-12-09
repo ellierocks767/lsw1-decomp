@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "lsw1": {
+      "type": "stdio",
+      "command": "python3",
+      "args": ["tools/lsw1_session.py", "mcp"]
+    }
+  }
+}

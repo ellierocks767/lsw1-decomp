@@ -195,6 +195,36 @@ uses `--diff-json` where the listing is the long one.
 leaves the scratch block empty because that compiler has no preset. MWCC SDK
 units can already emit one.
 
+## Agent front-door review (2026-12-08)
+
+Ellie asked for a fast-decomp-like tool for agents. fast-decomp is x86-64/arm64 only and
+emits non-matching C, so the review covered the closer toolkits:
+[Kintoun](https://github.com/thebabyhippo303/kintoun) and
+[zkit-gcnx](https://github.com/zeroz41/zkit-gcnx), both GPL-3: ideas only, no code
+copied. decomp.wtf is CodeWarrior-only and archived. The resulting
+[agent session](agent_session.md) took:
+
+- From zkit: one query layer behind both the CLI and MCP, a refresh on every request, and
+  exact-shape twins (matched versus unmatched functions with the same instruction skeleton).
+  It also took a "says / does not say" line for every answer.
+- From Kintoun: the one-call function brief (`lookup`) and n-gram similarity for near
+  twins.
+- From fast-decomp: a resident session, a token on every answer with `changes_since`, and
+  a generated agent brief.
+- New: an append-only fact store with `proven`, `likely` and `asserted` statuses and
+  required evidence.
+
+Not adopted:
+
+- Kintoun's compiler presets and objdiff loop. It has no ProDG GCC preset, and `score_fn.py`
+  and `verify_fn.py` are already the oracle.
+- zkit's SQLite index and link assumptions. Its CodeWarrior link model does not hold for
+  ProDG, and an in-memory load is 3.1 s.
+- Kintoun's mismatch classifier. The sweep blocker classes already cover it.
+
+Twins were measured before being recommended: 1 exact (104 B) and 4 near (2,236 B) of 528
+unmatched functions.
+
 ## Left out
 
 - fast-decomp: x86-64 and non-matching, so it cannot move a strict-match metric.
