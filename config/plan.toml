@@ -1606,9 +1606,6 @@ reason = "best 91/99 (~30 cands + 175s permuter, no zero): target has extra mr r
 function = "fn_800D6968"
 reason = "not attempted (0 candidates): out of time in batch; next: recover structure from target asm, sweep best 85/186"
 
-[[parked]]
-function = "fn_800D963C"
-reason = "retried: best 81/82: reordering fn_800D6968 float/int params (s16, f32, f32, f32, f32, s32, f32, f32, s32) fixed extsh/li r4; only lfs f5,lbl_801A5518@l(r26) scheduled before cmpwi r0,0x0 instead of after; next: branch/inline structure delaying lfs f5 past cmpwi"
 
 [[parked]]
 function = "fn_800D6F58"
@@ -1982,9 +1979,6 @@ reason = "best 532/765: typed stack buffers, four-argument nested loader and dis
 function = "AISysCharacterTestPathCnx"
 reason = "best 415/771: typed vector copies and shared-endpoint masking recover instruction runs, but only r20 onward are saved and the frame is 0xa8 versus 0xb0; next: recover the radius-clamp flag and geometry temporary lifetimes across the shared distance-test tails"
 
-[[parked]]
-function = "fn_8007D550"
-reason = "retried: best 707/709 (scratch register alias; plain C 700/709): retained-head and typed-list variants still spill the reference list before the first head call; next: trace the early spill through ProDG RTL scheduling and register allocation, then split the reference pointer lifetime in plain C"
 
 [[parked]]
 function = "fn_8007AC80"
