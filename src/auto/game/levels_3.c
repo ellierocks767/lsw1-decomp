@@ -6538,6 +6538,186 @@ void fn_800C12D0(void) {
     }
 }
 
+/* Retail .rodata 0x801A2548..0x801A2718 (stripped/unmatched pool). */
+static const u32 unk_801A2548[116] = {
+    0x4B616D5F, 0x536C6176, 0x6531456E, 0x674C7000, 0x736C6176, 0x65315F64, 0x65627269, 0x73000000,
+    0x4B616D5F, 0x536C6176, 0x6531426C, 0x61737465, 0x72466972, 0x65000000, 0x7F7FFFFF, 0x3F800000,
+    0, 0x43B40000, 0x43360B61, 0x3F000000, 0x43340000, 0x42B40000, 0x3DCCCCCD, 0x40200000,
+    0xC0200000, 0x4622F983, 0, 0x3F800000, 0x436F6E76, 0x65796F72, 0x53746F70, 0x70656400,
+    0x46616342, 0x5F42656C, 0x744C7000, 0x6D617A65, 0x5F613100, 0x6D617A65, 0x5F623100, 0x6D617A65,
+    0x5F623200, 0x6D617A65, 0x5F633100, 0x6D617A65, 0x5F633200, 0x6D617A65, 0x5F643100, 0x6D617A65,
+    0x5F643200, 0x6D617A65, 0x5F653100, 0x4661635F, 0x4C617365, 0x72476174, 0x654C6F6F, 0x70000000,
+    0x70726973, 0x6F6E3100, 0x70726973, 0x6F6E3200, 0x70726973, 0x6F6E3300, 0x70726973, 0x6F6E3400,
+    0x42E18A3D, 0x3F7D70A4, 0xC12851EC, 0x41495F4F, 0x62695761, 0x6E000000, 0x4661635F, 0x4F626952,
+    0x65737472, 0x61696E74, 0x4C6F6F70, 0, 0x40000000, 0, 0x42E1851F, 0x3F400000,
+    0xC1280000, 0x3F000000, 0x47800000, 0x41F00000, 0x43360B61, 0x706F745F, 0x61000000, 0x706F745F,
+    0x62000000, 0x706F745F, 0x61310000, 0x706F745F, 0x61320000, 0x706F745F, 0x61330000, 0x706F745F,
+    0x61340000, 0x4661635F, 0x4275636B, 0x65744765, 0x61725544, 0, 0x4661635F, 0x4275636B,
+    0x65744172, 0x72697665, 0x4C6F636B, 0, 0x4661635F, 0x4275636B, 0x65744C70, 0,
+    0x4661635F, 0x4275636B, 0x65744F70, 0x656E7300,
+};
+
+extern s32 lbl_801A26CC[];
+extern s32 lbl_801A26E0[];
+extern s32 lbl_801A26F8[];
+extern s32 lbl_801A2708[];
+extern f32 lbl_804092C8;
+extern f32 lbl_804092CC;
+extern f32 lbl_804092D0;
+extern f32 lbl_804092D4;
+extern f32 lbl_804092D8;
+extern f32 lbl_804092DC;
+extern f32 lbl_804092E0;
+/* Both status bytes (E4 and E6) are read back immediately after each store. */
+extern volatile u8 lbl_804092E4;
+extern u8 lbl_804092E5;
+extern volatile u8 lbl_804092E6;
+extern u8 lbl_804092E7;
+extern f32 lbl_804092E8;
+extern f32 lbl_804092EC;
+
+#define SPECIAL(x) ((struct nuhspecial_s *)(x))
+#define NuSpecialGetInstAnim ((struct nuinstanim_s *(*)(struct nuhspecial_s *))fn_8001384C)
+
+static inline s32 anim_time_state(s32 *sp, f32 time)
+{
+    struct nuinstanim_s *ia;
+    if (fn_800130F4(sp) && (ia = NuSpecialGetInstAnim(SPECIAL(sp))) != NULL && ia->flags < 0) {
+        return ia->ltime >= time ? 2 : 1;
+    }
+    return 0;
+}
+
+void fn_800C169C(void)
+{
+    struct nuinstanim_s *ia;
+    struct nuhspecial_s *group;
+    f32 end;
+    s32 *sp;
+    u8 active;
+
+    if (!(lbl_8040B154 & 1) && fn_800130F4(lbl_802DA750)) {
+        if (anim_time_state(lbl_802DA750, 64.0f) == 2) {
+            lbl_8040B154 |= 1;
+            fn_8006DCD4(lbl_801A26CC, fn_800133FC(lbl_802DA750) + 0x30);
+        }
+    }
+    if ((lbl_8040B154 & 3) == 1 && NuSpecialGetInstAnim(SPECIAL(lbl_802DA750))->flags >= 0) {
+        lbl_8040B154 |= 2;
+        fn_8006DCD4(lbl_801A26E0, fn_800133FC(lbl_802DA750) + 0x30);
+    }
+    if (fn_800130F4(lbl_802DA75C) != 0) {
+        ia = NuSpecialGetInstAnim(SPECIAL(lbl_802DA75C));
+        if (ia->flags < 0) {
+            if (ia->ltime < 2.0f) {
+                lbl_8040B154 &= ~0x1FC;
+            }
+            sp = lbl_802DA75C;
+            anim_time_state(sp, lbl_804092C8);
+            if (ia->ltime >= lbl_804092C8 && !(lbl_8040B154 & 4)) {
+                lbl_8040B154 |= 4;
+                fn_8006DCD4(lbl_801A26CC, fn_800133FC(sp) + 0x30);
+            }
+            if (!(lbl_8040B154 & 8)) {
+                if (ia->ltime >= lbl_804092CC) {
+                    lbl_8040B154 |= 8;
+                    fn_8006DCD4(lbl_801A26E0, fn_800133FC(lbl_802DA75C) + 0x30);
+                }
+            }
+            if ((ia->ltime > lbl_804092D0 && ia->ltime <= lbl_804092D4) ||
+                (ia->ltime >= 310.0f && ia->ltime < lbl_804092D8)) {
+                fn_8006DCD4(lbl_801A26F8, fn_800133FC(lbl_802DA75C) + 0x30);
+            }
+            if (ia->ltime >= lbl_804092D4 && !(lbl_8040B154 & 0x20)) {
+                lbl_8040B154 |= 0x20;
+                fn_8006DCD4(lbl_801A2708, fn_800133FC(lbl_802DA75C) + 0x30);
+            }
+            if ((ia->ltime > lbl_804092D8) && !(lbl_8040B154 & 0x40)) {
+                lbl_8040B154 |= 0x40;
+                fn_8006DCD4(lbl_801A26E0, fn_800133FC(lbl_802DA75C) + 0x30);
+            }
+            if (ia->ltime >= lbl_804092E0 && !(lbl_8040B154 & 0x80)) {
+                lbl_8040B154 |= 0x80;
+                fn_8006DCD4(lbl_801A26CC, fn_800133FC(lbl_802DA75C) + 0x30);
+            }
+            if ((ia->ltime > lbl_804092DC) && !(lbl_8040B154 & 0x100)) {
+                lbl_8040B154 |= 0x100;
+                fn_8006DCD4(lbl_801A26E0, fn_800133FC(lbl_802DA75C) + 0x30);
+            }
+        }
+    }
+    if (fn_800130F4(lbl_802DA780) != 0) {
+        ia = NuSpecialGetInstAnim(SPECIAL(lbl_802DA780));
+        if (ia->flags < 0) {
+            if (ia->ltime >= 1.0f && ia->ltime < 2.0f && (active = lbl_804092E5) == 0) {
+                active++;
+            } else {
+                active = 0;
+                lbl_804092E5 = 0;
+            }
+            lbl_804092E4 = active;
+            if (lbl_804092E4 != 0 && lbl_804092E5 == 0) {
+                lbl_804092E5 = 1;
+                lbl_8040B154 &= ~0x200;
+            }
+            if (!(lbl_8040B154 & 0x200)) {
+                lbl_8040B154 |= 0x200;
+                fn_8006DCD4(lbl_801A26CC, fn_800133FC(lbl_802DA780) + 0x30);
+            }
+        }
+    }
+    if (fn_800130F4(lbl_802DA78C) != 0) {
+        ia = NuSpecialGetInstAnim(SPECIAL(lbl_802DA78C));
+        if (ia->flags < 0) {
+            if (ia->ltime >= 127.0f && ia->ltime < 129.0f && (active = lbl_804092E7) == 0) {
+                active++;
+            } else {
+                active = 0;
+                lbl_804092E7 = 0;
+            }
+            lbl_804092E6 = active;
+            if (lbl_804092E6 != 0 && lbl_804092E7 == 0) {
+                lbl_804092E7 = 1;
+                lbl_8040B154 &= ~0x400;
+            }
+            if (!(lbl_8040B154 & 0x400)) {
+                lbl_8040B154 |= 0x400;
+                fn_8006DCD4(lbl_801A26CC, fn_800133FC(lbl_802DA78C) + 0x30);
+            }
+        }
+    }
+    if (fn_800130F4(lbl_802DA768) != 0) {
+        ia = NuSpecialGetInstAnim(SPECIAL(lbl_802DA768));
+        /* Retail indexes the six adjacent handles from the first one here. */
+        group = SPECIAL(lbl_802DA750);
+        end = *group[2].scene->instanim_data[ia->anim_ix];
+        if ((ia->ltime > (lbl_804092E8 + 42.0f)) && (ia->ltime < lbl_804092EC) && !(lbl_8040B154 & 0x800)) {
+            lbl_8040B154 |= 0x800;
+            fn_8006DCD4(lbl_801A26CC, fn_800133FC((s32 *)&group[3]) + 0x30);
+        }
+        if ((ia->ltime >= 1.0f && ia->ltime < lbl_804092E8) ||
+            (ia->ltime >= lbl_804092EC && ia->ltime < end)) {
+            lbl_8040B154 &= ~0x800;
+            fn_8006DCD4(lbl_801A26F8, fn_800133FC(lbl_802DA768) + 0x30);
+        }
+    }
+    if (fn_800130F4(lbl_802DA774) != 0) {
+        ia = NuSpecialGetInstAnim(SPECIAL(lbl_802DA774));
+        end = *SPECIAL(lbl_802DA750)[3].scene->instanim_data[ia->anim_ix];
+        if ((ia->ltime > (lbl_804092E8 + 42.0f)) && (ia->ltime < lbl_804092EC) && !(lbl_8040B154 & 0x1000)) {
+            lbl_8040B154 |= 0x1000;
+            fn_8006DCD4(lbl_801A26CC, fn_800133FC(lbl_802DA774) + 0x30);
+        }
+        if ((ia->ltime >= 1.0f && ia->ltime < lbl_804092E8) ||
+            (ia->ltime >= lbl_804092EC && ia->ltime < end)) {
+            lbl_8040B154 &= ~0x1000;
+            fn_8006DCD4(lbl_801A26F8, fn_800133FC(lbl_802DA774) + 0x30);
+        }
+    }
+}
+#undef NuSpecialGetInstAnim
+#undef SPECIAL
+
 s32 JediBInitLocator(struct nuvec_s *pos, s32 id, struct jedib_locator_s *loc, f32 range) {
     s8 *sys;
     struct jedib_blocker_s *b;
@@ -6658,33 +6838,18 @@ done:
 #undef p
 }
 
-/* Retail .rodata 0x801A2260..0x801A2860 (stripped/unmatched pool). */
-static const u32 unk_801A2548[198] = {
-    0x4B616D5F, 0x536C6176, 0x6531456E, 0x674C7000, 0x736C6176, 0x65315F64, 0x65627269, 0x73000000,
-    0x4B616D5F, 0x536C6176, 0x6531426C, 0x61737465, 0x72466972, 0x65000000, 0x7F7FFFFF, 0x3F800000,
-    0, 0x43B40000, 0x43360B61, 0x3F000000, 0x43340000, 0x42B40000, 0x3DCCCCCD, 0x40200000,
-    0xC0200000, 0x4622F983, 0, 0x3F800000, 0x436F6E76, 0x65796F72, 0x53746F70, 0x70656400,
-    0x46616342, 0x5F42656C, 0x744C7000, 0x6D617A65, 0x5F613100, 0x6D617A65, 0x5F623100, 0x6D617A65,
-    0x5F623200, 0x6D617A65, 0x5F633100, 0x6D617A65, 0x5F633200, 0x6D617A65, 0x5F643100, 0x6D617A65,
-    0x5F643200, 0x6D617A65, 0x5F653100, 0x4661635F, 0x4C617365, 0x72476174, 0x654C6F6F, 0x70000000,
-    0x70726973, 0x6F6E3100, 0x70726973, 0x6F6E3200, 0x70726973, 0x6F6E3300, 0x70726973, 0x6F6E3400,
-    0x42E18A3D, 0x3F7D70A4, 0xC12851EC, 0x41495F4F, 0x62695761, 0x6E000000, 0x4661635F, 0x4F626952,
-    0x65737472, 0x61696E74, 0x4C6F6F70, 0, 0x40000000, 0, 0x42E1851F, 0x3F400000,
-    0xC1280000, 0x3F000000, 0x47800000, 0x41F00000, 0x43360B61, 0x706F745F, 0x61000000, 0x706F745F,
-    0x62000000, 0x706F745F, 0x61310000, 0x706F745F, 0x61320000, 0x706F745F, 0x61330000, 0x706F745F,
-    0x61340000, 0x4661635F, 0x4275636B, 0x65744765, 0x61725544, 0, 0x4661635F, 0x4275636B,
-    0x65744172, 0x72697665, 0x4C6F636B, 0, 0x4661635F, 0x4275636B, 0x65744C70, 0,
-    0x4661635F, 0x4275636B, 0x65744F70, 0x656E7300, 0x42800000, 0x40000000, 0x439B0000, 0x3F800000,
-    0x42FE0000, 0x43010000, 0x42280000, 0, 0x3F800000, 0x40A00000, 0x49F42400, 0x70686173,
-    0x655F6472, 0x6F696473, 0, 0x636F6C75, 0x6D6E5F30, 0x31000000, 0x636F6C75, 0x6D6E5F30,
-    0x32000000, 0x636F6C75, 0x6D6E5F30, 0x33000000, 0x636F6C75, 0x6D6E5F30, 0x34000000, 0,
-    0x40A00000, 0x49F42400, 0x70696C6C, 0x61722564, 0x5F303161, 0, 0x70696C6C, 0x61722564,
-    0x5F303162, 0, 0x70696C6C, 0x61722564, 0x5F303163, 0, 0x70696C6C, 0x61722564,
-    0x5F303162, 0x61000000, 0x50686173, 0x65000000, 0x50686173, 0x65436F6D, 0x706C6574, 0x65000000,
-    0x4F626A65, 0x63746976, 0x65734C65, 0x66740000, 0x52657374, 0x7261696E, 0x5061646D, 0x65000000,
-    0x52657374, 0x7261696E, 0x416E616B, 0x696E0000, 0x52657374, 0x7261696E, 0x4F626957, 0x616E0000,
-    0, 0, 0x3F000000, 0, 0, 0, 0x70686173, 0x6525645F,
-    0x25640000, 0x40400000, 0, 0, 0x43300000, 0x80000000,
+/* Retail .rodata 0x801A2734..0x801A2860 (stripped/unmatched pool). */
+static const u32 unk_801A2734[75] = {
+    0, 0x3F800000, 0x40A00000, 0x49F42400, 0x70686173, 0x655F6472, 0x6F696473, 0,
+    0x636F6C75, 0x6D6E5F30, 0x31000000, 0x636F6C75, 0x6D6E5F30, 0x32000000, 0x636F6C75, 0x6D6E5F30,
+    0x33000000, 0x636F6C75, 0x6D6E5F30, 0x34000000, 0, 0x40A00000, 0x49F42400, 0x70696C6C,
+    0x61722564, 0x5F303161, 0, 0x70696C6C, 0x61722564, 0x5F303162, 0, 0x70696C6C,
+    0x61722564, 0x5F303163, 0, 0x70696C6C, 0x61722564, 0x5F303162, 0x61000000, 0x50686173,
+    0x65000000, 0x50686173, 0x65436F6D, 0x706C6574, 0x65000000, 0x4F626A65, 0x63746976, 0x65734C65,
+    0x66740000, 0x52657374, 0x7261696E, 0x5061646D, 0x65000000, 0x52657374, 0x7261696E, 0x416E616B,
+    0x696E0000, 0x52657374, 0x7261696E, 0x4F626957, 0x616E0000, 0, 0, 0x3F000000,
+    0, 0, 0, 0x70686173, 0x6525645F, 0x25640000, 0x40400000, 0,
+    0, 0x43300000, 0x80000000,
 };
 
 void fn_800C2D14(void) {
