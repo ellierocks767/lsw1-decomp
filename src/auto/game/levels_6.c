@@ -1776,7 +1776,7 @@ extern f32 lbl_801A4F00[];
 
 extern s32 lbl_80409348;
 
-void fn_800D6968(s32, f32, f32, f32, s32, f32, f32, f32, s32);
+void fn_800D6968(s32, f32, f32, f32, f32, s32, f32, f32, s32);
 
 void fn_800D7B64(u8 *, s32, f32, f32, f32);
 
@@ -6025,8 +6025,39 @@ s32 fn_800D94D0(struct nuhspecial_s *special, struct numtx_s *mtx) {
 
 s32 fn_800D95B8(void *arg0) {
     if (lbl_80408F00 == lbl_801A54FC[0]) {
-        fn_800D6968(*(s16 *)((s8 *)arg0 + 0x1074), lbl_801A5500[0], lbl_8040953C, lbl_801A5500[0], 0xCA, lbl_80409540, lbl_801A5504[0], lbl_801A5504[0], 1);
+        fn_800D6968(*(s16 *)((s8 *)arg0 + 0x1074), lbl_801A5500[0], lbl_8040953C, lbl_801A5500[0],
+                    lbl_80409540, 0xCA, lbl_801A5504[0], lbl_801A5504[0], 1);
         fn_800D7B64(arg0, 0, lbl_801A5500[0], lbl_80409534, lbl_80409538);
+    }
+}
+
+/* Retail .rodata 0x801A54F0..0x801A5508 (stripped/unmatched pool). */
+static const u32 unk_801A54F0[6] = {
+    0, 0, 0, 0xBDCCCCCD, 0, 0x3F800000,
+};
+
+extern f32 lbl_80409544, lbl_80409548, lbl_8040954C, lbl_80409550;
+
+void fn_800D963C(s16 *ids, u8 *flags, s32 count)
+{
+    s32 i;
+    f32 x, y, dx, dy, scale, intensity;
+
+    if (lbl_80408F00 == -0.1f && count > 0) {
+        dx = lbl_8040954C * 0.5f * lbl_80409544;
+        scale = lbl_80409540 * lbl_80409544;
+        dy = lbl_80409550 * 0.5f * lbl_80409544;
+        x = (1 - count) * dx * 0.5f;
+        for (i = 0; i < count; i++) {
+            if (i & 1) {
+                y = lbl_80409548 + dy;
+            } else {
+                y = lbl_80409548 - dy;
+            }
+            intensity = flags[i] ? 0.25f : 1.0f;
+            fn_800D6968(ids[i], x, y, 0.0f, scale, 0xCA, intensity, intensity, 1);
+            x += dx;
+        }
     }
 }
 
@@ -6156,10 +6187,8 @@ void CancelHint(void) {
 
 #undef fn_800ABF7C
 
-/* Retail .rodata 0x801A54F0..0x801A5558 (stripped/unmatched pool). */
-static const u32 unk_801A54F0[26] = {
-    0, 0, 0, 0xBDCCCCCD, 0, 0x3F800000, 0xBDCCCCCD, 0x3F000000,
-    0x43300000, 0x80000000, 0x3E800000, 0x3F800000, 0, 0x44200000, 0x3F000000, 0x43600000,
-    0, 0x3F800000, 0, 0, 0x3F000000, 0x46200000, 0x3F000000, 0x45600000,
-    0x3F800000, 0x40000000,
+/* Retail .rodata 0x801A5524..0x801A5558 (stripped/unmatched pool). */
+static const u32 unk_801A5524[13] = {
+    0x44200000, 0x3F000000, 0x43600000, 0, 0x3F800000, 0, 0, 0x3F000000,
+    0x46200000, 0x3F000000, 0x45600000, 0x3F800000, 0x40000000,
 };

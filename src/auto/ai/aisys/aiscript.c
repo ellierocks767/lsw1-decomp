@@ -84,10 +84,15 @@ struct AICONDITION_s {
             u8 op;
             u8 param_idx;
         } fields;
+        struct {
+            u32 : 16;
+            u32 and_next : 1;
+            u32 uses_param : 1;
+        } flags;
         u32 bits;
     } mode;
     char *arg;
-    u8 unk14[4];
+    u32 unk14;
     struct AICONDITIONDEF_s *def;
     char *state_name;
     struct AISTATE_s *state;
@@ -1443,6 +1448,81 @@ struct AISCRIPT_s *AIScriptLoadScp(char *name, char *path, u32 *buf, u32 *buf_en
         }
     }
     return script;
+}
+
+static inline void AIScriptCopyConditionFields(struct AICONDITION_s *dst, struct AICONDITION_s *src, u32 *buf,
+                                               u32 *buf_end)
+{
+    dst->param_value = src->param_value;
+    dst->mode.fields.op = src->mode.fields.op;
+    dst->mode.fields.param_idx = src->mode.fields.param_idx;
+    dst->mode.flags.and_next = src->mode.flags.and_next;
+    dst->mode.flags.uses_param = src->mode.flags.uses_param;
+    dst->arg = AIScriptCopyString(src->arg, buf, buf_end);
+    dst->unk14 = src->unk14;
+    dst->def = src->def;
+    dst->state_name = AIScriptCopyString(src->state_name, buf, buf_end);
+    dst->state = src->state;
+}
+
+struct AISTATE_s *fn_8007D550(struct AISTATE_s *state, u32 *buf, u32 *buf_end)
+{
+    struct AISTATE_s *copy = AIScriptBufferAlloc(buf, buf_end, sizeof(*copy));
+    if (copy != NULL) {
+        struct AICONDITION_s *dst_condition;
+        struct AICONDITION_s *condition;
+        struct AIACTION_s *action;
+        struct AIREFSCRIPT_s *ref;
+        copy->name = AIScriptCopyString(state->name, buf, buf_end);
+
+        for (condition = fn_800076C4(&state->conditions); condition != NULL;
+             condition = fn_800076CC(&state->conditions, condition)) {
+            dst_condition = AIScriptBufferAlloc(buf, buf_end, sizeof(*dst_condition));
+            if (dst_condition != NULL) {
+                AIScriptCopyConditionFields(dst_condition, condition, buf, buf_end);
+                fn_80007610(&copy->conditions, dst_condition);
+            }
+        }
+
+        for (action = fn_800076C4(&state->actions); action != NULL;
+             action = fn_800076CC(&state->actions, action)) {
+            struct AIACTION_s *dst = AIScriptBufferAlloc(buf, buf_end, sizeof(*dst));
+            if (dst != NULL) {
+                s32 i;
+                dst->params = AIScriptBufferAlloc(buf, buf_end, action->param_count * sizeof(*dst->params));
+                dst->param_count = action->param_count;
+                for (i = 0; i < dst->param_count; ++i) {
+                    dst->params[i] = AIScriptCopyString(action->params[i], buf, buf_end);
+                }
+
+                dst->def = action->def;
+                fn_80007610(&copy->actions, dst);
+            }
+        }
+
+        for (ref = fn_800076C4(&state->ref_scripts); ref != NULL;
+             ref = fn_800076CC(&state->ref_scripts, ref)) {
+            struct AIREFSCRIPT_s *dst = AIScriptBufferAlloc(buf, buf_end, sizeof(*dst));
+            if (dst != NULL) {
+                dst->name = AIScriptCopyString(ref->name, buf, buf_end);
+                dst->return_state_name = AIScriptCopyString(ref->return_state_name, buf, buf_end);
+                dst->check_global_scripts = ref->check_global_scripts;
+                dst->check_level_scripts = ref->check_level_scripts;
+
+                for (condition = fn_800076C4(&ref->conditions); condition != NULL;
+                     condition = fn_800076CC(&ref->conditions, condition)) {
+                    dst_condition = AIScriptBufferAlloc(buf, buf_end, sizeof(*dst_condition));
+                    if (dst_condition != NULL) {
+                        AIScriptCopyConditionFields(dst_condition, condition, buf, buf_end);
+                        fn_80007610(&dst->conditions, dst_condition);
+                    }
+                }
+
+                fn_80007610(&copy->ref_scripts, dst);
+            }
+        }
+    }
+    return copy;
 }
 
 s32 fn_8007E064(struct AISCRIPT_s *script, u32 *buf, u32 *buf_end, struct AISYS_s *sys)
