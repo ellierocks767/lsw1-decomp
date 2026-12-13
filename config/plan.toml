@@ -1856,13 +1856,6 @@ reason = "best 188/212: 3 extra-insn gaps (target lwz r0/mr r11,r0 for slotIds[0
 function = "SmashForce"
 reason = "best 247/299 (251 only with do-while wrap): saved regs r24-r31 vs target r26-r31 (target arg0=r30 hit=r29 src=r28; mine arg0=r29 hit=r28 src=r30), entry-find loop rotation differs (target keeps ok in r8/cr7 across loop); next: permuter run on SmashForce seed, try goto-style loop and reordering hit/ok decls"
 
-[[parked]]
-function = "fn_80107A6C"
-reason = "best 94/100: reloads each animation pointer with an add plus displaced load instead of a precomputed base and indexed load; next: compare ProDG CSE RTL for typed record indexing and loop induction"
-
-[[parked]]
-function = "InitObstacles"
-reason = "retried: best 92/96: a reset-timer pointer initializes in the preheader but adds addi and moves lbl_801A9B50@l off lfs; direct 91/96, GCSE duplicates HIGH across the inner count guard, and outer and inner for/while/goto forms did not fix it; next: form a single dominating reset-address reference before the inner guard so loop RTL can hoist HIGH while preserving the lfs LO_SUM"
 
 [[parked]]
 function = "fn_80105C74"
