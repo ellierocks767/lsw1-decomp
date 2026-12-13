@@ -9486,3 +9486,89 @@ s32 fn_80107A6C(u8 *obstacle, s32 arg1)
         *(s32 *)(obstacle + 0x14) = 0;
     }
 }
+
+extern f32 lbl_801A9B50[];
+struct TrigVec *fn_80013350(u8 *);
+s8 NuPortalWhichRoom(void *, void *);
+void InitObstacles(void *world)
+{
+  unsigned char new_var;
+  u8 *entry = *((u8 **) (((u8 *) world) + 0x238));
+  if (entry != ((void *) 0))
+  {
+    s32 i = 0;
+    if (i < (*((s32 *) (((u8 *) world) + 0x23C))))
+    {
+
+      new_var = 1;
+      do
+      {
+        s32 j = 0;
+        s32 next = i + new_var;
+        if (j < entry[0x1E])
+        {
+          u8 *part = entry + 0xB8;
+          u8 *special = entry + 0xA8;
+          s32 offset = 0;
+          do
+          {
+            u32 bits = part[0x20] & 0x18;
+            if (bits == 0)
+            {
+              u8 *objects = entry + 0xB4;
+              void *obj = *((void **) (objects + offset));
+              if (obj != ((void *) 0))
+              {
+                struct TrigVec *src = (struct TrigVec *) (((u8 *) (*((void **) (objects + offset)))) + 0x30);
+                *((struct TrigVec *) part) = *src;
+                if (entry[0x22] == 1)
+                {
+                  *((u32 *) ((*((u8 **) (objects + offset))) + 0x50)) &= ~0x10000000u;
+                  *((u32 *) ((*((u8 **) (objects + offset))) + 0x50)) &= ~0x08000000u;
+                }
+                *((u32 *) ((*((u8 **) (objects + offset))) + 0x50)) &= ~0x80000000u;
+              }
+              else
+              {
+                *((struct TrigVec *) part) = *fn_80013350(special);
+              }
+            }
+            j++;
+            part += 0x34;
+            special += 0x34;
+            offset += 0x34;
+          }
+          while (j < entry[0x1E]);
+        }
+        {
+          f32 reset = lbl_801A9B50[0];
+          asm("" : "+f"(reset));
+          *((f32 *) (entry + 0x88)) = reset;
+        }
+        if (entry[0x22] == 2)
+        {
+          void *portal = *((void **) (((u8 *) world) + 0x1C0));
+          void *marker;
+          s8 room;
+          if ((portal != ((void *) 0)) && ((marker = *((void **) (entry + 0x34))) != ((void *) 0)))
+          {
+            room = NuPortalWhichRoom(portal, *((void **) (((u8 *) marker) - -8)));
+          }
+          else
+          {
+            room = -1;
+          }
+          entry[0x30] = (u8) room;
+        }
+        {
+          u16 stride = *((u16 *) (entry + 0x1C));
+          i = next;
+          entry += stride;
+        }
+      }
+      while (i < (*((s32 *) (((u8 *) world) + 0x23C))));
+
+    }
+  }
+  fn_8010500C(world);
+}
