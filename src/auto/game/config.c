@@ -1351,3 +1351,286 @@ void ConfigureCutScene(s32 arg0, s32 arg1, s32 arg2, char *arg3)
         }
     }
 }
+
+extern void NuSpecialFind(s32, void *, char *, s32);
+extern s32 fn_800130F4(void *);
+extern s32 FindGameDebris(s32, char *);
+extern s32 fn_8010B6FC(s32, char *);
+extern f32 fn_8000ED40(f32);
+
+struct blup_item_s {
+    s32 unk0;
+    s32 unk4;
+    void *obj;
+    u8 flags;
+    u8 padD[3];
+};
+
+struct blupup_s {
+    u8 *forceObj;
+    s16 debris;
+    s16 partEffect;
+    u16 size;
+    u8 itemCount;
+    u8 flags;
+    s16 sfx;
+    u16 padE;
+    f32 unk10;
+    f32 unk14;
+    f32 unk18;
+    f32 unk1C;
+    f32 unk20;
+    struct blup_item_s items[1];
+};
+
+struct level_blup_s {
+    u8 pad0[0x184];
+    u32 bufCur;
+    u32 bufEnd;
+    u8 pad18C[0x1B8 - 0x18C];
+    s32 debrisMgr;
+    s32 partMgr;
+    s32 scene;
+    u8 pad1C4[0x5D4 - 0x1C4];
+    struct blupup_s *blupups;
+    s32 blupupCount;
+    s32 minikitCount;
+};
+
+extern char lbl_801AA81C[];
+extern char lbl_801AA82C[];
+extern char lbl_801AA908[];
+extern char lbl_801AAABC[];
+extern char lbl_801ABA60[];
+extern char lbl_801ABA68[];
+extern char lbl_801ABA6C[];
+extern char lbl_801ABA80[];
+extern char lbl_801ABA90[];
+extern char lbl_801ABAA4[];
+extern char lbl_801ABAB4[];
+extern char lbl_801ABAC0[];
+extern char lbl_801ABACC[];
+extern char lbl_801ABAD8[];
+extern char lbl_801ABAEC[];
+extern char lbl_801ABAFC[];
+extern char lbl_801ABB10[];
+extern char lbl_801ABB20[];
+extern char lbl_801AB174[];
+extern char lbl_801AB4F4[];
+extern char str_Assert_ConfigureBlupUps_BufferOverflow[];
+
+static inline s32 cfg_parse_ident_space(char *p, char *out, s32 maxLen)
+{
+    s32 i = 0;
+    while (p[i] != '"') {
+        if (((u8)p[i] >= 'a' && (u8)p[i] <= 'z') ||
+            ((u8)p[i] >= 'A' && (u8)p[i] <= 'Z') ||
+            ((u8)p[i] >= '0' && (u8)p[i] <= '9') ||
+            p[i] == '_' || p[i] == ' ') {
+            out[i] = p[i];
+            i++;
+            if (i >= maxLen - 1) {
+                break;
+            }
+        } else {
+            break;
+        }
+    }
+    out[i] = 0;
+    return i;
+}
+
+s32 ConfigureBlupUps(struct level_blup_s *arg0, char *arg1)
+{
+    char startTag[64];
+    char endTag[64];
+    char key[64];
+    char subKey[64];
+    char name[64];
+    struct blupup_s *blup;
+    char *blockStart;
+    char *nextStart;
+    char *blockEnd;
+    char saved;
+    char *found;
+    char *scan;
+    s32 keyLen;
+    s32 n;
+    f32 fval;
+
+    if (arg1 == NULL) {
+        return 0;
+    }
+
+    arg0->bufCur = (arg0->bufCur + 3) & ~3;
+    blup = (struct blupup_s *)arg0->bufCur;
+    arg0->blupups = blup;
+    NuStrCpy(startTag, lbl_801AA81C);
+    NuStrCpy(endTag, lbl_801AA82C);
+
+loop:
+    arg1 = NuStrIStr(arg1, startTag);
+    if (arg1 != NULL) {
+        blockStart = arg1 + NuStrLen(startTag);
+        nextStart = NuStrIStr(blockStart, startTag);
+        blockEnd = NuStrIStr(blockStart, endTag);
+        if (blockEnd != NULL && (nextStart == NULL || nextStart >= blockEnd)) {
+            saved = *blockEnd;
+            *blockEnd = 0;
+            blup->debris = -1;
+            blup->partEffect = -1;
+            blup->size = 0x24;
+            blup->itemCount = 0;
+            blup->unk1C = 0.0f;
+            blup->sfx = -1;
+            NuStrCpy(key, lbl_801ABA50);
+            found = NuStrIStr(blockStart, key);
+            if (found != NULL) {
+                if (cfg_parse_ident((u8 *)(found + NuStrLen(key)), name, 32) > 0) {
+                    blup->forceObj = (u8 *)FindForceObject(arg0, name, 0);
+                    if (blup->forceObj != NULL) {
+                        NuStrCpy(key, lbl_801AA908);
+                        scan = blockStart;
+                        keyLen = NuStrLen(key);
+                    obj_loop:
+                        scan = NuStrIStr(scan, key);
+                        if (scan != NULL) {
+                            n = cfg_parse_ident((u8 *)(scan + keyLen), name, 32);
+                            if (n > 0) {
+                                char *p2;
+                                memset(&blup->items[blup->itemCount], 0, 0xC);
+                                blup->items[blup->itemCount].flags = 0;
+                                p2 = (scan + keyLen) + (n + 1);
+                            flag_loop:
+                                NuStrCpy(subKey, lbl_801ABA60);
+                                if (NuStrIStr(p2, subKey) == p2) {
+                                    blup->items[blup->itemCount].flags |= 1;
+                                    p2 += NuStrLen(subKey);
+                                    goto flag_loop;
+                                }
+                                NuStrCpy(subKey, lbl_801ABA68);
+                                if (NuStrIStr(p2, subKey) == p2) {
+                                    blup->items[blup->itemCount].flags |= 2;
+                                    p2 += NuStrLen(subKey);
+                                    goto flag_loop;
+                                }
+                                NuStrCpy(subKey, lbl_801ABA6C);
+                                if (NuStrIStr(p2, subKey) == p2) {
+                                    blup->items[blup->itemCount].flags |= 4;
+                                    p2 += NuStrLen(subKey);
+                                    goto flag_loop;
+                                }
+                                NuStrCpy(subKey, lbl_801ABA80);
+                                if (NuStrIStr(p2, subKey) == p2) {
+                                    blup->items[blup->itemCount].flags |= 8;
+                                    p2 += NuStrLen(subKey);
+                                    goto flag_loop;
+                                }
+
+                                if (blup->items[blup->itemCount].flags & 4) {
+                                    blup->items[blup->itemCount].obj = FindObstacle(arg0, name);
+                                } else if (blup->items[blup->itemCount].flags & 8) {
+                                    blup->items[blup->itemCount].obj = (void *)FindForceObject(arg0, name, 0);
+                                } else {
+                                    NuSpecialFind(arg0->scene, &blup->items[blup->itemCount], name, 1);
+                                }
+                                if (fn_800130F4(&blup->items[blup->itemCount]) != 0) {
+                                    blup->size += 0x10;
+                                    blup->itemCount++;
+                                }
+                                scan += keyLen + n + 1;
+                            } else {
+                                scan += n;
+                            }
+                            goto obj_loop;
+                        }
+
+                        NuStrCpy(key, lbl_801AAABC);
+                        found = NuStrIStr(blockStart, key);
+                        if (found != NULL) {
+                            if (cfg_parse_ident_space(found + NuStrLen(key), name, 32) > 0) {
+                                blup->sfx = PauseMenu_HandleEntry1(name);
+                            }
+                        }
+
+                        NuStrCpy(key, lbl_801AB4F4);
+                        found = NuStrIStr(blockStart, key);
+                        if (found != NULL) {
+                            if (cfg_parse_ident_space(found + NuStrLen(key), name, 32) > 0) {
+                                blup->debris = FindGameDebris(arg0->debrisMgr, name);
+                            }
+                        }
+
+                        NuStrCpy(key, lbl_801ABA90);
+                        found = NuStrIStr(blockStart, key);
+                        if (found != NULL) {
+                            if (cfg_parse_ident_space(found + NuStrLen(key), name, 32) > 0) {
+                                blup->partEffect = fn_8010B6FC(arg0->partMgr, name);
+                            }
+                        }
+
+                        blup->flags = 0;
+                        blup->unk10 = 1.0f;
+                        blup->unk14 = 0.0f;
+                        blup->unk18 = -5.0f;
+                        blup->unk20 = 0.75f;
+
+                        if (cfg_get_float(blockStart, lbl_801ABAA4, &fval)) {
+                            blup->unk14 = fval;
+                        }
+                        if (cfg_get_float(blockStart, lbl_801ABAB4, &fval) && fval > 0.0f) {
+                            blup->unk10 = fval;
+                        }
+                        if (cfg_get_float(blockStart, lbl_801ABAC0, &fval)) {
+                            blup->unk18 = fval;
+                        }
+                        if (NuStrIStr(blockStart, lbl_801ABACC) != NULL) {
+                            blup->flags |= 1;
+                        }
+                        if (NuStrIStr(blockStart, lbl_801AB174) != NULL) {
+                            blup->flags |= 2;
+                        }
+                        if (cfg_get_float(blockStart, lbl_801ABAD8, &fval)) {
+                            blup->unk1C = fn_8000ED40(fval);
+                        }
+                        if (NuStrIStr(blockStart, lbl_801ABAEC) != NULL) {
+                            blup->flags |= 4;
+                        }
+                        if (NuStrIStr(blockStart, lbl_801ABAFC) != NULL) {
+                            blup->flags |= 0x14;
+                        }
+                        if (cfg_get_float(blockStart, lbl_801ABB10, &fval)) {
+                            blup->unk20 = fn_8000ED40(fval);
+                        }
+                        if (NuStrIStr(blockStart, lbl_801ABB20) != NULL) {
+                            blup->flags |= 8;
+                        }
+                        if (blup->sfx != -1) {
+                            fn_800E3928(arg0, blup->forceObj + 0x10, 0, blup->sfx);
+                        }
+                        if (blup->flags & 8) {
+                            arg0->minikitCount++;
+                        }
+                        blup = (struct blupup_s *)((u8 *)blup + blup->size);
+                        arg0->blupupCount++;
+                    }
+                }
+            }
+            *blockEnd = saved;
+            arg1 = blockEnd + NuStrLen(endTag);
+        } else {
+            arg1 = arg1 + NuStrLen(startTag);
+        }
+        goto loop;
+    }
+
+    if (arg0->blupupCount > 0) {
+        arg0->bufCur = ((u32)blup + 15) & ~15;
+    } else {
+        arg0->blupups = NULL;
+    }
+    if (arg0->bufCur > arg0->bufEnd) {
+        fn_80009948(lbl_801AA72C, 0x1526)(str_Assert_ConfigureBlupUps_BufferOverflow);
+    }
+    return 1;
+}
