@@ -9396,3 +9396,177 @@ void fn_800FC72C(u8 *actor)
 static const u32 __attribute__((section(".rodata"))) unk_801A9CA4[1] = {
     0x3F800000,
 };
+
+extern f32 lbl_801A9BF8[];
+extern s32 lbl_8040B18C;
+void fn_8011E9C4(s32);
+
+s32 fn_80107A6C(u8 *obstacle, s32 arg1)
+{
+    if (obstacle[0x23] == 0) {
+        f32 limit = *(f32 *)(obstacle + 0x9C);
+
+        if (limit > lbl_801A9BF8[0]) {
+            *(f32 *)(obstacle + 0x8C) = limit;
+            obstacle[0x23] = 1;
+            return;
+        }
+    }
+    {
+        u8 count = obstacle[0x1E];
+
+        obstacle[0x23] = 1;
+        {
+            s32 i = 0;
+
+            if (i < count) {
+                u8 *object = obstacle + 0xB4;
+                u8 *special = obstacle + 0xA8;
+                s32 offset = 0;
+
+                do {
+                    u8 flags = object[0x24];
+
+                    if (flags & 8) {
+                        if (fn_800130F4(special) != 0 &&
+                            (*(u32 *)(obstacle + 0x18) & 0x01000000)) {
+                            fn_801268CC(*(void **)(object - 8));
+                        }
+                    } else {
+                        void *anim = *(void **)object;
+                        u8 *base;
+
+                        /* Recompute the part base after the cursor advances. */
+                        asm("" : "+r"(obstacle));
+                        base = obstacle + 0xB4;
+                        if (anim != NULL) {
+                            if (arg1 == 0 || !(flags & 4)) {
+                                *(u32 *)((u8 *)anim + 0x50) |= 0x80000000;
+                            }
+                            anim = *(void **)(base + offset);
+                            *(f32 *)((u8 *)anim + 0x40) = *(f32 *)((u8 *)anim + 0x54);
+                        }
+                    }
+                    i++;
+                    object += 0x34;
+                    special += 0x34;
+                    offset += 0x34;
+                } while (i < obstacle[0x1E]);
+            }
+        }
+    }
+    {
+        s8 cue = (s8)obstacle[0x70];
+
+        if (cue != -1) {
+            if (cue == 0x33) {
+                lbl_8040B18C = 1;
+            } else {
+                fn_8011E9C4(cue);
+            }
+        }
+    }
+    fn_80106128(obstacle);
+    {
+        u16 sound = *(u16 *)(obstacle + 0x24);
+
+        if ((u16)(sound + 2) > 1) {
+            fn_8006DE5C((s16)sound, (s32)(obstacle + 0x38));
+        }
+    }
+    {
+        s16 sound = *(s16 *)(obstacle + 0x26);
+
+        if (sound != -1) {
+            fn_8006DE5C(sound, (s32)(obstacle + 0x38));
+        }
+    }
+    if (*(s32 *)(obstacle + 0x34) != 0) {
+        *(s32 *)(obstacle + 0x10) = 0;
+        *(s32 *)(obstacle + 0x14) = 0;
+    }
+}
+
+extern f32 lbl_801A9B50[];
+struct TrigVec *fn_80013350(u8 *);
+s8 NuPortalWhichRoom(void *, void *);
+struct TrigVec *fn_80013350(u8 *);
+s8 NuPortalWhichRoom(void *, void *);
+
+void InitObstacles(void *world)
+{
+    /* A one-byte step keeps the reset-timer address in r24 and the induction add in r25. */
+    unsigned char step;
+    u8 *entry = *(u8 **)((u8 *)world + 0x238);
+
+    if (entry != NULL) {
+        s32 i = 0;
+
+        if (i < *(s32 *)((u8 *)world + 0x23C)) {
+            step = 1;
+            do {
+                s32 j = 0;
+                s32 next = i + step;
+
+                if (j < entry[0x1E]) {
+                    u8 *part = entry + 0xB8;
+                    u8 *special = entry + 0xA8;
+                    s32 offset = 0;
+
+                    do {
+                        u32 bits = part[0x20] & 0x18;
+
+                        if (bits == 0) {
+                            u8 *objects = entry + 0xB4;
+                            void *obj = *(void **)(objects + offset);
+
+                            if (obj != NULL) {
+                                struct TrigVec *src = (struct TrigVec *)((u8 *)(*(void **)(objects + offset)) + 0x30);
+
+                                *(struct TrigVec *)part = *src;
+                                if (entry[0x22] == 1) {
+                                    *(u32 *)(*(u8 **)(objects + offset) + 0x50) &= ~0x10000000u;
+                                    *(u32 *)(*(u8 **)(objects + offset) + 0x50) &= ~0x08000000u;
+                                }
+                                *(u32 *)(*(u8 **)(objects + offset) + 0x50) &= ~0x80000000u;
+                            } else {
+                                *(struct TrigVec *)part = *fn_80013350(special);
+                            }
+                        }
+                        j++;
+                        part += 0x34;
+                        special += 0x34;
+                        offset += 0x34;
+                    } while (j < entry[0x1E]);
+                }
+                {
+                    f32 reset = lbl_801A9B50[0];
+
+                    /* Keep the value live so the rodata HIGH stays beside the loop entry. */
+                    asm("" : "+f"(reset));
+                    *(f32 *)(entry + 0x88) = reset;
+                }
+                if (entry[0x22] == 2) {
+                    void *portal = *(void **)((u8 *)world + 0x1C0);
+                    void *marker;
+                    s8 room;
+
+                    if (portal != NULL && (marker = *(void **)(entry + 0x34)) != NULL) {
+                        /* +8, written as a subtract so the addend is not folded into the load. */
+                        room = NuPortalWhichRoom(portal, *(void **)((u8 *)marker - -8));
+                    } else {
+                        room = -1;
+                    }
+                    entry[0x30] = (u8)room;
+                }
+                {
+                    u16 stride = *(u16 *)(entry + 0x1C);
+
+                    i = next;
+                    entry += stride;
+                }
+            } while (i < *(s32 *)((u8 *)world + 0x23C));
+        }
+    }
+    fn_8010500C(world);
+}
