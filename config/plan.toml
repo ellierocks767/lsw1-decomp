@@ -1862,10 +1862,6 @@ function = "fn_80105C74"
 reason = "best 78/94: call-live bitset address and chunk quotient allocate to the wrong registers, and byte copy loop folds the 0x98 offset after adding the index; next: use separate loop base temporaries and compare ProDG RTL for bitset address liveness across __ashldi3"
 
 [[parked]]
-function = "ConfigureLevelBeforeLoad"
-reason = "Retried at 84/86 with the earlier scratch pointer barrier; plain C reached 83/86. ConfigureLevelAfterLoad confirms the indexed initial byte load and the inlined reader returning the consumed count. Changes to the inline boundary, digit-loop form and stack result scope did not reproduce both the first indexed load and the post-advance output address. Next: trace the first load through ProDG CSE and loop rotation to find where the zero-index form is folded or merged into lbzux."
-
-[[parked]]
 function = "fn_80105A04"
 reason = "best 148/156: 64-bit save bitset and byte group state now compile; remaining base/index operand order and three load schedules; next: type the save state array at +0x98 and pass its base to the group-state restore"
 
