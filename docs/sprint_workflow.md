@@ -55,6 +55,64 @@ orchestration and continuation. [Strategy](strategy.md) describes current opport
 - **Promotion needs data too.** Check all owned sections before counting on a promotion
   path; matching every function does not emit missing data.
 
+## Target selection by expected yield
+
+```sh
+python3 tools/next_target.py --rank yield
+python3 tools/next_target.py --rank yield --all --max-size 0x10000 --limit 30 --json
+python3 tools/yield_backtest.py --top 5
+```
+
+The default order still starts with direct callee count and size. The opt-in order
+uses the same scope and size limits. A data item can have no functions. Use `--all`
+to inspect global candidates, including parks. The listing excludes local work markers,
+other checkouts' plan claims and units owned by sprint branches or PRs under the
+[naming rules](#scope). It changes no claim, plan or park.
+
+The ratio is the best known exact instruction fraction for that retail size across
+bench scores, shared hillclimb records, named local and shared sweep results and the
+committed sweep summary. The anonymous score cache cannot identify a function.
+An asterisk marks an objdiff fuzzy percentage used only when exact evidence is missing.
+Saved candidates may need porting or rescoring. The class is the latest known bench
+score class, or `unknown`.
+
+Each [discovered run](workflow_metrics.md#sources) contributes one observation per
+attempted function with known size. A first-score MATCH is a reverification and
+skipped. A later strict score MATCH is a conversion. Starting ratio bands are unknown,
+below 50%, 50–75%, 75–90% and at least 90%, crossed with first-score class and
+size (through 256 B, through 1,024 B, larger). P shows the bucket sample count
+in parentheses. Its Beta prior adds eight observations at the global conversion
+rate, smoothed with one success and one failure. With no history P starts at 50%.
+
+Each score gets the preceding event gap capped at 15 minutes, through the first
+MATCH. This approximates active time when functions interleave. With fewer than
+three conversions, the bucket median falls back to the same size band, then all
+conversions, then 15 minutes without data. Expected B/min is P × bytes divided by
+estimated minutes with a one-minute floor. Large outliers can look overly attractive
+because every size above 1,024 B shares a band. The rank column applies a 0.25
+multiplier for a park, relaxed to 0.75 when a score or matching tool changed after
+the park date (explicit date or Git history of the reason). Stale parks still need
+the documented new hypothesis.
+
+### Historical comparison
+
+On 2026-12-12, 182 of 201 archived logs had rankable attempts. Of 739 conversions,
+733 mapped to current split text symbols (358,300 B). Each run ranks the same set of
+attempted functions in both orders, including reverifications, with current retail
+metadata and default tie breakers. The fit and score evidence use only runs whose
+last event predates that run's start. Today's sweep, ledger, parks, report and
+ownership are excluded. Historical queues are unavailable, so this measures ordering
+within observed attempts, without estimating a change in actual throughput.
+
+| Order | Converted bytes in first five per run | Mean rank of conversions |
+|---|---:|---:|
+| Default | 115,108 | 10.08 |
+| Yield | 180,532 | 10.27 |
+
+Yield gained top-five bytes in 61 runs, lost them in 19 and tied in 102. Mean rank
+worsened by 0.19 positions. The archived scores lacked class labels. Replays change
+as the local archive grows.
+
 ## Improve the workflow as you go
 
 Improve the tools as part of matching, rather than repeatedly repairing their output by

@@ -19,6 +19,7 @@ reads build/pc_analysis/gc_pc_anchors.tsv (`python3 tools/pc_gc_anchors.py`);
 `--jp-paired` keeps only paired targets (see docs/research.md#pc-builds).
 
     python3 tools/next_target.py                  # the plan item's targets
+    python3 tools/next_target.py --all --rank yield --max-size 0x10000
     python3 tools/next_target.py --all --max-size 0x80 --limit 30 --json
     python3 tools/next_target.py --all --min-size 0x80 --max-size 0x400 --unit auto/game/ --limit 50
     python3 tools/next_target.py --all --by-unit --max-size 0x200 --limit 20
@@ -324,6 +325,53 @@ def owned_units(rows, remote: bool = True) -> set[str]:
     return {r["unit"] for r in rows if owned_by_sprint(r["unit"], branches, units)}
 
 
+def free_targets(rows, state, owned):
+    """Respect other checkouts' plan items, including parks visible via --all."""
+    import kickoff
+    import plan
+    reserved = set()
+    owned = set(owned)
+    for key, claim in state["claims"]["items"].items():
+        if claim["mine"]:
+            continue
+        item = plan.find_item(state, key)
+        if item:
+            reserved.update(item["functions"])
+            reserved.update(item.get("parked", []))
+            if item["whole_units"]:
+                owned.update(item["units"])
+    return [r for r in rows if not r["claimed"] and r["unit"] not in owned and r["name"] not in reserved
+            and not plan.taken(state["claims"], kickoff.strict_key(r["unit"]))]
+
+
+def rank_yield(rows, scores, parks, model):
+    ranked = []
+    for r in rows:
+        name = r["name"]
+        s = scores.get(name)
+        if not s or s.unit != r["unit"] or s.size != r["size"] or s.fuzzy == 1:
+            continue
+        fields = s.fields()
+        estimate = model.estimate(s.size, fields["ratio"], s.mismatch, parks.get(name, "-"))
+        ranked.append(r | fields | {"class": s.mismatch} | estimate)
+    return sorted(ranked, key=lambda r: -r["rank_bpm"])
+
+
+def print_yield(rows):
+    print(f"{'name':<25} {'unit':<30} bytes   ratio class             P(n)   min    B/min     rank park    why")
+    for r in rows:
+        ratio = "-" if r["ratio"] is None else f"{r['ratio']:.1%}"
+        if r["ratio_source"] == "objdiff proxy":
+            ratio += "*"
+        p = f"{r['p']:.1%}({r['n']})"
+        print(f"{r['name']:<25} {r['unit']:<30} {r['size']:5} {ratio:>7} {r['class']:<12} {p:>10} "
+              f"{r['minutes']:5.1f} {r['expected_bpm']:8.1f} {r['rank_bpm']:8.1f} {r['park']:<7} {r['why']}")
+    if not rows:
+        print("No eligible functions in scope. Use --all for global targets.")
+    else:
+        print("* objdiff proxy. Rank applies park penalties to expected B/min.")
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--max-size", type=lambda s: int(s, 0), default=None,
@@ -334,6 +382,8 @@ def main(argv=None) -> int:
     ap.add_argument("--limit", type=int, default=None,
                     help="rows to print (default: every plan target; 15 with --all)")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--rank", choices=("default", "yield"), default="default",
+                    help="order functions by expected new strict bytes per active minute")
     ap.add_argument("--by-unit", action="store_true",
                     help="summarize ready targets per unit to scope a sprint (first-wave bytes descending; units owned by an open t3/sprint-* PR are skipped)")
     ap.add_argument("--no-remote", action="store_true", help="do not ask GitHub for open sprint PRs")
@@ -342,12 +392,24 @@ def main(argv=None) -> int:
     ap.add_argument("--all", action="store_true", help="rank every ready target, not the plan item's (off plan)")
     ap.add_argument("--off-plan", metavar="REASON", help="as --all, stating why")
     args = ap.parse_args(argv)
+    if args.rank == "yield" and args.by_unit:
+        ap.error("--rank yield ranks functions only")
 
     scope = state = None
+    if args.rank == "yield":
+        import plan
+        try:
+            report = plan.load_report()
+            config = plan.load_plan()
+            strict = plan.strict_only(report)
+            state = plan.status(remote=not args.no_remote, plan=config, report=report, strict=strict, records=[])
+        except plan.PlanError as exc:
+            ap.error(str(exc))
     if not (args.all or args.off_plan):
         import plan
         try:
-            state = plan.status(remote=not args.no_remote, records=[])
+            if state is None:
+                state = plan.status(remote=not args.no_remote, records=[])
         except plan.PlanError as exc:
             print(f"plan unavailable ({exc}); showing the global ranking", file=sys.stderr)
         else:
@@ -371,6 +433,16 @@ def main(argv=None) -> int:
     except TargetError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return vf.EXIT_ERROR
+    if args.rank == "yield":
+        import target_scores
+        import target_yield
+        rows = free_targets(rows, state, owned_units(rows, remote=not args.no_remote))
+        rows = [r for r in rows if r["name"] not in strict]
+        if rows:
+            runs = target_yield.sessions({n: size for n, _, size in read_symbols()})
+            scores = target_scores.load_scores(report, runs)
+            parks = target_scores.park_states(config.get("parked", []), scores)
+            rows = rank_yield(rows, scores, parks, target_yield.Model(runs))
     rows_all = rows
     if args.by_unit:
         return print_by_unit(rows_all, args, owned_units(rows_all, remote=not args.no_remote))
@@ -382,6 +454,9 @@ def main(argv=None) -> int:
 
     if args.json:
         print(json.dumps(rows, indent=2))
+        return 0
+    if args.rank == "yield":
+        print_yield(rows)
         return 0
     nw = max([22] + [len(r["name"]) + 2 for r in rows])
     uw = max([18] + [len(r["unit"]) + 2 for r in rows])
