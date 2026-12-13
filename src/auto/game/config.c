@@ -1217,3 +1217,137 @@ loop:
 
     return 1;
 }
+
+extern s32 FindCutScene(char *);
+
+struct cutscene_s {
+    u8 pad0[9];
+    s8 nextCutScene;
+    u8 padA[7];
+    u8 unk11;
+    s16 gotoLevel;
+    f32 unk14;
+    f32 unk18;
+    f32 unk1C;
+    u8 pad20[0xC];
+    u8 unk2C;
+    u8 pad2D[0xF];
+    u32 flags3C;
+};
+
+struct cutscene_cmd_s {
+    char *name;
+    void (*cb)(s32, f32);
+    u32 flags;
+};
+
+struct level_entry_a8_s {
+    char *name;
+    u8 pad4[0xA4];
+};
+
+extern struct cutscene_s lbl_801DF4E0[];
+extern struct cutscene_s *lbl_8040A768;
+extern struct cutscene_cmd_s lbl_801DF348[];
+extern struct level_entry_a8_s lbl_801D68EC[];
+extern char lbl_801ABA10[];
+extern char lbl_801ABA1C[];
+extern char lbl_801ABA24[];
+extern char lbl_801ABA38[];
+extern char lbl_801AADF8[];
+
+void ConfigureCutScene(s32 arg0, s32 arg1, s32 arg2, char *arg3)
+{
+    char path[128];
+    char key[32];
+    char name[64];
+    char fileBuf[0x8000];
+    s32 size;
+    s32 intVal;
+    f32 floatVal;
+    char *buf;
+
+    NuStrCpy(path, arg3);
+    lbl_8040A768 = &lbl_801DF4E0[arg1];
+    buf = fileBuf;
+    size = NuFileLoadBuffer(path, buf, 0x8000);
+    if (size != 0) {
+        s32 skip = 0;
+        if (lbl_8040A768->flags3C & 0x10) {
+            skip = 1;
+        }
+        buf[size] = 0;
+        if (!skip) {
+            struct cutscene_cmd_s *cmd;
+            char *p;
+            char *found;
+            s32 keyLen;
+
+            lbl_8040A768->unk11 = 0xFF;
+            lbl_8040A768->unk14 = -1.0f;
+            lbl_8040A768->unk18 = -1.0f;
+            lbl_8040A768->unk1C = -1.0f;
+            lbl_8040A768->flags3C &= ~0x2040;
+            lbl_8040A768->unk2C = 0;
+
+            for (cmd = lbl_801DF348; cmd->name != NULL; cmd++) {
+                p = NuStrIStr(buf, cmd->name);
+                if (p != NULL && !cfg_in_anim_block(buf, p, lbl_801ABA10, lbl_801ABA1C)) {
+                    p += NuStrLen(cmd->name);
+                    if (cmd->flags & 4) {
+                        cmd->cb((s32)p, 0.0f);
+                    } else if (cmd->flags & 1) {
+                        if (cfg_parse_int(p, &intVal) != 0) {
+                            cmd->cb(intVal, 0.0f);
+                        }
+                    } else if (cmd->flags & 2) {
+                        if (cfg_parse_float(p, &floatVal) != 0) {
+                            cmd->cb(0, floatVal);
+                        }
+                    } else {
+                        cmd->cb(0, 0.0f);
+                    }
+                }
+            }
+
+            if (lbl_8040A768->unk14 > lbl_8040A768->unk18) {
+                lbl_8040A768->unk14 = lbl_8040A768->unk18;
+            }
+
+            lbl_8040A768->nextCutScene = -1;
+            NuStrCpy(key, lbl_801ABA24);
+            found = buf;
+            keyLen = NuStrLen(key);
+            found = NuStrIStr(found, key);
+            if (found != NULL) {
+                found += keyLen;
+                if (cfg_parse_ident((u8 *)found, name, 48) > 0) {
+                    lbl_8040A768->nextCutScene = FindCutScene(name);
+                }
+            }
+
+            lbl_8040A768->gotoLevel = -1;
+            NuStrCpy(key, lbl_801ABA38);
+            found = buf;
+            keyLen = NuStrLen(key);
+            found = NuStrIStr(found, key);
+            if (found != NULL) {
+                found += keyLen;
+                if (cfg_parse_ident((u8 *)found, name, 48) > 0) {
+                    if (NuStrICmp(lbl_801AADF8, name) == 0) {
+                        lbl_8040A768->gotoLevel = 0x7B;
+                    } else {
+                        intVal = 0;
+                        while (lbl_8040A768->gotoLevel == -1 && intVal < 0x7F) {
+                            if (NuStrICmp(lbl_801D68EC[intVal].name, name) == 0) {
+                                lbl_8040A768->gotoLevel = intVal;
+                            } else {
+                                intVal++;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
