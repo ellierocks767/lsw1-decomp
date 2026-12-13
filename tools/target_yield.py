@@ -56,7 +56,7 @@ def session(events, sizes) -> Session:
         size = target * 4
         exact = event.get("exact")
         ratio = exact / target if target and exact is not None and 0 <= exact <= target else None
-        mismatch = event.get("class") or "unknown"
+        mismatch = event.get("mismatch_class") or event.get("class") or "unknown"
         match = event.get("verdict") == "MATCH"
         if name not in attempts:
             attempts[name] = Attempt(size or sizes.get(name, 0), ratio, mismatch, match)
