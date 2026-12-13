@@ -39,15 +39,30 @@ def cache_dir() -> Path:
     return Path(os.environ.get("LSW1_CACHE", Path.home() / ".cache" / "lsw1")) / "bench"
 
 
+OFF_ENV = "LSW1_BENCH_OFF"
+
+
 def append(kind: str, path: Path | None = None, now: float | None = None, **data) -> dict | None:
-    """Append one event; a no-op (None) until `start` has created the log, unless kind is start."""
+    """Append one event; a no-op (None) until `start` has created the log, unless kind is start.
+    $LSW1_BENCH_OFF turns off writes to the default log, so unit tests that drive the real
+    scorers never land in a checkout's open run."""
+    if path is None and os.environ.get(OFF_ENV):
+        return None
     path = path or EVENTS
     if kind != "start" and not path.exists():
         return None
     event = {"t": round(time.time() if now is None else now, 3), "kind": kind, **data}
     path.parent.mkdir(parents=True, exist_ok=True)
+    line = json.dumps(event) + "\n"
+    # Search workers, sweep processes and hand scores append concurrently. One locked
+    # write per event keeps lines whole even past the pipe-atomic size.
     with path.open("a") as fh:
-        fh.write(json.dumps(event) + "\n")
+        try:
+            import fcntl
+            fcntl.flock(fh, fcntl.LOCK_EX)
+        except (ImportError, OSError):
+            pass
+        fh.write(line)
     return event
 
 
@@ -55,23 +70,65 @@ def load(path: Path | None = None) -> list[dict]:
     path = path or EVENTS
     if not path.exists():
         return []
-    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    events = []
+    for line in path.read_text().splitlines():
+        if not line.strip():
+            continue
+        try:
+            events.append(json.loads(line))
+        except ValueError:  # a line torn by a crash is not an event
+            continue
+    return events
 
 
-def summarize(events: list[dict]) -> dict:
+def _metrics():
+    """tools/sprint_metrics.py, imported as a script sibling or as tools.sprint_metrics."""
+    try:
+        import sprint_metrics
+    except ImportError:
+        from . import sprint_metrics
+    return sprint_metrics
+
+
+def summarize(events: list[dict], usage: dict | None = None) -> dict:
+    """One run's summary. Attempts are deduplicated by id; `compiler_calls` counts score events
+    (one compile each), `cache_hits` the sweep's reused verdicts. `first_match_seconds` is the
+    first strict MATCH from any scorer, logged with or without `--no-queue`;
+    `first_verified_seconds` is the first finish verification. USAGE is provider-reported
+    token usage (sprint_metrics.record_usage); without it tokens are unknown."""
+    sm = _metrics()
+    events = sm.dedupe_events(events)
     start = next((e for e in events if e["kind"] == "start"), None)
     if start is None:
         raise ValueError("no start event; run sprint_bench.py start first")
     t0 = start["t"]
-    scores = [e for e in events if e["kind"] == "score"]
-    matches = [e for e in scores if e.get("verdict") == "MATCH"]
-    matched_names = list(dict.fromkeys(e["name"] for e in matches))
+    scores = [e for e in events if e["kind"] == "score" and sm.real_score(e)]
+    cached = [e for e in events if e["kind"] == "cache"]
+    found = sorted((e for e in scores + cached if sm.is_match(e)), key=lambda e: e["t"])
+    matched_names = list(dict.fromkeys(e["name"] for e in found))
+    verifies = [e for e in events if e["kind"] == "verify"]
     steps: dict[str, float] = {}
     for e in events:
         if e["kind"] == "time":
             steps[e["label"]] = steps.get(e["label"], 0) + e["seconds"]
     finish = next((e for e in reversed(events) if e["kind"] == "finish"), None)
     end = (finish or events[-1])["t"]
+    by_source: dict[str, dict] = {}
+    for e in scores + cached:
+        row = by_source.setdefault(e.get("source", "unrecorded"),
+                                   {"attempts": 0, "compiler_calls": 0, "cache_hits": 0, "errors": 0, "matches": 0})
+        row["attempts"] += 1
+        row["cache_hits" if e["kind"] == "cache" else "compiler_calls"] += 1
+        row["errors"] += e.get("verdict") == "ERROR"
+        row["matches"] += sm.is_match(e)
+    phase_totals: dict[str, float] = {}
+    for e in scores:
+        for k, v in (e.get("phases") or {}).items():
+            phase_totals[k] = round(phase_totals.get(k, 0) + v, 3)
+    keys = [(e["name"], e.get("src"), e.get("compiler")) for e in scores if e.get("src")]
+    functions = sm.function_table(events, t0)
+    verified_ok = [e for e in verifies if e.get("ok")]
+    tokens = (usage or {}).get("coverage") and usage or {"coverage": "unknown: no provider usage imported"}
     out = {
         "run_id": start.get("run_id"), "model": start.get("model"), "lane": start.get("lane"),
         "item": start.get("item"), "off_plan": start.get("off_plan"),
@@ -82,12 +139,26 @@ def summarize(events: list[dict]) -> dict:
         "steps_seconds": {k: round(v, 1) for k, v in steps.items()},
         "marks": {e["label"]: round(e["t"] - t0, 1) for e in events if e["kind"] == "mark"},
         "attempts": len(scores),
+        "compiler_calls": len(scores),
+        "cache_hits": len(cached),
+        "duplicate_attempts": len(keys) - len(set(keys)),
         "compile_errors": sum(1 for e in scores if e.get("verdict") == "ERROR"),
-        "functions_scored": len({e["name"] for e in scores}),
+        "by_source": by_source,
+        "score_phase_seconds": phase_totals,
+        "functions_scored": len({e["name"] for e in scores + cached}),
         "first_score_seconds": round(scores[0]["t"] - t0, 1) if scores else None,
-        "first_match_seconds": round(matches[0]["t"] - t0, 1) if matches else None,
+        "first_match_seconds": round(found[0]["t"] - t0, 1) if found else None,
+        "first_match": ({"name": found[0]["name"], "source": found[0].get("source"),
+                         "transform": found[0].get("transform")} if found else None),
+        "first_verified_seconds": round(min(e["t"] for e in verified_ok) - t0, 1) if verified_ok else None,
+        "verified_without_logged_match": sorted({e["name"] for e in verified_ok} - set(matched_names)
+                                                - {e["name"] for e in verified_ok
+                                                   if e.get("provenance") == "pre-existing"}),
         "attempt_matches": len(matched_names),
         "attempts_per_match": round(len(scores) / len(matched_names), 1) if matched_names else None,
+        "abandoned_seconds": round(sum(f["abandoned_seconds"] for f in functions.values()), 1),
+        "functions": functions,
+        "tokens": tokens,
     }
     if finish:
         out.update({k: finish[k] for k in ("new_verified", "new_verified_bytes", "verified", "verified_bytes", "parked", "deferred", "code_bytes_delta",
@@ -141,12 +212,12 @@ def archive_events(src: Path | None = None, directory: Path | None = None) -> Pa
     return out
 
 
-def finish(record: dict) -> Path | None:
+def finish(record: dict, usage: dict | None = None) -> Path | None:
     """Append the finish event, copy the run summary to the shared bench cache and archive
-    the raw events next to it."""
+    the raw events next to it. USAGE is the provider usage report, when one was imported."""
     if append("finish", **record) is None:
         return None
-    summary = summarize(load())
+    summary = summarize(load(), usage)
     out = cache_dir() / f"{summary['run_id']}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(summary, indent=2) + "\n")
@@ -170,6 +241,62 @@ def compare(directory: Path | None = None) -> list[dict]:
             continue
         rows.append({k: s.get(k) for k in COMPARE_KEYS})
     return sorted(rows, key=lambda r: r.get("started_at") or 0)
+
+
+def reconcile(events: list[dict], replay_reports: list[Path] = (), ledgers: list[Path] = ()) -> dict:
+    """Check the bench log against independent records of the same work. Every replay attempt
+    (report.json, full sha256 of the compiled text) and hillclimb ledger attempt (sha256 of
+    each source) should have a score event whose `src` is that hash's 16-hex prefix, and
+    every finish-verified new function should have a logged MATCH. Records made outside the
+    run's time window are not expected in it and are skipped. Returns counts and the
+    unmatched hashes or names; `ok` is true when nothing logged is missing."""
+    sm = _metrics()
+    from datetime import datetime
+    events = sm.dedupe_events(events)
+    start_event = next((e for e in events if e["kind"] == "start"), None)
+    t0 = start_event["t"] if start_event else float("-inf")
+    t1 = max((e["t"] for e in events), default=float("inf"))
+    logged = {(e.get("name"), e.get("src")) for e in events if e["kind"] == "score" and e.get("src")}
+    out = {"replay": {"expected": 0, "logged": 0, "missing": []},
+           "hillclimb": {"expected": 0, "logged": 0, "missing": []}}
+    for path in replay_reports:
+        report = json.loads(Path(path).read_text())
+        mtime = Path(path).stat().st_mtime
+        if not (t0 <= mtime <= t1 + 60):
+            continue
+        for a in report.get("attempts", []):
+            if not a.get("sha256"):
+                continue
+            row = out["replay"]
+            row["expected"] += 1
+            key = (report["name"], a["sha256"][:16])
+            if key in logged:
+                row["logged"] += 1
+            else:
+                row["missing"].append(f"{report['name']}:{key[1]}")
+    for directory in ledgers:
+        for path in sorted(Path(directory).glob("*.json")):
+            try:
+                rec = json.loads(path.read_text())
+                when = datetime.fromisoformat(rec["timestamp"]).timestamp()
+            except (OSError, ValueError, KeyError):
+                continue
+            if not (t0 <= when <= t1 + 60) or rec.get("returncode") == 2 and not rec.get("report", {}).get("verdict"):
+                continue
+            row = out["hillclimb"]
+            row["expected"] += 1
+            name = rec.get("function")
+            hashes = {v["sha256"][:16] for v in rec.get("sources", {}).values() if v.get("sha256")}
+            if any((name, h) in logged for h in hashes):
+                row["logged"] += 1
+            else:
+                row["missing"].append(f"{name}:{path.name}")
+    matched = {e["name"] for e in events if sm.is_match(e)}
+    unlogged = sorted({e["name"] for e in events if e["kind"] == "verify" and e.get("ok")
+                       and e.get("provenance") != "pre-existing"} - matched)
+    out["verified_without_logged_match"] = unlogged
+    out["ok"] = not (out["replay"]["missing"] or out["hillclimb"]["missing"] or unlogged)
+    return out
 
 
 def current_start(path: Path | None = None) -> dict | None:
@@ -199,6 +326,12 @@ def main(argv=None) -> int:
     m.add_argument("label")
     sub.add_parser("report", help="summarize this checkout's run")
     sub.add_parser("compare", help="list finished runs from the shared bench cache")
+    r = sub.add_parser("reconcile", help="check the log against replay reports and hillclimb ledgers")
+    r.add_argument("--events", type=Path, help="event log (default: this checkout's)")
+    r.add_argument("--replay", type=Path, nargs="*", default=[], metavar="REPORT",
+                   help="replay_candidates.py report.json files")
+    r.add_argument("--ledger", type=Path, nargs="*", default=[], metavar="DIR",
+                   help="hillclimb ledger directories")
     args = ap.parse_args(argv)
     if args.cmd == "start":
         print(json.dumps(start(args.model, args.run_id, args.launched_at, lane=args.lane, unit=args.unit,
@@ -222,6 +355,10 @@ def main(argv=None) -> int:
             print(json.dumps(summarize(load()), indent=2))
         except ValueError as exc:
             ap.error(str(exc))
+    elif args.cmd == "reconcile":
+        result = reconcile(load(args.events), args.replay, args.ledger)
+        print(json.dumps(result, indent=2))
+        return 0 if result["ok"] else 1
     else:
         print(json.dumps(compare(), indent=2))
     return 0

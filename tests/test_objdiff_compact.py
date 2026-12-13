@@ -10,6 +10,20 @@ from unittest import mock
 from tools import objdiff_compact as oc
 from tools import score_fn
 
+
+_bench_off = None
+
+
+def setUpModule():
+    """Keep this module's real scorer calls out of the checkout's open bench run."""
+    global _bench_off
+    _bench_off = mock.patch.dict("os.environ", {"LSW1_BENCH_OFF": "1"})
+    _bench_off.start()
+
+
+def tearDownModule():
+    _bench_off.stop()
+
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "objdiff"
 
 

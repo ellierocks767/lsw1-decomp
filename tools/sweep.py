@@ -807,7 +807,20 @@ def score(name: str, source: str, body: str, apply: bool = False) -> dict:
                 write_atomic(path, json.dumps(_SCORES[key]))
         elif USE_CACHE:
             CACHE_STATS["score_hit"] += 1
-    return strip_tmp(dict(_SCORES[key]))  # verdicts cached before strip_tmp keep the name
+            note_cache_hit(name, _SCORES[key])
+    return strip_tmp(dict(_SCORES[key]))
+
+
+def note_cache_hit(name: str, res: dict) -> None:
+    """Log a cached verdict to an open bench run as a `cache` event: the sweep reused an
+    earlier compile, so it is a finding without a compiler call."""
+    try:
+        import sprint_bench
+        sprint_bench.append("cache", name=name, verdict=res.get("verdict"), exact=res.get("exact") or 0,
+                            target=res.get("target") or 0,
+                            source=os.environ.get("LSW1_BENCH_SOURCE") or "sweep")
+    except (OSError, ValueError, ImportError):
+        pass  # verdicts cached before strip_tmp keep the name
 
 
 def write_atomic(path: Path, text: str) -> None:
@@ -827,7 +840,8 @@ def _score(name: str, source: str, body: str, apply: bool = False) -> dict:
     try:
         cmd = [sys.executable, str(ROOT / "tools" / "score_fn.py"), name, source, "--body", path, "--no-queue"]
         cmd += ["--apply"] if apply else ["--json"]
-        r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=120)
+        env = dict(os.environ, LSW1_BENCH_SOURCE=os.environ.get("LSW1_BENCH_SOURCE") or "sweep")
+        r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=120, env=env)
     except subprocess.TimeoutExpired:
         return {"verdict": "TIMEOUT"}
     finally:

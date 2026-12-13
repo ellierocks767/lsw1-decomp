@@ -124,7 +124,7 @@ class RankingTests(unittest.TestCase):
             with mock.patch.object(scores.plan, "ROOT", root), \
                  mock.patch.object(scores.shared_work, "shared_work", return_value=root), \
                  mock.patch.dict("os.environ", LSW1_SWEEP_CACHE=str(cache), LSW1_SWEEP_DIR=str(cache)):
-                known = scores.load_scores(report, [run_at(0, score(1, "b", 50, **{"class": "reloc"}))])
+                known = scores.load_scores(report, [run_at(0, score(1, "b", 50, mismatch_class="reloc"))])
         self.assertEqual(known["a"].fields(), dict(ratio=.75, ratio_source="ledger"))
         self.assertEqual(known["b"].mismatch, "reloc")
         self.assertEqual(known["c"].fields(), dict(ratio=.99, ratio_source="objdiff proxy"))

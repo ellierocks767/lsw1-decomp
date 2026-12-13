@@ -23,7 +23,8 @@ orchestration and continuation. [Strategy](strategy.md) describes current opport
   targets when sources or tools change. `work/sweep/results.json` ranks opportunities;
   `work/sweep/NAME/sweep_draft.c` holds drafts. Each pack's `asm.s` is refreshed from the
   current build before drafting (`tools/pack_asm.py`). Automatic scoring uses `--no-queue`;
-  interactive scoring adds targets to an existing queue unless given that flag.
+  interactive scoring adds targets to an existing queue unless given that flag. Both are
+  logged to an open bench run ([sources](workflow_metrics.md#sources)).
   m2c drafts and score verdicts are cached in `~/.cache/lsw1/sweep`, shared by every
   checkout, so a rerun after a tool fix rescores only the drafts that changed. A score is
   keyed on the scoring tools (`SCORE_TOOLS`), the whole unit source, its preprocessed

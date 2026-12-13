@@ -9,9 +9,11 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 
 try:
     from . import opensaga, shared_work
@@ -30,6 +32,32 @@ def score(report):
             abs(report['target_insns'] - report['mine_insns']),
             -report['exact_insns'],
             sum(r['status'].startswith('unverified') for r in report['references'])]
+
+
+def bench_verify(name, report, code, sources, seconds):
+    """Log a no-candidate attempt (the checked-in unit through verify_fn.py) to the open bench
+    run; score_fn.py logs candidate attempts itself. `src` is the unit's sha256 prefix, which
+    the ledger stores in full, so tools/sprint_bench.py reconcile can pair the two."""
+    try:
+        from . import score_fn
+    except ImportError:
+        import score_fn
+    src = next(iter(sources.values()), {}).get('sha256', '')[:16] or None
+    old = os.environ.get('LSW1_BENCH_SOURCE')
+    os.environ['LSW1_BENCH_SOURCE'] = 'hillclimb'
+    try:
+        if code not in (0, 1, 3) or 'verdict' not in report:
+            score_fn.bench_note(name, 'ERROR', seconds=seconds, stage='verify', src=src, exit=code,
+                                error='verify: ' + str(report.get('error', code)))
+        else:
+            score_fn.bench_note(name, 'MATCH' if report['verdict'] == 'MATCH' else 'MISMATCH',
+                                int(report.get('exact_insns') or 0), int(report.get('target_insns') or 0),
+                                seconds=seconds, src=src, exit=code, compiler='build')
+    finally:
+        if old is None:
+            os.environ.pop('LSW1_BENCH_SOURCE', None)
+        else:
+            os.environ['LSW1_BENCH_SOURCE'] = old
 
 
 def summarize(attempts, patience):
@@ -182,9 +210,11 @@ def main(argv=None):
                     command += ['--body', str(path)]
             if args.compiled_symbol:
                 command += ['--compiled-symbol', args.compiled_symbol]
+            env = dict(os.environ, LSW1_BENCH_SOURCE='hillclimb')
+            started = time.monotonic()
             try:
                 proc = subprocess.run(command, cwd=ROOT, capture_output=True, text=True,
-                                      timeout=args.timeout)
+                                      timeout=args.timeout, env=env)
                 output, errors, code = proc.stdout, proc.stderr, proc.returncode
             except subprocess.TimeoutExpired:
                 output, errors, code = '', 'verifier timed out', 2
@@ -193,6 +223,8 @@ def main(argv=None):
                 measured = score(report) if code in (0, 1, 3) else None
             except (ValueError, KeyError, TypeError):
                 report, measured, code = {'error': 'invalid verifier output'}, None, 2
+            if command[1].endswith('verify_fn.py'):
+                bench_verify(args.function, report, code, sources, time.monotonic() - started)
             record = dict(identity, opensaga=donor, attempt=len(recorded) + 1,
                           timestamp=datetime.now(timezone.utc).isoformat(),
                           hypothesis=args.hypothesis, sources=sources, command=command,

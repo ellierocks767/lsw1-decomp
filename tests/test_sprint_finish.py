@@ -401,3 +401,13 @@ class MergeModeTests(unittest.TestCase):
         self.assertFalse((self.work / '.git' / 'MERGE_HEAD').exists())
         status = subprocess.run(['git', '-C', str(self.work), 'status', '--porcelain'], capture_output=True, text=True).stdout
         self.assertEqual(status, '')
+
+
+class ProvenanceTests(unittest.TestCase):
+    def test_each_verified_function_says_how_it_was_won(self):
+        events = [{"kind": "score", "name": "a", "verdict": "MATCH", "target": 4, "source": "replay", "t": 1},
+                  {"kind": "score", "name": "b", "verdict": "MATCH", "target": 4, "source": "hillclimb", "t": 2},
+                  {"kind": "score", "name": "b", "verdict": "MATCH", "target": 4, "source": "sweep", "t": 3}]
+        results = {"a": True, "b": True, "c": True, "old": True, "bad": False}
+        self.assertEqual(sprint_finish.verification_provenance(results, ["a", "b", "c"], events),
+                         {"a": "automated", "b": "manual", "c": "unlogged", "old": "pre-existing", "bad": "failed"})

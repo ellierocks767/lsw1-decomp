@@ -348,7 +348,9 @@ class Rescorer:
         try:
             r = subprocess.run([sys.executable, str(ROOT / "tools" / "score_fn.py"), row["name"], row["source"],
                                 "--body", str(draft), "--no-queue", "--json"],
-                               cwd=ROOT, capture_output=True, text=True, timeout=300)
+                               cwd=ROOT, capture_output=True, text=True, timeout=300,
+                               env=dict(os.environ, LSW1_BENCH_SOURCE=os.environ.get("LSW1_BENCH_SOURCE")
+                                        or "sweep_report"))
             rep = json.loads(r.stdout)
         except (subprocess.TimeoutExpired, ValueError):
             return None

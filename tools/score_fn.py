@@ -310,25 +310,63 @@ def error_class(text: str) -> str:
     return re.sub(r"\b0x[0-9a-fA-F]+\b|\b\d+\b", "N", line)[:120]
 
 
+BENCH_CONTEXT_ENV = {  # lineage a search or replay tool passes to each scored attempt
+    "parent": "LSW1_BENCH_PARENT",        # source hash of the candidate this one was derived from
+    "seed": "LSW1_BENCH_SEED",            # source hash (or path) of the seed the search started from
+    "transform": "LSW1_BENCH_TRANSFORM",  # the rule or edit that produced this candidate
+    "origin": "LSW1_BENCH_ORIGIN",        # where the seed came from (ledger row, farm output, draft)
+    "rule_class": "LSW1_BENCH_RULE_CLASS",  # the mismatch class the transform was chosen for
+}
+
+
+def source_hash(text: str) -> str:
+    """First 16 hex digits of the SHA-256 of the exact text compiled. hillclimb ledgers and
+    replay reports store the full digest of the same text, so logs reconcile by prefix."""
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
 def bench_note(name: str, verdict: str, exact: int = 0, target: int = 0,
-               seconds: float | None = None, codegen: str | None = None, error: str | None = None) -> None:
-    """Record an interactive attempt for tools/sprint_bench.py (no-op without a started run).
+               seconds: float | None = None, codegen: str | None = None, error: str | None = None,
+               **fields) -> None:
+    """Record one scored attempt for tools/sprint_bench.py (no-op without a started run).
 
     `source` says who scored it: `manual` unless a search tool set $LSW1_BENCH_SOURCE
-    (variant_search, order_search), so compile-error rates and hypothesis counts can be
-    split between hand edits and mechanical searches."""
-    extra = {"source": os.environ.get(BENCH_SOURCE_ENV) or "manual"}
+    (variant_search, order_search, replay_candidates, sweep, permuter, hillclimb), so
+    compile-error rates and hypothesis counts can be split between hand edits and
+    mechanical searches. Every event carries a unique `id`, so a log merged from copies
+    or written by concurrent workers counts each attempt once. FIELDS adds the source hash
+    (`src`), compiler, phase seconds and the queue flag; lineage comes from BENCH_CONTEXT_ENV."""
+    import uuid
+    extra = {"source": os.environ.get(BENCH_SOURCE_ENV) or "manual", "id": uuid.uuid4().hex[:12]}
     if seconds is not None:
         extra["seconds"] = round(seconds, 2)
     if codegen:
         extra["codegen"] = codegen
     if error:
         extra["error"] = error
+    for key, env in BENCH_CONTEXT_ENV.items():
+        if os.environ.get(env):
+            extra[key] = os.environ[env]
+    extra.update({k: v for k, v in fields.items() if v is not None})
     try:
         import sprint_bench
         sprint_bench.append("score", name=name, verdict=verdict, exact=exact, target=target, **extra)
     except (OSError, ValueError):
         pass
+
+
+def classify_note(report, target, mine) -> str | None:
+    """The first divergence's mismatch class for the bench event, or None when the
+    classifier is unavailable or abstains. Diagnosis only; never acceptance."""
+    try:
+        import mismatch_classify
+    except ImportError:
+        return None
+    try:
+        result = mismatch_classify.classify_functions(report, target, mine)
+    except Exception:  # a classifier bug must not cost the attempt its score
+        return None
+    return None if result.get("abstain") else result.get("class")
 
 
 def function_extern(text: str, name: str, body: str) -> str:
@@ -501,7 +539,10 @@ def main(argv=None, *, load_symbols=None) -> int:
     ap.add_argument("-o", type=Path, help="keep the object here")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--no-queue", action="store_true",
-                    help="score an automatic scan without adding to the selected sprint queue")
+                    help="score an automatic scan without adding to the selected sprint queue; the attempt "
+                         "is still logged to an open bench run (tagged by $LSW1_BENCH_SOURCE)")
+    ap.add_argument("--no-bench", action="store_true",
+                    help="do not log this attempt to the open bench run (tests and replays of old logs)")
     ap.add_argument("--body", type=Path, metavar="FILE",
                     help="score FILE (a full definition of NAME, plus any new externs above it) in place of "
                          "NAME's definition in SOURCE; SOURCE itself is not edited unless --apply")
@@ -542,6 +583,8 @@ def main(argv=None, *, load_symbols=None) -> int:
         return vf.EXIT_ERROR
     started = time.monotonic()
     codegen = None
+    log = not args.no_bench and not args.compile_only
+    phases: dict[str, float] = {}
     with tempfile.TemporaryDirectory(prefix="score_fn_") as tmp:
         obj = args.o.resolve() if args.o else Path(tmp) / "candidate.o"
         source = args.source.resolve()
@@ -551,20 +594,29 @@ def main(argv=None, *, load_symbols=None) -> int:
                                    args.body.read_text())
             source = Path(tmp) / source.name
             source.write_text(replaced)
+        try:
+            src_hash = source_hash(replaced if replaced is not None else source.read_text())
+        except (OSError, UnicodeDecodeError):
+            src_hash = None
+        attempt = {"src": src_hash, "compiler": args.compiler, "queue": not args.no_queue,
+                   "phases": phases}
+        t_compile = time.monotonic()
         err = compile_source(source, obj, args.compiler, extra,
                              args.diagnostics_dir.resolve() if args.diagnostics_dir else None,
                              args.cc1_native.resolve() if args.cc1_native else None)
+        phases["compile"] = round(time.monotonic() - t_compile, 3)
         if err:
             print(f"error: compile failed\n{err}", file=sys.stderr)
             if args.apply:
                 print(f"not applied to {args.source}: the candidate does not compile", file=sys.stderr)
-            if not args.no_queue and not args.compile_only:
-                bench_note(args.name, "ERROR", seconds=time.monotonic() - started, error=error_class(err))
+            if log:
+                bench_note(args.name, "ERROR", seconds=time.monotonic() - started, error=error_class(err),
+                           stage="compile", **attempt)
             return vf.EXIT_ERROR
         if args.compile_only:
             return 0
-        if not args.no_queue:
-            codegen = codegen_hash(obj, args.compiled_symbol or args.name)
+        codegen = codegen_hash(obj, args.compiled_symbol or args.name) if log else None
+        t_verify = time.monotonic()
         try:
             verify_args = argparse.Namespace(
                 name=args.name, compiled_symbol=args.compiled_symbol, object=obj,
@@ -574,7 +626,13 @@ def main(argv=None, *, load_symbols=None) -> int:
             print(f"error: {exc}", file=sys.stderr)
             if args.apply:
                 print(f"not applied to {args.source}: the verifier returned ERROR", file=sys.stderr)
+            if log:
+                phases["verify"] = round(time.monotonic() - t_verify, 3)
+                bench_note(args.name, "ERROR", seconds=time.monotonic() - started, codegen=codegen,
+                           error=error_class("verify: " + str(exc)), stage="verify", **attempt)
             return vf.EXIT_ERROR
+        phases["verify"] = round(time.monotonic() - t_verify, 3)
+        mismatch_class = classify_note(report, target, mine) if log and report.diffs else None
         code = vf.verification_exit_code(report, strict_symbols=True)
         rep = vf.report_data(report)
         listing = ""
@@ -593,8 +651,11 @@ def main(argv=None, *, load_symbols=None) -> int:
     rep["score"] = score(rep)
     if not args.no_queue:
         note_queue(args.name)
+    if log:
         bench_note(args.name, rep.get("verdict", ""), rep.get("exact_insns", 0), rep.get("target_insns", 0),
-                   seconds=time.monotonic() - started, codegen=codegen)
+                   seconds=time.monotonic() - started, codegen=codegen, exit=code,
+                   score=(list(rep["score"]) if isinstance(rep["score"], (list, tuple)) else rep["score"]),
+                   mismatch_class=mismatch_class, **attempt)
     if args.json:
         print(json.dumps(rep, indent=2))
         return apply_result(args, replaced, code, rep, sys.stderr)

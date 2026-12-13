@@ -112,6 +112,7 @@ the binary; donor projects supply evidence.
 | [Phase 3 batch history](docs/phase3_batches.md) | Results and failure modes from the earlier multi-unit batches |
 | [Workflow gaps](docs/workflow_gaps.md) | Tooling and process gaps ranked by workflow metric, with evidence and state |
 | [Workflow metrics](docs/workflow_metrics.md) | Agent speed and quality metrics, baseline and before → after comparisons |
+| [Matching feedback loop](docs/matching_feedback_loop.md) | Instrumentation, mismatch classes, class-driven replay, yield ranking and their measured outcomes |
 | [Sweep blockers](docs/sweep_blockers.md) | Generated ranking of what blocks the automatic sweep, by functions and bytes |
 | [Matching quickstart](docs/matching_quickstart.md) | Bootstrap, pick a target, score, record and verify in six steps |
 | [Agent session](docs/agent_session.md) | One resident front door for function questions, change tokens, facts and twins (CLI, JSON lines, MCP) |

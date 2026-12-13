@@ -170,6 +170,8 @@ class LoggingTests(unittest.TestCase):
             os.environ[score_fn.BENCH_SOURCE_ENV] = "variant_search"
             score_fn.bench_note("a", "ERROR")
         first, second = fake.append.call_args_list
+        self.assertRegex(first.kwargs.pop("id"), r"^[0-9a-f]{12}$")
+        self.assertNotEqual(second.kwargs["id"], None)
         self.assertEqual(first.kwargs, dict(name="a", verdict="MISMATCH", exact=3, target=4,
                                             source="manual", seconds=1.23, codegen="abc"))
         self.assertEqual(second.kwargs["source"], "variant_search")

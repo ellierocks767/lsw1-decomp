@@ -525,13 +525,17 @@ def search_symbols():
     return parse_search_symbols(text)
 
 
-def score_in_worker(args: list[str], source: str) -> subprocess.CompletedProcess:
-    """Run the same scorer in a dedicated process with reusable parsed symbols."""
+def score_in_worker(args: list[str], source: str, context: dict | None = None) -> subprocess.CompletedProcess:
+    """Run the same scorer in a dedicated process with reusable parsed symbols. CONTEXT maps
+    lineage environment names (score_fn.BENCH_CONTEXT_ENV) to this attempt's values."""
     import score_fn
 
     out, err = io.StringIO(), io.StringIO()
-    previous = os.environ.get(score_fn.BENCH_SOURCE_ENV)
-    os.environ[score_fn.BENCH_SOURCE_ENV] = source
+    env = {score_fn.BENCH_SOURCE_ENV: source, **(context or {})}
+    previous = {key: os.environ.get(key) for key in (*env, *score_fn.BENCH_CONTEXT_ENV.values())}
+    for key in score_fn.BENCH_CONTEXT_ENV.values():
+        os.environ.pop(key, None)  # a worker is reused: no lineage leaks between attempts
+    os.environ.update(env)
     try:
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             try:
@@ -540,10 +544,11 @@ def score_in_worker(args: list[str], source: str) -> subprocess.CompletedProcess
                 code = exc.code
         return subprocess.CompletedProcess(args, code, out.getvalue(), err.getvalue())
     finally:
-        if previous is None:
-            os.environ.pop(score_fn.BENCH_SOURCE_ENV, None)
-        else:
-            os.environ[score_fn.BENCH_SOURCE_ENV] = previous
+        for key, value in previous.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
 
 
 def search_workers(jobs: int):
@@ -556,7 +561,8 @@ def search_workers(jobs: int):
 
 
 def score_source(name: str, text: str, extra: list[str], tmpdir: Path, index: int,
-                 source: str = "order_search", *, workers: ProcessPoolExecutor | None = None) -> dict:
+                 source: str = "order_search", *, workers: ProcessPoolExecutor | None = None,
+                 context: dict | None = None) -> dict:
     """Compile and score one variant with score_fn.py; returns its JSON report or an error.
 
     SOURCE tags the bench `score` event (score_fn.BENCH_SOURCE_ENV) so workflow metrics keep
@@ -566,11 +572,11 @@ def score_source(name: str, text: str, extra: list[str], tmpdir: Path, index: in
     args = [name, str(src), "--json", *extra]
     try:
         if workers is None:
-            env = dict(os.environ, LSW1_BENCH_SOURCE=source)
+            env = dict(os.environ, LSW1_BENCH_SOURCE=source, **(context or {}))
             r = subprocess.run([sys.executable, str(ROOT / "tools" / "score_fn.py"), *args],
                                cwd=ROOT, capture_output=True, text=True, env=env)
         else:
-            r = workers.submit(score_in_worker, args, source).result()
+            r = workers.submit(score_in_worker, args, source, context).result()
     finally:
         src.unlink()
     if r.returncode == 2 or not r.stdout.strip():

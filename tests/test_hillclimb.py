@@ -20,6 +20,8 @@ def setUpModule():
     _quiet = contextlib.ExitStack()
     _quiet.enter_context(contextlib.redirect_stdout(io.StringIO()))
     _quiet.enter_context(contextlib.redirect_stderr(io.StringIO()))
+    # Keep the real scorer calls out of the checkout's open bench run.
+    _quiet.enter_context(mock.patch.dict("os.environ", {"LSW1_BENCH_OFF": "1"}))
 
 
 def tearDownModule():

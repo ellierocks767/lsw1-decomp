@@ -367,6 +367,29 @@ def newly_counted(base: dict | None, snap: dict, names) -> list[str] | None:
     return [n for n in names if n in now and n not in before]
 
 
+def verification_provenance(results: dict[str, bool], new_names: list[str] | None,
+                            events: list[dict]) -> dict[str, str]:
+    """How each finish-verified function was won: `pre-existing` (matched before this run's
+    baseline), `automated` or `manual` (the first logged strict MATCH came from a tool or from
+    a hand `score_fn.py` call), or `unlogged` (no MATCH in the bench log, e.g. a match made
+    before the run started without a baseline). Failed verifications read `failed`."""
+    first: dict[str, str] = {}
+    for e in metrics.dedupe_events(events):
+        if metrics.is_match(e):
+            first.setdefault(e["name"], e.get("source", "unrecorded"))
+    out = {}
+    for fn, ok in results.items():
+        if not ok:
+            out[fn] = "failed"
+        elif new_names is not None and fn not in new_names:
+            out[fn] = "pre-existing"
+        elif fn in first:
+            out[fn] = "manual" if first[fn] in metrics.MANUAL_SOURCES else "automated"
+        else:
+            out[fn] = "unlogged"
+    return out
+
+
 def symbol_sizes(names) -> dict[str, int]:
     """`.text` sizes from symbols.txt for NAMES (absent names are left out)."""
     want, sizes = set(names), {}
@@ -593,6 +616,9 @@ def main(argv=None) -> int:
                                     if new_names is not None else None)
     print("- New strict matches: " + (str(len(new_names)) if new_names is not None
                                      else "unknown (no complete strict baseline)"))
+    sizes = symbol_sizes(list(results))
+    for fn, how in verification_provenance(results, new_names, sprint_bench.load()).items():
+        sprint_bench.append("verify", name=fn, ok=results[fn], bytes=sizes.get(fn), provenance=how)
     counted = newly_counted(base, snap, verified_names)
     if counted is not None:
         record["counted"] = symbol_sizes(counted)
@@ -606,7 +632,8 @@ def main(argv=None) -> int:
         record["code_bytes_delta"] = snap["code"] - base["code"]
     if timing.exists():
         record.update(active_seconds=report["active_seconds"], phases=report["phases"])
-    saved = sprint_bench.finish(record)
+    saved = sprint_bench.finish(record, usage=metrics.usage_report(
+        json.loads(usage_path.read_text()) if usage_path.exists() else {}))
     if saved:
         print(f"- Benchmark: {saved}")
     try:  # a finished run's claim now holds only while its PR is open (plan.record_stale)

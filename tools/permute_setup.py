@@ -486,7 +486,8 @@ def base_score(out: Path) -> dict:
     if meta.get("compiled_symbol"):
         args += ["--compiled-symbol", meta["compiled_symbol"]]
     r = subprocess.run([sys.executable, str(ROOT / "tools" / "score_fn.py"), *args],
-                       cwd=ROOT, capture_output=True, text=True)
+                       cwd=ROOT, capture_output=True, text=True,
+                       env=dict(os.environ, LSW1_BENCH_SOURCE="permuter"))
     try:
         return json.loads(r.stdout)
     except json.JSONDecodeError:

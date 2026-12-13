@@ -207,3 +207,99 @@ def plateau(events: list[dict], name: str, floor: int = PARK_FLOOR,
     if since < window:
         return None
     return {"distinct": len(exacts), "best": best, "target": target, "since": since}
+
+
+def dedupe_events(events: list[dict]) -> list[dict]:
+    """EVENTS with repeated attempt ids dropped (first kept). Logs merged from archived copies,
+    or a wrapper and its worker both reporting, then count each attempt once. Events without
+    an id (logged before 2026-12-12) are kept as they are."""
+    seen, out = set(), []
+    for e in events:
+        key = e.get("id")
+        if key is not None:
+            if key in seen:
+                continue
+            seen.add(key)
+        out.append(e)
+    return out
+
+
+# Bench sources whose candidates an agent or person wrote by hand: a first MATCH from one of
+# these is a manual win; anything else (replay, sweep, variant/order search, permuter) automated.
+MANUAL_SOURCES = frozenset({"manual", "hillclimb"})
+
+
+def is_match(e: dict) -> bool:
+    """A strict MATCH from a score or a cached sweep verdict (unverified references excluded)."""
+    return e.get("kind") in ("score", "cache") and e.get("verdict") == "MATCH" and (e.get("target") or 0) > 0
+
+
+def attribute_time(events: list[dict], origin: float, cap: float = DEFAULT_IDLE_CAP) -> dict[str, float]:
+    """Active seconds per function: each capped gap goes to the function of the event that ends
+    it (the work that gap produced). Gaps ending in a non-function event stay unattributed."""
+    out: dict[str, float] = {}
+    last = origin
+    for e in sorted(events, key=lambda x: x["t"]):
+        gap = min(max(0.0, e["t"] - last), cap)
+        last = max(last, e["t"])
+        name = e.get("name") if e.get("kind") in ("score", "cache", "verify") else None
+        if name:
+            out[name] = out.get(name, 0.0) + gap
+    return out
+
+
+def function_table(events: list[dict], origin: float, cap: float = DEFAULT_IDLE_CAP) -> dict[str, dict]:
+    """Per function in a run: first and best exact/target, attempts and compiler calls by source,
+    errors, distinct source and codegen hashes, first MATCH time and its source, strict
+    verification at finish, provenance and active (or abandoned) seconds."""
+    events = dedupe_events(events)
+    time_of = attribute_time(events, origin, cap)
+    table: dict[str, dict] = {}
+    for e in sorted(events, key=lambda x: x["t"]):
+        kind = e.get("kind")
+        if kind not in ("score", "cache", "verify") or not e.get("name"):
+            continue
+        if kind == "score" and not real_score(e):
+            continue
+        f = table.setdefault(e["name"], {
+            "first": None, "best": None, "target": 0, "attempts": 0, "compiler_calls": 0,
+            "cache_hits": 0, "errors": 0, "by_source": {}, "src": set(), "codegen": set(),
+            "first_match_seconds": None, "first_match_source": None, "first_match_transform": None,
+            "verified": None, "provenance": None})
+        if kind == "verify":
+            f["verified"] = bool(e.get("ok"))
+            f["provenance"] = e.get("provenance") or f["provenance"]
+            continue
+        f["attempts"] += 1
+        src = e.get("source", "unrecorded")
+        f["by_source"][src] = f["by_source"].get(src, 0) + 1
+        if kind == "cache":
+            f["cache_hits"] += 1
+        else:
+            f["compiler_calls"] += 1
+        if e.get("src"):
+            f["src"].add(e["src"])
+        if e.get("verdict") == "ERROR":
+            f["errors"] += 1
+            continue
+        exact, target = int(e.get("exact") or 0), int(e.get("target") or 0)
+        f["target"] = max(f["target"], target)
+        if f["first"] is None:
+            f["first"] = [exact, target]
+        if f["best"] is None or exact > f["best"][0]:
+            f["best"] = [exact, target]
+        if e.get("codegen"):
+            f["codegen"].add(e["codegen"])
+        if is_match(e) and f["first_match_seconds"] is None:
+            f["first_match_seconds"] = round(e["t"] - origin, 1)
+            f["first_match_source"] = src
+            f["first_match_transform"] = e.get("transform")
+    for name, f in table.items():
+        f["distinct_sources"] = len(f.pop("src"))
+        f["distinct_codegen"] = len(f.pop("codegen"))
+        f["active_seconds"] = round(time_of.get(name, 0.0), 1)
+        won = f["first_match_seconds"] is not None or f["verified"]
+        f["abandoned_seconds"] = 0.0 if won else f["active_seconds"]
+        if f["provenance"] is None and f["first_match_source"]:
+            f["provenance"] = "manual" if f["first_match_source"] in MANUAL_SOURCES else "automated"
+    return table
