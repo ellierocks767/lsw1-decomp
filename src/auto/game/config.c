@@ -117,7 +117,7 @@ s32 fn_8010C920(void)
     return applied;
 }
 
-extern void NuStrCpy(char *, const char *);
+extern s32 NuStrCpy(char *, const char *);
 extern void NuStrCat(char *, const char *);
 extern void fn_80044D20(void);
 extern void fn_80044D4C(void);
@@ -506,4 +506,313 @@ void fn_80114874(char *arg0, char *arg1, u32 *arg2)
             }
         }
     }
+}
+
+extern s32 FindForceObject(void *, char *, s32);
+extern f32 fn_800077E8(char *);
+extern f32 fn_8000CDFC(void *, void *, s32);
+extern void (*fn_80009948(char *, s32))(char *, ...);
+
+struct nuspline_s {
+    s16 len;
+    s16 ptSize;
+    s32 unk4;
+    u8 *pts;
+};
+
+extern struct nuspline_s *NuSplineFind(s32, char *);
+
+struct zipup_s {
+    struct nuspline_s *spline;
+    s32 forceObj;
+    s8 unk8;
+    s8 unk9;
+    s8 unkA;
+    u8 padB;
+};
+
+struct tube_s {
+    char name[16];
+    f32 unk10;
+    f32 unk14;
+    f32 unk18;
+    f32 unk1C;
+    f32 unk20;
+    f32 unk24;
+    s32 forceObj;
+    s8 unk2C;
+    s8 unk2D;
+    s8 unk2E;
+    u8 pad2F;
+};
+
+struct level_cfg_s {
+    u8 pad0[0x184];
+    u32 bufCur;
+    u32 bufEnd;
+    u8 pad18C[0x1C0 - 0x18C];
+    s32 scene;
+    u8 pad1C4[0x228 - 0x1C4];
+    struct zipup_s *zipups;
+    s32 zipupCount;
+    struct tube_s *tubes;
+    s32 tubeCount;
+};
+
+extern char lbl_801AA72C[];
+extern char lbl_801AA7E8[];
+extern char lbl_801AA7F4[];
+extern char lbl_801AAC4C[];
+extern char lbl_801AB8D0[];
+extern char lbl_801ABBCC[];
+extern char lbl_801ABBD4[];
+extern char lbl_801ABD94[];
+extern char lbl_801ABDA0[];
+extern char lbl_801ABDAC[];
+extern char *lbl_80409930;
+extern char *lbl_8040A754;
+extern char str_Assert_ConfigureZipUps_BufferOverflow[];
+extern char str_Assert_ConfigureTubes_BufferOverflow[];
+
+static inline s32 cfg_parse_ident(u8 *p, char *out, s32 maxLen)
+{
+    s32 i = 0;
+    while (p[i] != '"') {
+        if ((p[i] >= 'a' && p[i] <= 'z') ||
+            (p[i] >= 'A' && p[i] <= 'Z') ||
+            (p[i] >= '0' && p[i] <= '9') ||
+            p[i] == '_') {
+            out[i] = p[i];
+            i++;
+            if (i >= maxLen - 1) {
+                break;
+            }
+        } else {
+            break;
+        }
+    }
+    out[i] = 0;
+    return i;
+}
+
+static inline s32 cfg_parse_float(char *p, f32 *out)
+{
+    char buf[32];
+    s32 i = 0;
+    s32 hasDot = 0;
+    while ((p[i] >= '0' && p[i] <= '9') || (p[i] == '.' && !hasDot) || (i == 0 && p[i] == '-')) {
+        if (p[i] == '.') {
+            hasDot = 1;
+        }
+        buf[i] = p[i];
+        i++;
+    }
+    if (i == 0) {
+        return 0;
+    }
+    buf[i] = 0;
+    *out = fn_800077E8(buf);
+    return i;
+}
+
+static inline s32 cfg_get_float(char *block, char *tag, f32 *out)
+{
+    char *p = NuStrIStr(block, tag);
+    lbl_80409930 = p;
+    if (p != NULL) {
+        f32 val;
+        lbl_8040A754 = p;
+        if (cfg_parse_float(p + NuStrLen(tag), &val) != 0) {
+            *out = val;
+        }
+        return 1;
+    }
+    lbl_8040A754 = p;
+    return 0;
+}
+
+s32 ConfigureZipUps(struct level_cfg_s *arg0, char *arg1)
+{
+    char startTag[64];
+    char endTag[64];
+    char key[64];
+    char name[64];
+    struct zipup_s *zipup;
+    char *blockStart;
+    char *nextStart;
+    char *blockEnd;
+    s32 saved;
+    char *found;
+    struct nuspline_s *spline;
+
+    if (arg1 == NULL || arg0->scene == 0) {
+        return 0;
+    }
+
+    arg0->bufCur = (arg0->bufCur + 3) & ~3;
+    zipup = (struct zipup_s *)arg0->bufCur;
+    arg0->zipups = zipup;
+    NuStrCpy(startTag, lbl_801AA7E8);
+    NuStrCpy(endTag, lbl_801AA7F4);
+
+loop:
+    arg1 = NuStrIStr(arg1, startTag);
+    if (arg1 != NULL) {
+        blockStart = arg1 + NuStrLen(startTag);
+        nextStart = NuStrIStr(blockStart, startTag);
+        blockEnd = NuStrIStr(blockStart, endTag);
+        if (blockEnd != NULL && (nextStart == NULL || nextStart >= blockEnd)) {
+            saved = *blockEnd;
+            *blockEnd = 0;
+            NuStrCpy(key, lbl_801AAC4C);
+            found = NuStrIStr(blockStart, key);
+            if (found != NULL) {
+                if (cfg_parse_ident((u8 *)(found + NuStrLen(key)), name, 32) > 0) {
+                    spline = NuSplineFind(arg0->scene, name);
+                    zipup->spline = spline;
+                    if (spline != NULL && spline->len == 3) {
+                        zipup->unk8 = 0;
+                        zipup->forceObj = 0;
+                        NuStrCpy(key, lbl_801ABBCC);
+                        found = NuStrIStr(blockStart, key);
+                        if (found != NULL) {
+                            if (cfg_parse_ident((u8 *)(found + NuStrLen(key)), name, 32) > 0) {
+                                zipup->forceObj = FindForceObject(arg0, name, 0);
+                            }
+                        }
+                        zipup->unk9 = -1;
+                        NuStrCpy(key, lbl_801ABBD4);
+                        found = NuStrIStr(blockStart, key);
+                        if (found != NULL) {
+                            s32 vals[2];
+                            found += NuStrLen(key);
+                            if (cfg_parse_ints(found, vals, 2) == 2 &&
+                                vals[0] > 0 && vals[0] <= 64 &&
+                                vals[1] > 0 && vals[1] <= 127) {
+                                zipup->unk9 = vals[0] - 1;
+                                zipup->unkA = vals[1] - 1;
+                            }
+                        }
+                        zipup++;
+                        arg0->zipupCount++;
+                    }
+                }
+            }
+            *blockEnd = saved;
+            arg1 = blockEnd + NuStrLen(endTag);
+        } else {
+            arg1 = arg1 + NuStrLen(startTag);
+        }
+        goto loop;
+    }
+
+    if (arg0->zipupCount > 0) {
+        arg0->bufCur = ((u32)zipup + 15) & ~15;
+    } else {
+        arg0->zipups = NULL;
+    }
+    if (arg0->bufCur > arg0->bufEnd) {
+        fn_80009948(lbl_801AA72C, 0x1628)(str_Assert_ConfigureZipUps_BufferOverflow);
+    }
+    return 1;
+}
+
+s32 ConfigureTubes(struct level_cfg_s *arg0, char *arg1)
+{
+    char startTag[64];
+    char endTag[64];
+    char key[64];
+    char name[64];
+    struct tube_s *tube;
+    char *blockStart;
+    char *nextStart;
+    char *blockEnd;
+    char saved;
+    char *found;
+    struct nuspline_s *spline;
+    s32 keyLen;
+    f32 speed;
+
+    if (arg1 == NULL) {
+        return 0;
+    }
+
+    tube = (struct tube_s *)arg0->bufCur;
+    arg0->tubes = tube;
+    NuStrCpy(startTag, lbl_801ABD94);
+    NuStrCpy(endTag, lbl_801ABDA0);
+
+loop:
+    arg1 = NuStrIStr(arg1, startTag);
+    if (arg1 != NULL) {
+        blockStart = arg1 + NuStrLen(startTag);
+        nextStart = NuStrIStr(blockStart, startTag);
+        blockEnd = NuStrIStr(blockStart, endTag);
+        if (blockEnd != NULL && (nextStart == NULL || nextStart >= blockEnd)) {
+            saved = *blockEnd;
+            *blockEnd = 0;
+            NuStrCpy(key, lbl_801AAC4C);
+            found = NuStrIStr(blockStart, key);
+            if (found != NULL) {
+                keyLen = NuStrLen(key);
+                if (cfg_parse_ident((u8 *)(found + keyLen), name, 128) > 0) {
+                    spline = NuSplineFind(arg0->scene, name);
+                    if (spline != NULL && spline->len == 3) {
+                        if (keyLen < 15) {
+                            NuStrCpy(tube->name, name);
+                        }
+                        tube->unk10 = *(f32 *)(spline->pts + spline->ptSize);
+                        tube->unk14 = *(f32 *)(spline->pts + spline->ptSize + 8);
+                        tube->unk18 = *(f32 *)(spline->pts + spline->ptSize + 4);
+                        tube->unk1C = *(f32 *)(spline->pts + spline->ptSize * 2 + 4);
+                        tube->unk20 = fn_8000CDFC(spline->pts + spline->ptSize, spline->pts, 0);
+                        tube->unk2C = 0;
+                        if (cfg_get_float(blockStart, lbl_801AB8D0, &speed)) {
+                            tube->unk24 = speed;
+                        } else {
+                            tube->unk24 = 1.0f;
+                        }
+                        tube->forceObj = 0;
+                        NuStrCpy(key, lbl_801ABDAC);
+                        found = NuStrIStr(blockStart, key);
+                        if (found != NULL) {
+                            if (cfg_parse_ident((u8 *)(found + NuStrLen(key)), name, 64) > 0) {
+                                tube->forceObj = FindForceObject(arg0, name, 0);
+                            }
+                        }
+                        tube->unk2D = -1;
+                        NuStrCpy(key, lbl_801ABBD4);
+                        found = NuStrIStr(blockStart, key);
+                        if (found != NULL) {
+                            s32 vals[2];
+                            found += NuStrLen(key);
+                            if (cfg_parse_ints(found, vals, 2) == 2 &&
+                                vals[0] > 0 && vals[0] <= 64 &&
+                                vals[1] > 0 && vals[1] <= 127) {
+                                tube->unk2D = vals[0] - 1;
+                                tube->unk2E = vals[1] - 1;
+                            }
+                        }
+                        tube++;
+                        arg0->tubeCount++;
+                    }
+                }
+            }
+            *blockEnd = saved;
+            arg1 = blockEnd + NuStrLen(endTag);
+        } else {
+            arg1 = arg1 + NuStrLen(startTag);
+        }
+        goto loop;
+    }
+
+    if (arg0->tubeCount > 0) {
+        arg0->bufCur = ((u32)tube + 15) & ~15;
+    } else {
+        arg0->tubes = NULL;
+    }
+    if (arg0->bufCur > arg0->bufEnd) {
+        fn_80009948(lbl_801AA72C, 0x1981)(str_Assert_ConfigureTubes_BufferOverflow);
+    }
+    return 1;
 }
