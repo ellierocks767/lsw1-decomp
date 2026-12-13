@@ -631,6 +631,59 @@ static inline s32 cfg_get_float(char *block, char *tag, f32 *out)
     return 0;
 }
 
+static inline s32 cfg_get_int(char *block, char *tag, s32 *out)
+{
+    char *p;
+    p = lbl_80409930 = NuStrIStr(block, tag);
+    if (p != NULL) {
+        s32 val;
+        p += NuStrLen(tag);
+        if (cfg_parse_int(p, &val) != 0) {
+            *out = val;
+        }
+        return 1;
+    }
+    return 0;
+}
+
+extern char lbl_801AA470[];
+extern char lbl_801AA47C[];
+
+struct level_info_sub_s {
+    u8 pad0[4];
+    u32 flags4;
+    u8 pad8[0x41 - 8];
+    s8 unk41;
+};
+
+struct level_before_s {
+    u8 pad0[0x18C];
+    s32 cfgLen;
+    u8 pad190[0x1A8 - 0x190];
+    struct level_info_sub_s *info;
+};
+
+void ConfigureLevelBeforeLoad(struct level_before_s *arg0)
+{
+    s32 isFlag = 0;
+
+    if (arg0->info->flags4 & 1) {
+        isFlag = 1;
+    }
+    if (arg0->cfgLen > 0) {
+        char *cfg = lbl_803ED4E0;
+        if (!isFlag) {
+            s32 mipmap;
+            if (cfg_get_int(cfg, lbl_801AA470, &mipmap)) {
+                arg0->info->unk41 = mipmap;
+            }
+            if (NuStrIStr(cfg, lbl_801AA47C) != NULL) {
+                arg0->info->flags4 |= 0x80000;
+            }
+        }
+    }
+}
+
 s32 ConfigureZipUps(struct level_cfg_s *arg0, char *arg1)
 {
     char startTag[64];
