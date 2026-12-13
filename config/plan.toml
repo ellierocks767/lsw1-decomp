@@ -1654,7 +1654,7 @@ reason = "best 42/55: target has mr r30,r11 copy of idx*16 (extra live pseudo) a
 
 [[parked]]
 function = "GunganAInit"
-reason = "best 84/88 (work/GunganAInit/try_r.c): memset arg/base copy (target addi r9; mr r29,r9; mr r3,r9; addi r30,r29,4 vs mine addi r29; mr r3,r29); taking base once/memset(base)/p-first/cast/comma forms (10 variants) all compile to the same 84; target keeps r9 live with an extra mr; next: permuter burst, make base a struct-typed global"
+reason = "retried: best 84/88: memset forms the dyn-state address with addi into r29 and schedules addi r30,r29,4 after the call; retail addi into r9, then mr r29,r9, mr r3,r9, and addi r30,r29,4 before memset. A struct-typed lbl_802DA27C reproduces 84/88. A 180s permuter (about 7000 iterations) stayed at diff score 275. next: keep that address temporary live in a caller-saved register across the memset argument and the saved base so the copy is mr from r9"
 
 [[parked]]
 function = "fn_800B8BD4"
@@ -2150,3 +2150,7 @@ reason = "best 437/617 (try8 + do-while@30 variant; 600-variant burst, 9 typed d
 [[parked]]
 function = "PodraceUpdateMine"
 reason = "252/299 exact (84%) from a typed m2c draft: 6 params (ctx, ai r4, obj r5, -, -, init r8); locals sock{s32,s32,vec,pad 0x24} @0x8, target vec @0x40, d0 @0x50, d1 @0x60, hit @0x70, dir @0x80, from @0x90, mtx[16] @0xA0, 0xA4-byte particle def copied from lbl_801BB478 @0xE0 (fields +0x0 mtx,+0x8 pos,+0x14/+0x18 lbl_801AFF44,+0x1C lbl_80409CD8,+0x24 lbl_802E9C28,+0x28 0,+0x30 0x29B,+0x44 PartCollide,+0x8C lbl_80408E9C) passed to fn_80072410; closest-pod pick computes z delta before x. Remaining: after the timer test (ai+0x40 += lbl_80408E9C > lbl_80409D30, store after fcmpu) retail emits li r0,1; cmpwi r0,0 (a constant-true guard, likely an inlined helper or flag); stb ordering in the init block; particle-field store scheduling. Next: try an inlined static returning 1 or a do/while flag for the guard, then permuter run."
+
+[[parked]]
+function = "NuHGobjEvalAnim"
+reason = "best 152/153: retail copies the scaled area index with mr r10,r9 before add r9,r9,r11; the candidate recomputes it with subf r10,r11,r9 after the add. Frame, both memsets, string tail and the -1 stores match. A 180s permuter did not replace the subf. next: keep the mulli result live in r9 so the following add overwrites it and the copy is emitted first"
