@@ -39,8 +39,9 @@ def insertion(head, source, text):
         return ''.join(new[start:start + length])
 
 
-def history(name, unit, source, limit):
+def snapshots(name, unit, limit):
     """Read only the selected ledger, best first. Never install historical units."""
+    source = f"src/{unit}.c"
     identity = dict(function=name, unit=unit, compiled_symbol=None)
     key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()[:20]
     rows = []
@@ -54,14 +55,29 @@ def history(name, unit, source, limit):
             continue
     for _, path, body, head in sorted(rows)[:limit]:
         yield str(path), body, insertion(head, source, body)
+
+
+def history(name, unit, limit):
+    yield from snapshots(name, unit, limit)
+    # Older ledgers predate the numbered retail units.
+    original = re.sub(r'_\d+$', '', unit)
+    if original != unit:
+        yield from snapshots(name, original, limit)
     farm = shared_work.farm_dir() / name
     paths = [root / 'sweep' / name / 'sweep_draft.c'
              for root in (ROOT / 'work', shared_work.shared_work())]
     paths += [farm / 'base.c', farm / 'base.prev.c']
-    paths += sorted(farm.glob('output-*/source.c'))[:limit]
+
+    def farm_rank(path):
+        score = re.match(r'output-(\d+)-', path.parent.name)
+        return (int(score[1]) if score else float('inf'), path.name, path.parent.name)
+
+    paths += sorted(farm.glob('output-*/source.c'), key=farm_rank)[:limit]
     for path in paths:
-        if path.is_file():
+        try:
             yield str(path), path.read_text(errors='replace'), None
+        except OSError:
+            continue
 
 
 def shared_pointers(body):
@@ -145,11 +161,44 @@ def packed_fields(text, name):
                                  fn.head + copy.sub(replace, fn.body) + fn.tail)
 
 
+def direct_buffers(body):
+    """Fold byte-pointer aliases of member arrays, preserving signed byte reads."""
+    decl = re.compile(r'^ +([su]8) *\* *(\w+);\n', re.M)
+    changed = body
+    names = []
+    for kind, name in decl.findall(body):
+        token = r'(?<![.>])\b' + name + r'\b'
+        assign = re.compile(r'^ +' + token + r' = (\(s8\s*\*\))?(\w+->\w+(?:\.\w+)*);\n', re.M)
+        matches = list(assign.finditer(changed))
+        if len(matches) != 1:
+            continue
+        match = matches[0]
+        tail = changed[match.end():]
+        uses = list(re.finditer(token, tail))
+        if not uses or not all(tail[m.end():].startswith('[') for m in uses):
+            continue
+        if len(re.findall(token, changed[:match.start()])) != 1:
+            continue
+        # A signed alias of an unsigned array needs a cast on reads only.
+        def direct(m):
+            cast = '(s8)' if match[1] and not re.match(r'\s*=(?!=)', tail[m.end():]) else ''
+            return cast + match[2] + m[1]
+
+        result, count = re.subn(token + r'(\[[^\[\]\n]+\])', direct, tail)
+        if count != len(uses):
+            continue
+        prefix = re.sub(r'^ +' + kind + r' *\* *' + name + r';\n', '', changed[:match.start()], flags=re.M)
+        changed = prefix + result
+        names.append(name)
+    if names:
+        yield 'index members ' + ', '.join(names), changed
+
+
 def variants(text, name):
     fn = find_function(text, name)
     body = fn.body
     yield from packed_fields(text, name)
-    for label, changed in shared_pointers(body):
+    for label, changed in itertools.chain(direct_buffers(body), shared_pointers(body)):
         yield label, fn.before + fn.head + changed + fn.tail
     # Keep the original read at the short-circuit point. Require both arms to
     # overwrite the temporary before its next use.
@@ -287,12 +336,27 @@ def main():
                     continue
                 yield str(path), text
             return
-        for origin, text, added in history(args.name, args.unit, str(source.relative_to(ROOT)), 4):
+        try:
+            find_function(current, args.name)
+        except VariantError:
+            pass
+        else:
+            yield str(source), current
+        for origin, text, added in history(args.name, args.unit, 4):
             try:
                 fn = find_function(text, args.name)
                 body = fn.head + fn.body + '}'
                 if added and body in added:
                     body = added
+                elif origin.endswith('/sweep_draft.c'):
+                    body = text
+                else:
+                    # Farm sources and multi-edit ledgers may carry local data externs.
+                    externs = [m[0] for m in re.finditer(
+                        r'^extern [^;{}()\n]*\b(lbl_[0-9A-F]{8})\b[^;{}()\n]*;', fn.before, re.M)
+                        if m[1] in body]
+                    if externs:
+                        body = '\n'.join(externs) + '\n' + body
                 candidate = score_fn.splice_body(current, args.name, body)
                 yield origin, candidate
                 if candidate.startswith(current.rstrip()) and body.strip() in candidate:

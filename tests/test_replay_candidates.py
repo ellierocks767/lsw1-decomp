@@ -83,3 +83,23 @@ void f() {
             self.assertEqual(json.loads((path / 'report.json').read_text()), report)
             self.assertIsNone(replay.replay(seeds, 'f', score, path, 1)['best'])
             self.assertFalse((path / 'best.c').exists())
+
+    def test_direct_buffers_preserve_signed_load_and_writable_store(self):
+        body = """
+    s8* line;
+    s8 *word;
+    line = (s8*)p->line.b;
+    word = (s8*)p->word.b;
+    word[i] = line[j];
+"""
+        [(_, out)] = replay.direct_buffers(body)
+        self.assertEqual(out.strip(), 'p->word.b[i] = (s8)p->line.b[j];')
+        self.assertFalse(list(replay.direct_buffers(body + '    escape(line, word);\n')))
+
+    def test_numbered_unit_also_reads_original_ledger(self):
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.object(replay.shared_work, 'shared_work', return_value=Path(tmp)), \
+                patch.object(replay, 'snapshots', return_value=[]) as snapshots:
+            list(replay.history('f', 'auto/game/levels_3', 4))
+            self.assertEqual([call.args[1] for call in snapshots.call_args_list],
+                             ['auto/game/levels_3', 'auto/game/levels'])
