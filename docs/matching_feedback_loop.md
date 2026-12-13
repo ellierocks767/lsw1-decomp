@@ -53,21 +53,47 @@ Limitations:
 
 ## M2. PPC mismatch classification
 
+Status: done (#428).
+
 `tools/mismatch_classify.py` aligns target and candidate instructions and finds the first
 meaningful divergence. It names one class: scheduling, register, width/signedness, operand
 order, branch shape, constant, stack, ABI or semantic/unknown. It abstains when evidence
-conflicts. `score_fn.py` adds the class to each score event. The class is diagnosis only;
-acceptance stays with the strict verifier.
+conflicts. `score_fn.py` adds the class to each score event as `mismatch_class`. The class
+is diagnosis only; acceptance stays with the strict verifier. The hand check is in
+[C matching](code_matching_workflow.md#mismatch-classes): 10 right, 0 wrong, 2 abstentions.
 
 ## M3. Class-driven transforms
 
-Replay rules are keyed by class. Each rule is a bounded, deterministic source rewrite.
-Replay records each rule's wins, compiler calls and seconds. Development targets:
+Status: done; no conversions yet (see M5).
 
-- `fn_80052590` 454/455
-- `fn_80006398` 291/294
-- `fn_8000606C` 89/91
-- `fn_800CB8F0` 284/287
+`tools/class_rules.py` compiles a full-unit candidate once with ProDG `-gstabs`, verifies
+and classifies it, and maps the candidate side of the first two windows to source lines.
+Each class selects deterministic rewrites of those lines, their neighbours or the locals
+used on them:
+
+- statement swaps and moves
+- declaration swaps
+- block flattening and initializer splits
+- operand swaps and mirrored relations
+- sign flips and casts
+- `!x` against `x == 0`
+- shift against multiply
+
+Each rule yields at most 8 rewrites and a step at most 32. ABI, relocation and
+semantic/unknown windows get no rule and are recorded as such. Diagnoses are cached under
+`work/replay/.diagnose-cache`, keyed by text, unit path and the hashes of the classifier,
+verifier, stabs reader and rule tools.
+
+`replay_candidates.py --rules class` runs a beam over the scored seeds: depth 3, the two
+best children per level that are no worse than their parent. `--rules both` then runs the
+baseline variants with what budget is left; `baseline` (the default) is the old one-level
+expansion. Each attempt carries its rule, class and parent, and the bench event carries
+`rule_class`. `report.json` adds `rule_stats`: attempts, compiler calls, errors,
+improvements, wins and seconds for each rule and for the diagnosis compiles. Nothing is
+applied: `best.c` is a candidate for `score_fn.py --apply` and strict verification.
+
+    python3 tools/class_rules.py NAME UNIT --seed FILE     # diagnosis and rewrites, no scoring
+    python3 tools/replay_candidates.py NAME UNIT --seed FILE --rules class --limit 64
 
 ## M4. Selection
 
@@ -77,9 +103,82 @@ before it can promote.
 
 ## M5. Evaluation
 
-- Freeze authentic pre-solution seeds into development and held-out sets of disjoint
-  function families. Record their hashes and baseline outcomes.
-- Compare the baseline and revised replay with equal compiler and time budgets.
-- Run a fresh 30-minute sprint that excludes the development and replay fixtures.
+### Seeds
 
-Raw logs and seeds stay in `~/.cache/lsw1/feedback-loop/`.
+Each seed is a hillclimb ledger's full-unit text, not a body spliced into today's unit. A
+splice loses the ledger's helper edits: the nufpar seeds fell from 89 and 291 to 87 and
+288, and two others stopped compiling. Every seed reproduces its ledger exact count.
+Hashes are the first 16 hex digits of SHA-256.
+
+| Set | Function | Unit | Hash | Seed |
+|---|---|---|---|---:|
+| dev | fn_8000606C | nucore/nufpar | eeea8ba2ba49911f | 89/91 |
+| dev | fn_80006398 | nucore/nufpar | e6125e5a02ee4ddd | 291/294 |
+| dev | fn_80052590 | gamelib/terrain | 04463c23fe0dc80b | 454/455 |
+| dev | fn_800CB8F0 | game/levels_3 | 17146ff7d1cb91ec | 284/287 |
+| held-out | NuGCutSceneSysPostBackgroundLoad | gamelib/gcutscn | 2389da904552a25a | 18/19 |
+| held-out | fn_8003A878 | gamelib/gcutscn | 2af2b106b8c9e3e3 | 133/135 |
+| held-out | NuSpecialFind | nu3d/nuspecial | 2dbe93fdd859faf2 | 100/101 |
+| held-out | fn_80012C44 | nu3d/nuspecial | 2dbe93fdd859faf2 | 45/47 |
+| held-out | fn_800456D8 | nusound3/ngc/NGCSound | 8d02361795802b15 | 62/63 |
+| held-out | fn_800902C0 | characters/apiobject | 98532c792080caa4 | 350/351 |
+| held-out | fn_8010859C | game/obstacle | 5f65b8435fc6899f | 87/89 |
+
+The held-out units share no unit or family with the dev set. fn_800B3980 was dropped
+because `game/levels` is the dev unit's family. fn_80012C44, fn_800902C0 and fn_8010859C
+have since matched in `src/`. Their seeds predate those solutions, and the rules read only
+the seed, so these three measure conversion against a known answer.
+
+### Equal-budget comparison
+
+Budget: 64 scored texts per function. ProDG 3.9.3 in process, about 40 ms per compile.
+Diagnosis cache cleared before each set.
+
+| Set | Rules | Scored | Diagnosis compiles | Seconds | Exact gains | Strict matches |
+|---|---|---:|---:|---:|---:|---:|
+| dev | baseline | 4 | 0 | 1.0 | 0 | 0 |
+| dev | class | 192 | 19 | 35.4 | 0 | 0 |
+| held-out | baseline | 7 | 0 | 1.7 | 0 | 0 |
+| held-out | class | 95 | 14 | 13.6 | 0 | 0 |
+
+The baseline variants generate nothing for any of these 11 seeds; each run scores only the
+seed. The class beam runs 1 to 64 rewrites per seed, with no compile errors. Two of its
+rewrites reduce a score without raising an exact count, both on fn_800CB8F0: `move statement 10134 by +2` fixes the first of its two windows
+(score `[1, 6, 0, -284, 0]` to `[1, 5, 0, -284, 0]`).
+
+| Rule | Attempts | Improvements | Seconds |
+|---|---:|---:|---:|
+| move statement | 124 | 2 | 20.4 |
+| swap statements | 97 | 0 | 13.7 |
+| swap declarations | 26 | 0 | 3.9 |
+| swap operands | 27 | 0 | 2.0 |
+| flatten block | 1 | 0 | 0.0 |
+| split initializer | 1 | 0 | 0.0 |
+
+### What the misses show
+
+- **nufpar** (fn_8000606C, fn_80006398): the target tests the `NuFileRead` result
+  (`cmpwi r3, 0`) before the two buffer stores. The ledger helper delays it. The older
+  spliced helper puts it early only because the sum reuses r3. Rewriting the block, the
+  test's position, a flag, a comma expression or an unsigned `read` gave no gain.
+- **fn_80052590**: `li r29, 1` is hoisted eight places. A helper returning 1, `|=`, and
+  an assignment inside the `unk35` store each place it as early or earlier (453/455 at
+  best by hand). The target places it after the volatile `norm.z` store.
+- **fn_800CB8F0**: after the rule fix, the remaining window orders `mr r3, r31` before the
+  `lbl_80409080` store. A 180 s permuter burst on the rule's best candidate scored 240
+  against the base's 420 by removing the `var_r29 = 0` default on one path. That changes
+  behaviour, so it was rejected. Next hypothesis: the case `0x7C` default-store placement.
+- **Solved held-out seeds**: the known answers are semantic or structural.
+  - fn_80012C44 needs 3 missing constant arguments to an inlined call; the classifier
+    abstains on its window.
+  - fn_800902C0 needs a dot-product restructure.
+  - fn_8010859C needs `register asm("r3")` and an `asm` barrier.
+
+  No bounded local rewrite reaches any of them.
+
+Confounds: 11 seeds, all parked after earlier search, so they are the plateau cases. Rule
+development used the dev seeds. The baseline has no generator for them, so the comparison
+shows coverage, not a conversion-rate difference.
+
+Raw logs, seeds, run reports and permuter outputs stay in `~/.cache/lsw1/feedback-loop/`
+and `work/`.

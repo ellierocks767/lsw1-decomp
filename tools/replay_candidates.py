@@ -14,6 +14,7 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from m2c_helpers import split_args
+import class_rules
 import order_search
 import score_fn
 import shared_work
@@ -247,14 +248,27 @@ def abi_variants(text, callee):
         yield f'{callee} swap {i}/{i+1}', result
 
 
-def replay(seeds, name, scorer, output, budget, callee=None):
+RULE_MODES = ('baseline', 'class', 'both')
+BEAM_DEPTH = 3
+BEAM_WIDTH = 2
+
+
+def replay(seeds, name, scorer, output, budget, callee=None, rules='baseline', diagnoser=None):
+    """Score SEEDS, then expand the ranked candidates within BUDGET scored texts.
+
+    RULES picks the expansion: `baseline` runs `variants` (and `abi_variants`) one level
+    from each seed; `class` runs a class-driven beam (`class_rules`, depth BEAM_DEPTH, the
+    BEAM_WIDTH best children per level that are no worse than their parent) using
+    DIAGNOSER(text) -> Diagnosis;
+    `both` runs the beam, then the baseline with what budget is left."""
     started = time.monotonic()
     seen, attempts, ranked = set(), [], []
+    stats = {}
     output.mkdir(parents=True, exist_ok=True)
 
     seeds_of = {}
 
-    def attempt(origin, transform, text, parent=None):
+    def attempt(origin, transform, text, parent=None, rule=None, rule_class=None):
         digest = hashlib.sha256(text.encode()).hexdigest()
         if digest in seen or len(seen) >= budget:
             return False
@@ -267,39 +281,98 @@ def replay(seeds, name, scorer, output, budget, callee=None):
                    'LSW1_BENCH_SEED': seed_hash[:16]}
         if parent_hash:
             context['LSW1_BENCH_PARENT'] = parent_hash[:16]
+        if rule_class:
+            context['LSW1_BENCH_RULE_CLASS'] = rule_class
         report = scorer(text, len(seen), context)
         record = dict(origin=origin, transform=transform, sha256=digest,
                       seconds=round(time.monotonic() - begin, 3), parent=parent)
+        if rule:
+            record.update(rule=rule, rule_class=rule_class)
         for key in ('score', 'verdict', 'exact_insns', 'target_insns', 'error'):
             if key in report:
                 record[key] = report[key]
         attempts.append(record)
         if 'score' in record:
             ranked.append((record['score'], len(attempts), text))
+        key = rule or ('seed' if transform == 'seed' else 'baseline: ' + transform.split(' ')[0])
+        row = stats.setdefault(key, dict(attempts=0, compiler_calls=0, errors=0,
+                                         improvements=0, wins=0, seconds=0.0))
+        row['attempts'] += 1
+        row['compiler_calls'] += 1
+        row['seconds'] = round(row['seconds'] + record['seconds'], 3)
+        if 'score' not in record:
+            row['errors'] += 1
+        elif parent and 'score' in attempts[parent - 1] and record['score'] < attempts[parent - 1]['score']:
+            row['improvements'] += 1
+        if record.get('verdict') == 'MATCH':
+            row['wins'] += 1
         return record.get('verdict') == 'MATCH'
 
-    for origin, text in seeds:
-        if attempt(origin, 'seed', text) or len(seen) >= budget:
-            break
-    else:
+    def beam():
+        """Class-driven expansion; True on a strict MATCH."""
+        frontier = sorted(ranked)[:BEAM_WIDTH]
+        for _depth in range(BEAM_DEPTH):
+            children = []
+            for score, idx, text in frontier:
+                begin = time.monotonic()
+                diag = diagnoser(text)
+                row = stats.setdefault('diagnose', dict(attempts=0, compiler_calls=0, errors=0,
+                                                       improvements=0, wins=0, seconds=0.0))
+                row['attempts'] += 1
+                row['compiler_calls'] += 0 if diag.cached else 1
+                row['seconds'] = round(row['seconds'] + time.monotonic() - begin, 3)
+                attempts[idx - 1]['diagnosis'] = diag.as_dict()
+                if diag.exact is not None and diag.exact != attempts[idx - 1].get('exact_insns'):
+                    continue  # the -gstabs compile does not describe this candidate
+                for klass, rule, label, changed in class_rules.candidates(text, diag):
+                    if len(seen) >= budget:
+                        return False
+                    before = len(attempts)
+                    if attempt(attempts[idx - 1]['origin'], label, changed, idx, rule, klass):
+                        return True
+                    # Equal-score children stay eligible: a different instruction order at the
+                    # same exact count can still be one rewrite from the match.
+                    if len(attempts) > before and 'score' in attempts[-1] and attempts[-1]['score'] <= score:
+                        children.append((attempts[-1]['score'], len(attempts), changed))
+                for klass in diag.classes:
+                    if klass not in class_rules.RULES_BY_CLASS:
+                        stats.setdefault(f'no rule: {klass}', dict(attempts=0, compiler_calls=0, errors=0,
+                                                                  improvements=0, wins=0, seconds=0.0))
+            if not children:
+                return False
+            frontier = sorted(children)[:BEAM_WIDTH]
+        return False
+
+    def baseline():
         for _, idx, text in sorted(ranked):
             changes = variants(text, name)
             if callee:
                 changes = itertools.chain(changes, abi_variants(text, callee))
             for label, changed in changes:
-                if attempt(attempts[idx-1]['origin'], label, changed, idx) or len(seen) >= budget:
-                    break
-            else:
-                continue
+                if attempt(attempts[idx-1]['origin'], label, changed, idx):
+                    return True
+                if len(seen) >= budget:
+                    return False
+        return False
+
+    for origin, text in seeds:
+        if attempt(origin, 'seed', text) or len(seen) >= budget:
             break
+    else:
+        done = False
+        if rules in ('class', 'both') and diagnoser is not None:
+            done = beam()
+        if not done and rules in ('baseline', 'both') and len(seen) < budget:
+            baseline()
     best = None
     if ranked:
         _, best, text = min(ranked)
         (output / 'best.c').write_text(text)
     else:
         (output / 'best.c').unlink(missing_ok=True)
-    result = dict(name=name, seconds=round(time.monotonic()-started, 3),
-                  attempts=attempts, best=best)
+    result = dict(name=name, rules=rules, budget=budget,
+                  seconds=round(time.monotonic()-started, 3),
+                  attempts=attempts, best=best, rule_stats=stats)
     (output / 'report.json').write_text(json.dumps(result, indent=2) + '\n')
     return result
 
@@ -325,6 +398,9 @@ def main():
     parser.add_argument('--seed', type=Path, action='append', help='full unit, replaces discovery')
     parser.add_argument('--callee', help='test mixed integer/float argument order')
     parser.add_argument('--limit', type=int, default=16)
+    parser.add_argument('--rules', choices=RULE_MODES, default='baseline',
+                        help='expansion: baseline variants, the class-driven beam, or both')
+    parser.add_argument('--output', type=Path, help='report directory (default work/replay/NAME)')
     args = parser.parse_args()
     if not re.fullmatch(r'\w+', args.name) or args.limit < 1:
         parser.error('expected a symbol and a positive limit')
@@ -376,12 +452,15 @@ def main():
                 skipped.append((origin, str(error)))
 
     extra = ['--no-queue', *order_search.compiler_args(None, source)]
-    output = ROOT / 'work' / 'replay' / args.name
+    output = args.output or ROOT / 'work' / 'replay' / args.name
     with tempfile.TemporaryDirectory() as tmp, order_search.search_workers(1) as workers:
         def score(text, index, context=None):
             return order_search.score_source(args.name, text, extra, Path(tmp), index,
                                              'replay_candidates', workers=workers, context=context)
-        result = replay(seeds(), args.name, score, output, args.limit, args.callee)
+        def diagnoser(text):
+            return class_rules.diagnose(text, args.name, source)
+        result = replay(seeds(), args.name, score, output, args.limit, args.callee,
+                        args.rules, diagnoser)
     rows = result['attempts']
     print(args.name, len(rows), 'attempts', result['seconds'], 'seconds', skipped)
     if result['best']:
