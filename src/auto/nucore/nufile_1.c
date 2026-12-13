@@ -748,4 +748,6 @@ struct nudathdr_s* NuDatOpenEx(char* path, void** buffer, s32* size, s32 mode)
 }
 
 /* .bss: retail range, address order (tools/bss_promote.py) */
+struct BlockInfo lbl_801FD080[0x3000 / sizeof(struct BlockInfo)] __attribute__((section(".bss")));
+struct nufileslot_s lbl_80200080[0x528 / sizeof(struct nufileslot_s)] __attribute__((section(".bss")));
 struct nufilebuffer_s lbl_802005A8[0x1020 / sizeof(struct nufilebuffer_s)] __attribute__((section(".bss")));

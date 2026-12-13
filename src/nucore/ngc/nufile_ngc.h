@@ -33,6 +33,8 @@ struct nudir_s {
     s32 available;
 };
 
+extern u8 lbl_80205AC0[];
+extern u8 lbl_80206AC0[];
 extern struct nudvdfile_s lbl_80207AC0[];
 extern struct nudir_s lbl_80207D20[];
 

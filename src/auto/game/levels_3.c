@@ -58,7 +58,37 @@ extern s32 lbl_801D5768[];
 
 extern u8 lbl_801DC964[];
 
-extern u8 lbl_802E0C78[];
+struct levelstate_c6900_0_s {
+    u8 pad0[0x28];
+    f32 unk28;
+};
+
+/* Level state block at lbl_802E0BE4 as read by fn_800C6900. */
+struct levelstate_c6900_s {
+    struct levelstate_c6900_0_s *unk0;
+    void *unk4;                   /* nuvec_s at +0x10 */
+    struct nuhspecial_s unk8[10];
+    s16 unk80[10];
+    u8 unk94;
+    u8 pad95[0x98 - 0x95];
+};
+
+struct kaminoc_s {
+    s32 unk0;
+    s32 specialA[16][3];
+    s32 specialB[32][3];
+    s32 specialC[16][3];
+    s32 obstacle304;
+    s32 obstacle308;
+    u8 unk30C[0x10];
+    s8 count;
+    u8 unk31D;
+    s8 unk31E;
+    s8 unk31F;
+    f32 unk320;
+    s32 msg324;
+    s32 msg328;
+};
 
 extern s32 lbl_804093B8;
 
@@ -142,9 +172,47 @@ extern s32 lbl_801A1F50[];
 
 extern s32 lbl_801A1F58[];
 
-extern s32 lbl_802DA1F8[];
+/* .bss: retail range, address order (tools/bss_promote.py) */
+s32 lbl_802DA1E8[0x10 / sizeof(s32)] __attribute__((section(".bss")));
+s32 lbl_802DA1F8[0xC / sizeof(s32)] __attribute__((section(".bss")));
+s32 lbl_802DA204[0xC / sizeof(s32)] __attribute__((section(".bss")));
+s32 lbl_802DA210[0x48 / sizeof(s32)] __attribute__((section(".bss")));
+f32 lbl_802DA258[0xC / sizeof(f32)] __attribute__((section(".bss")));
+s32 lbl_802DA264[0xC / sizeof(s32)] __attribute__((section(".bss")));
+s32 lbl_802DA270[0xC / sizeof(s32)] __attribute__((section(".bss")));
+static u8 lbl_802DA27C[0x104] __attribute__((section(".bss")));
+static u8 lbl_802DA380[0x8] __attribute__((section(".bss")));
+static u8 lbl_802DA388[0xC] __attribute__((section(".bss")));
+static u8 lbl_802DA394[0xC] __attribute__((section(".bss")));
+struct kaminoc_s lbl_802DA3A0 __attribute__((section(".bss")));
+static u8 lbl_802DA6CC[0xC] __attribute__((section(".bss")));
+s32 lbl_802DA6D8[0xC / sizeof(s32)] __attribute__((section(".bss")));
+void * lbl_802DA6E4[0x8 / sizeof(void *)] __attribute__((section(".bss")));
+static u8 lbl_802DA6EC[0x8] __attribute__((section(".bss")));
+static u8 lbl_802DA6F4[0x30] __attribute__((section(".bss")));
+static u8 lbl_802DA724[0x4] __attribute__((section(".bss")));
+static u8 lbl_802DA728[0x28] __attribute__((section(".bss")));
+s32 lbl_802DA750[0xC / sizeof(s32)] __attribute__((section(".bss")));
+s32 lbl_802DA75C[0xC / sizeof(s32)] __attribute__((section(".bss")));
+s32 lbl_802DA768[0xC / sizeof(s32)] __attribute__((section(".bss")));
+s32 lbl_802DA774[0xC / sizeof(s32)] __attribute__((section(".bss")));
+s32 lbl_802DA780[0xC / sizeof(s32)] __attribute__((section(".bss")));
+s32 lbl_802DA78C[0xC / sizeof(s32)] __attribute__((section(".bss")));
+s32 lbl_802DA798[0x630C / sizeof(s32)] __attribute__((section(".bss")));
+static u8 lbl_802E0AA4[0x4] __attribute__((section(".bss")));
+static u8 lbl_802E0AA8[0x90] __attribute__((section(".bss")));
+static u8 lbl_802E0B38[0x3C] __attribute__((section(".bss")));
+f32 lbl_802E0B74[0x14 / sizeof(f32)] __attribute__((section(".bss")));
+s32 lbl_802E0B88[0x4 / sizeof(s32)] __attribute__((section(".bss")));
+void * lbl_802E0B8C[0x10 / sizeof(void *)] __attribute__((section(".bss")));
+s32 lbl_802E0B9C[0x14 / sizeof(s32)] __attribute__((section(".bss")));
+struct nuhspecial_s lbl_802E0BB0 __attribute__((section(".bss")));
+s32 lbl_802E0BBC[0x8 / sizeof(s32)] __attribute__((section(".bss")));
+static u8 lbl_802E0BC4[0x18] __attribute__((section(".bss")));
+void * lbl_802E0BDC[0x8 / sizeof(void *)] __attribute__((section(".bss")));
+struct levelstate_c6900_s lbl_802E0BE4 __attribute__((section(".bss")));
+static u8 lbl_802E0C7C[0x4] __attribute__((section(".bss")));
 
-extern s32 lbl_802DA204[];
 
 extern s32 lbl_803EAD24[];
 
@@ -234,7 +302,6 @@ s32 fn_800D95B8();
 
 extern f32 lbl_801A4ED0[];
 
-extern void *lbl_802DA6E4[];
 
 s32 fn_8014CFA4();
 
@@ -260,7 +327,6 @@ s32 fn_800D95B8();
 
 extern f32 lbl_801A4EEC[];
 
-extern void *lbl_802E0B8C[];
 
 extern s32 lbl_804091F8;
 
@@ -418,7 +484,6 @@ extern f32 lbl_801A4ECC[];
 
 extern s32 lbl_801A2220[];
 
-extern s32 lbl_802DA1E8[];
 
 extern s32 lbl_803EAEC4[];
 
@@ -779,7 +844,6 @@ extern s32 lbl_801A1BD0[];
 
 extern s32 lbl_801A1BE4[];
 
-extern s32 lbl_802DA264[];
 
 extern s32 lbl_8040A658;
 
@@ -793,7 +857,6 @@ extern s32 lbl_801A1BE4[];
 
 extern s32 lbl_801A1BEC[];
 
-extern s32 lbl_802DA270[];
 
 extern s32 lbl_8040A660;
 
@@ -839,17 +902,11 @@ extern s32 lbl_801A26BC[];
 
 extern s32 lbl_801A26C4[];
 
-extern s32 lbl_802DA750[];
 
-extern s32 lbl_802DA75C[];
 
-extern s32 lbl_802DA768[];
 
-extern s32 lbl_802DA774[];
 
-extern s32 lbl_802DA780[];
 
-extern s32 lbl_802DA78C[];
 
 s32 fn_800CFD4C(f32, f32, f32, f32, f32, f32);
 
@@ -1050,7 +1107,6 @@ extern s32 lbl_8040A64C;
 
 s32 memset(s32 *, ...);
 
-extern s32 lbl_802E0B9C[];
 
 s32 fn_800951FC(s32);
 
@@ -1746,7 +1802,6 @@ extern f32 lbl_801A3078[];
 
 extern s32 lbl_801DC074[];
 
-extern s32 lbl_802DA210[];
 
 s32 NuSpecialFind(s32, s32 *, s32 *, s32);
 
@@ -1922,13 +1977,11 @@ extern s32 lbl_801A2AF0[];
 
 extern f32 lbl_801A4EE8[];
 
-extern s32 lbl_802E0B88[];
 
 extern s32 lbl_80408F58;
 
 s32 CloseDoorObstacle(s32, void *);
 
-extern s32 lbl_802DA6D8[];
 
 typedef struct {
     char pad[0x28];
@@ -1979,7 +2032,6 @@ void VaderAStartCollapseStage(void);
 
 void fn_800D7ED8(s32, s32, s32);
 
-extern s32 lbl_802E0BBC[];
 
 s32 fn_80127518(s32);
 
@@ -2027,36 +2079,14 @@ typedef struct AC728Flags { u32 pad : 25; u32 b40 : 1; u32 b20 : 1; u32 lo : 5; 
 
 s32 fn_800130F4(s32 *);
 
-extern s32 lbl_802DA1F8[];
-
-extern s32 lbl_802E0BBC[];
-
 extern f32 lbl_801A4EE0[];
 
 extern s32 lbl_801D6774[];
 
 extern f32 lbl_801A4F10[];
 
-struct levelstate_c6900_0_s {
-    u8 pad0[0x28];
-    f32 unk28;
-};
-
-/* Level state block at lbl_802E0BE4 as read by fn_800C6900. */
-struct levelstate_c6900_s {
-    struct levelstate_c6900_0_s *unk0;
-    void *unk4;                   /* nuvec_s at +0x10 */
-    struct nuhspecial_s unk8[10];
-    s16 unk80[10];
-    u8 unk94;
-    u8 pad95[0x98 - 0x95];
-};
-
-extern struct levelstate_c6900_s lbl_802E0BE4;
 
 extern f32 lbl_801A4EF0[];
-
-extern s32 lbl_802E0B9C[];
 
 /* AI path locator (OpenSaga AIPathFindLocator result): position, then a u16 direction. */
 struct ailocator_s {
@@ -2112,8 +2142,6 @@ extern f32 lbl_8019FEFC[];
 extern s32 lbl_8040913C;
 
 extern s32 lbl_804093C0;
-
-extern u8 lbl_802DA6BD[];
 
 extern s16 lbl_803ED3AC[];
 
@@ -3254,7 +3282,6 @@ typedef struct LevelSpecialTable {
 
 extern s32 lbl_801A1AC0[];
 
-extern f32 lbl_802DA258[];
 
 extern struct numtx_s lbl_803EAF44;
 
@@ -3278,7 +3305,6 @@ extern f32 lbl_801A2874[];
 
 extern f32 lbl_801A2878[];
 
-extern s32 lbl_802DA798[];
 
 typedef struct { char pad[0x6304]; s16 a; s16 b; f32 c; } C2F20Tbl;
 
@@ -3296,24 +3322,6 @@ s32 SetAIMessage(s32, s32 *, s32, f32);
 
 s32 fn_80107A6C(s32, s32);
 
-struct kaminoc_s {
-    s32 unk0;
-    s32 specialA[16][3];
-    s32 specialB[32][3];
-    s32 specialC[16][3];
-    s32 obstacle304;
-    s32 obstacle308;
-    u8 unk30C[0x10];
-    s8 count;
-    u8 unk31D;
-    s8 unk31E;
-    s8 unk31F;
-    f32 unk320;
-    s32 msg324;
-    s32 msg328;
-};
-
-extern struct kaminoc_s lbl_802DA3A0;
 
 extern f32 lbl_801D640C[];
 
@@ -3399,7 +3407,6 @@ extern f32 lbl_801A286C[];
 
 extern f32 lbl_801A2870[];
 
-extern f32 lbl_802E0B74[];
 
 struct c2d14_ent { char pad[0x5C]; u32 flags; };
 
@@ -3451,7 +3458,6 @@ struct c267c_s {
 
 extern s32 lbl_801A2B40[];
 
-extern struct nuhspecial_s lbl_802E0BB0;
 
 extern s32 lbl_8040A694;
 
@@ -3715,7 +3721,6 @@ s32 fn_800E6484();
 
 void fn_800B01C4(void *, void *, f32, f32, f32, f32, s32, s32);
 
-extern void *lbl_802E0BDC[];
 
 extern f32 lbl_80409364;
 
@@ -7981,7 +7986,7 @@ void fn_800C6900(void)
                 LS->unk94 |= 2;
             }
         }
-        if (lbl_802E0C78[0] == 3) {
+        if (lbl_802E0BE4.unk94 == 3) {
             LS->unk0->unk28 = lbl_801A2E8C[0];
             for (j = 0, e = lbl_80409410->unk240; j < lbl_80409410->unk244; j++, e++) {
                 if (NuStrICmp((char *)e, lbl_801A2E7C) == 0) {
@@ -8733,7 +8738,7 @@ s32 fn_800CC5D8(void) {
 }
 
 s32 fn_800CC610(void) {
-    return (lbl_802DA6BD[0] ^ 2) == 0;
+    return (lbl_802DA3A0.unk31D ^ 2) == 0;
 }
 
 void fn_800CC6C4(void)
@@ -10036,7 +10041,7 @@ void fn_800CEFE8(void) {
 
 void fn_800CF02C(void)
 {
-    lbl_802E0C78[0] = 0;
+    lbl_802E0BE4.unk94 = 0;
 }
 
 void fn_800CF03C(void) {

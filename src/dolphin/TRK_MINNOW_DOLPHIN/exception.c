@@ -20,7 +20,7 @@ extern unsigned char lbl_801E19D4[];
 extern unsigned char lbl_801E1AA0[];
 extern unsigned char lbl_801E1AD5[];
 extern unsigned char lbl_801E1B32[];
-extern unsigned char lbl_802E9C28[];
+extern unsigned char lbl_802E9C40[];
 extern unsigned char lbl_802EAC60[];
 extern unsigned char lbl_802F3480[];
 extern void fn_80150418(void);
@@ -212,8 +212,8 @@ asm void fn_80151828(void)
     stw r28, 0xe0(r31)
     stw r29, 0xe8(r31)
     stw r30, 0xf0(r31)
-    lis r1, lbl_802E9C28+0x1018@h
-    ori r1, r1, lbl_802E9C28+0x1018@l
+    lis r1, lbl_802E9C40+0x1000@h
+    ori r1, r1, lbl_802E9C40+0x1000@l
     mfcr r5
     stw r5, 0x360(r31)
     mfmsr r5
@@ -570,8 +570,8 @@ L_80151CFC:
     stw r28, 0xe0(r31)
     stw r29, 0xe8(r31)
     stw r30, 0xf0(r31)
-    lis r1, lbl_802E9C28+0x1018@h
-    ori r1, r1, lbl_802E9C28+0x1018@l
+    lis r1, lbl_802E9C40+0x1000@h
+    ori r1, r1, lbl_802E9C40+0x1000@l
     mflr r28
     mfcr r5
     stw r5, 0x360(r31)
