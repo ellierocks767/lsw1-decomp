@@ -869,3 +869,175 @@ loop:
     }
     return 1;
 }
+
+extern void *memset();
+extern void fn_80013200(void *, s32);
+
+struct obs_sub_s {
+    u8 pad0[0x1E];
+    u8 count1E;
+    u8 pad1F[0xA8 - 0x1F];
+    u8 items[1][0x34];
+};
+
+extern struct obs_sub_s *FindObstacle(void *, char *);
+
+struct doortrigger_s {
+    struct obs_sub_s *door;
+    u16 size;
+    u8 triggerCount;
+    u8 flags;
+    u8 unk8;
+    u8 pad9[3];
+    s32 forces[2];
+    struct obs_sub_s *triggers[1];
+};
+
+struct level_door_s {
+    u8 pad0[0x184];
+    u32 bufCur;
+    u32 bufEnd;
+    u8 pad18C[0x1C0 - 0x18C];
+    s32 scene;
+    u8 pad1C4[0x248 - 0x1C4];
+    struct doortrigger_s *doors;
+    s32 doorCount;
+};
+
+extern char lbl_801AA7A4[];
+extern char lbl_801AA7B8[];
+extern char lbl_801ABA50[];
+extern char lbl_801ABB68[];
+extern char lbl_801ABB70[];
+extern char lbl_801ABB7C[];
+extern char lbl_801ABB88[];
+extern s32 lbl_804091F8;
+extern char str_Assert_ConfigureDoorTriggers_BufferOverflow[];
+
+s32 ConfigureDoorTriggers(struct level_door_s *arg0, char *arg1)
+{
+    char startTag[64];
+    char endTag[64];
+    char key[64];
+    char name[64];
+    struct doortrigger_s *door;
+    char *blockStart;
+    char *nextStart;
+    char *blockEnd;
+    char saved;
+    char *found;
+    char *scan;
+    s32 keyLen;
+    s32 forceCount;
+    s32 i;
+    s32 j;
+
+    if (arg1 == NULL || arg0->scene == 0) {
+        return 0;
+    }
+
+    arg0->bufCur = (arg0->bufCur + 3) & ~3;
+    door = (struct doortrigger_s *)arg0->bufCur;
+    arg0->doors = door;
+    arg0->doorCount = 0;
+    NuStrCpy(startTag, lbl_801AA7A4);
+    NuStrCpy(endTag, lbl_801AA7B8);
+
+loop:
+    arg1 = NuStrIStr(arg1, startTag);
+    if (arg1 != NULL) {
+        memset(door, 0, sizeof(struct doortrigger_s));
+        blockStart = arg1 + NuStrLen(startTag);
+        nextStart = NuStrIStr(blockStart, startTag);
+        blockEnd = NuStrIStr(blockStart, endTag);
+        if (blockEnd != NULL && (nextStart == NULL || nextStart >= blockEnd)) {
+            saved = *blockEnd;
+            *blockEnd = 0;
+            door->triggerCount = 0;
+            NuStrCpy(key, lbl_801ABB68);
+            keyLen = NuStrLen(key);
+            found = NuStrIStr(blockStart, key);
+            if (found != NULL) {
+                if (cfg_parse_ident((u8 *)(found + keyLen), name, 32) > 0) {
+                    door->door = FindObstacle(arg0, name);
+                    if (door->door != NULL) {
+                        NuStrCpy(key, lbl_801ABB70);
+                        keyLen = NuStrLen(key);
+                        scan = blockStart;
+                    trig_loop:
+                        found = NuStrIStr(scan, key);
+                        if (found != NULL) {
+                            i = cfg_parse_ident((u8 *)(found + keyLen), name, 32);
+                            if (i > 0) {
+                                door->triggers[door->triggerCount] = FindObstacle(arg0, name);
+                                if (door->triggers[door->triggerCount] != NULL) {
+                                    door->triggerCount++;
+                                }
+                                scan = found + keyLen + i + 1;
+                            } else {
+                                scan = found + i;
+                            }
+                            goto trig_loop;
+                        }
+
+                        NuStrCpy(key, lbl_801ABA50);
+                        forceCount = 0;
+                        keyLen = NuStrLen(key);
+                        scan = blockStart;
+                    force_loop:
+                        if (forceCount < 2) {
+                            found = NuStrIStr(scan, key);
+                            if (found != NULL) {
+                                i = cfg_parse_ident((u8 *)(found + keyLen), name, 32);
+                                if (i > 0) {
+                                    door->forces[forceCount] = FindForceObject(arg0, name, 0);
+                                    if (door->forces[forceCount] != 0) {
+                                        forceCount++;
+                                    }
+                                    scan = found + keyLen + i + 1;
+                                } else {
+                                    scan = found + i;
+                                }
+                                goto force_loop;
+                            }
+                        }
+
+                        if (NuStrIStr(blockStart, lbl_801ABB7C) != NULL) {
+                            door->flags |= 1;
+                        }
+                        if (lbl_804091F8 != 0) {
+                            s32 val;
+                            if (cfg_get_int(blockStart, lbl_801ABB88, &val)) {
+                                door->unk8 = val;
+                                for (i = door->unk8; i < door->triggerCount; i++) {
+                                    for (j = 0; j < door->triggers[i]->count1E; j++) {
+                                        fn_80013200(&door->triggers[i]->items[j], 0);
+                                    }
+                                }
+                                door->triggerCount = door->unk8;
+                            }
+                        }
+                        door->size = door->triggerCount * 4 + 0x14;
+                        door = (struct doortrigger_s *)((u8 *)door + door->size);
+                        arg0->doorCount++;
+                    }
+                }
+            }
+            *blockEnd = saved;
+            arg1 = blockEnd + NuStrLen(endTag);
+        } else {
+            arg1 = arg1 + NuStrLen(startTag);
+        }
+        goto loop;
+    }
+
+    if (arg0->doorCount > 0) {
+        arg0->bufCur = ((u32)door + 15) & ~15;
+    } else {
+        arg0->doors = NULL;
+    }
+    if (arg0->bufCur > arg0->bufEnd) {
+        fn_80009948(lbl_801AA72C, 0x15C3)(str_Assert_ConfigureDoorTriggers_BufferOverflow);
+    }
+    return 1;
+}
