@@ -17,9 +17,10 @@ struct fn_800127D8_inner {
 struct fn_800127D8_outer {
     u8 pad0[0x8];
     struct fn_800127D8_inner* inner;
-    u8 padC[0x4];
+    u8* info;
     s32 f10;
     s32 f14;
+    s32* f18;
 };
 
 s32 fn_8000D010();
@@ -367,7 +368,7 @@ void fn_8000EFE0(struct numtx_s* dst, struct numtx_s* a, struct numtx_s* b)
 void NuCameraTransformScreenClip(void);
 void NuPortalInit(void);
 s32 NuPortalVisibility(void *);
-s32 fn_8000F200(void *, void *);
+void fn_8000F200(void *, void *);
 s32 fn_8000F2B8(void *);
 void fn_8000F840(void *);
 s32 fn_8001DC4C();
@@ -380,6 +381,76 @@ extern s32 lbl_80407B78;
 extern s32 lbl_80407B7C;
 extern s32 lbl_80407C80;
 extern s32 lbl_80407C94;
+
+struct nudlist_skin_s {
+    u8 pad0[0x4];
+    u32 count;
+    s32* indices;
+    f32* weights;
+    u16* map;
+    u8 pad14[0x4];
+    s32 base;
+};
+struct nudlist_skinref_s {
+    s32 _00;
+    u8 pad4[0x4];
+    struct nudlist_skin_s* skin;
+    u8 padC[0x14];
+    s32 _20;
+    u8 pad24[0x4];
+    u32 flags;
+};
+struct nudlist_node_s {
+    u8 pad0[0x18];
+    u16 left;
+    u16 right;
+    u16 count;
+    u16 first;
+};
+extern u8 lbl_801B0F08[];
+s32 fn_80023628(struct nudlist_node_s*, void*, void*, f32 margin, s32 flags);
+void fn_8000F094(struct nudlist_skin_s* skin, s32 bitsArg, s32 nodeArg, s32 a3, f32 f, void* a4)
+{
+    struct nudlist_node_s* node = (struct nudlist_node_s*)nodeArg;
+    u8* bits = (u8*)bitsArg;
+    s32 r;
+    s32 i;
+    if (node->left == 0xffff) {
+        u16 idx;
+        r = fn_80023628(node, (u8*)node + 0xc, lbl_801B0F08, f, 0);
+        idx = skin->map[node->first];
+        bits[idx >> 2] |= r << ((idx & 3) * 2);
+        return;
+    }
+    r = fn_80023628(node, (u8*)node + 0xc, lbl_801B0F08, f, 1);
+    if (r == 0) {
+        return;
+    }
+    if (r == 1) {
+        for (i = 0; i < node->count; i++) {
+            u16 idx = skin->map[node->first + i];
+            bits[idx >> 2] |= 1 << ((idx & 3) * 2);
+        }
+    } else {
+        fn_8000F094(skin, bitsArg, skin->base + (node->left << 5), a3, f, a4);
+        fn_8000F094(skin, bitsArg, skin->base + (node->right << 5), a3, f, a4);
+    }
+}
+void fn_8000F200(void* arg0, void* arg1)
+{
+    struct nudlist_skinref_s* ref = arg0;
+    struct nudlist_skin_s* skin = ref->skin;
+    u32 i;
+    if (skin != NULL && lbl_80407B64 != 0) {
+        for (i = 0; i < ref->skin->count; i++) {
+            fn_8000F094(ref->skin, ref->_20, ref->skin->base + (ref->skin->indices[i] << 5), ref->_00,
+                        ref->skin->weights[i], arg1);
+        }
+        ref->flags |= 0x10000000;
+    } else {
+        ref->flags &= ~0x10000000;
+    }
+}
 
 /* Visibility result embedded at scene+0x1B0; OpenSaga's NuVisiEvaluate is the equivalent. */
 struct nudlist_vis_s {
@@ -451,6 +522,95 @@ struct nudlist_vis_s* fn_8000F488(struct nudlist_scene_s* scene, void* buf)
     return vis;
 }
 
+struct nudlist_mtlbuf_s {
+    u8 pad0[0x10];
+    s32 bits;
+    u8 pad14[0x1c];
+    s32 masks[2];
+    u8 pad38[0x14];
+    u32 count;
+    s32* ids;
+    struct fn_800127D8_outer** items;
+    s32 marks[2];
+    u8 pad60[0x8];
+    s32 page;
+    u8 pad6c[0x8];
+    u32 flags;
+    u8 pad78[0x8];
+    s32 tex;
+};
+void fn_800075EC(s32, s32, s32);
+void fn_8000F8A8(u8* arg0, s32 reset)
+{
+    struct nudlist_mtlbuf_s* m = (struct nudlist_mtlbuf_s*)arg0;
+    u32 i;
+    if (reset != 0 || (m->flags & 0x60000000)) {
+        if (m->count) {
+            s32 b = ((m->count + 7) / 8);
+            b = b / 16 + 1;
+            fn_800075EC(m->marks[m->page], 0, b);
+        }
+        if (m->bits != 0) {
+            s32 bytes = (m->bits + 7) / 8 * 2;
+            s32 words = bytes / 16 + 1;
+            fn_800075EC(m->masks[m->page], 0, words);
+            if (reset != 0) {
+                fn_800075EC(m->masks[m->page ^ 1], 0xff, words);
+            }
+        }
+        for (i = 0; i < m->count; i++) {
+            struct fn_800127D8_outer* o = m->items[i];
+            struct fn_800127D8_inner* p = o->inner;
+            /* fn_800127D8's resets, in its order. */
+            o->f14 = o->f10;
+            p->f8 = 0;
+            p->f14 = -1;
+            p->f20 = -1;
+            p->f24 = -1;
+            p->f26 = -1;
+            p->f28 = -1;
+            p->f1e = -1;
+        }
+        m->flags &= ~0x70000000;
+    }
+}
+
+struct nudlist_cmd_s {
+    s8 op;
+    u8 len;
+    u8 pad2[2];
+    s32 arg;
+};
+extern s32 lbl_80407B90;
+void fn_8002BE28(struct nudlist_cmd_s*, s32);
+void fn_8002BE40(struct nudlist_cmd_s*, s32);
+void fn_8002BE58(struct nudlist_cmd_s*, u8*);
+void fn_8002BE70(struct nudlist_cmd_s*, u8*);
+void fn_8002BE88(struct nudlist_cmd_s*, u8*);
+static inline void nudlist_cmd_set(struct nudlist_cmd_s* p, s32 op, s32 len, s32 arg)
+{
+    p->op = op;
+    p->arg = arg;
+    p->len = len;
+}
+struct nudlist_cmd_s* fn_8000FF20(s32 unused, u8* obj, struct nudlist_cmd_s** cursor)
+{
+    struct nudlist_cmd_s* c = *cursor;
+    s32 n = lbl_80407B90;
+    *cursor = c + 8;
+    nudlist_cmd_set(c, -0x7b, 1, (s32)(c + n - 1));
+    fn_8002BE28(c + 1, *(s32*)(obj + 0xf4));
+    fn_8002BE40(c + 2, *(s32*)(obj + 0xf4));
+    fn_8002BE58(c + 3, obj);
+    fn_8002BE70(c + 4, obj);
+    fn_8002BE88(c + 5, obj);
+    nudlist_cmd_set(c + 6, -0x75, 1, (s32)(c + lbl_80407B90 - 1));
+    nudlist_cmd_set(c + 7, -0x7c, 4, 0);
+    return c;
+}
+
+
+
 void fn_8000F840(void *arg0) {
     s32 *temp_r4;
     s32 var_r0;
@@ -515,6 +675,92 @@ void fn_80012420(struct nudlist_dump_s* scene)
     }
 }
 
+struct nudlist_state_s {
+    u8 pad0[0x450];
+    u32 materialCount;
+    struct numtl_s** materials;
+    u8 pad458[0x38];
+    s32 insertCount;
+    struct numtl_s** inserts;
+    s32 deleteCount;
+    struct numtl_s** deletes;
+    u8 pad4a0[0xa0];
+    s32 mutex;
+};
+extern struct nudlist_state_s lbl_801B0F88;
+struct nudlist_pair_s {
+    s32 a;
+    s32 b;
+};
+struct nudlist_texnode_s {
+    u8 pad0[0x4];
+    s32 id;
+    struct nudlist_texnode_s* next;
+    u8 padC[0x10];
+    struct nudlist_mtlbuf_s* mtl;
+    u16 count;
+    u16 first;
+};
+void fn_8002D770(struct fn_800127D8_outer*, s32);
+void fn_8002DBA4(struct fn_800127D8_inner*, s32, u8*);
+void fn_8002DBE0(struct fn_800127D8_inner*, s32);
+void fn_8002DBE4(s32);
+void NuTexSetTextureStates(void)
+{
+    struct nudlist_state_s* state = &lbl_801B0F88;
+    struct fn_800127D8_inner tmp;
+    struct fn_800127D8_inner* p = &tmp;
+    struct nudlist_texnode_s* node = *(struct nudlist_texnode_s**)((u8*)state + 0x508);
+    s32 cur = 0;
+    s32 i;
+    /* fn_800127D8's resets, in its order. */
+    p->f8 = 0;
+    p->f14 = -1;
+    p->f20 = -1;
+    p->f24 = -1;
+    p->f26 = -1;
+    p->f28 = -1;
+    p->f1e = -1;
+    while (node != NULL) {
+        struct nudlist_mtlbuf_s* m = node->mtl;
+        if (m == NULL) {
+            fn_8002DBE0(&tmp, node->id);
+        } else if (m->flags & 0x60000000) {
+            for (i = 0; i < node->count; i++) {
+                struct fn_800127D8_outer* o = m->items[node->first + i];
+                if (o->info[1] == 0) {
+                    s32 id = m->ids[node->first + i];
+                    if (m->tex != 0 && (m->flags & 0x20000000)) {
+                        if (o->f14 != o->f10 || cur != m->tex) {
+                            fn_8002D770(o, m->tex);
+                            cur = m->tex;
+                        }
+                    } else {
+                        cur = 0;
+                    }
+                    if (o->f14 != o->f10) {
+                        *(struct nudlist_pair_s*)o->f18 = *(struct nudlist_pair_s*)o->f10;
+                        if (!(m->flags & 0x20000000)) {
+                            ((s32*)o->f14)[1] = *(s32*)(o->info + 4);
+                        }
+                    } else {
+                        o->f18[1] = (s32)(o->f18 + 2);
+                    }
+                    o->f14 = o->f10;
+                    fn_8002DBA4(&tmp, id, o->info);
+                }
+            }
+        }
+        node = node->next;
+    }
+    for (i = 0; i < *(s32*)state; i++) {
+        struct nudlist_mtlbuf_s* m = ((struct nudlist_mtlbuf_s**)((u8*)state + 4))[i];
+        if (m->tex != 0) {
+            fn_8002DBE4(m->tex);
+        }
+    }
+}
+
 void fn_800127D8(struct fn_800127D8_outer* o)
 {
     struct fn_800127D8_inner* p = o->inner;
@@ -529,21 +775,116 @@ void fn_800127D8(struct fn_800127D8_outer* o)
     o->f14 = o->f10;
 }
 
-struct nudlist_state_s {
-    u8 pad0[0x450];
-    u32 materialCount;
-    struct numtl_s** materials;
-    u8 pad458[0x38];
-    s32 insertCount;
-    struct numtl_s** inserts;
-    s32 deleteCount;
-    struct numtl_s** deletes;
-    u8 pad4a0[0xa0];
-    s32 mutex;
-};
-extern struct nudlist_state_s lbl_801B0F88;
 void fn_8000A834(s32);
 void fn_8000A86C(s32);
+void fn_80010120(void);
+void fn_8002C2D8(void);
+void fn_80012514(u8*);
+void fn_8001168C(u8*);
+void fn_8001280C(void)
+{
+    struct nudlist_state_s* state = &lbl_801B0F88;
+    s32 i = 0;
+    u8** list;
+    fn_8000A834(state->mutex);
+    fn_80010120();
+    fn_8002C2D8();
+    fn_80012514((u8*)state + 0x404);
+    if (i < *(s32*)state) {
+        list = (u8**)((u8*)state + 4);
+        do {
+            u8* m = *list;
+            list++;
+            if (*(s32*)(m + 0x74) & 0x20000000) {
+                fn_8001168C(m);
+            }
+            if (*(s32*)(m + 0x74) & 0x60000000) {
+                fn_80012514(m);
+            }
+            i++;
+        } while (i < *(s32*)state);
+    }
+    NuTexSetTextureStates();
+    fn_8000A86C(state->mutex);
+}
+
+void fn_8002DC2C(void);
+void fn_800128B0(void)
+{
+    struct nudlist_state_s* state = &lbl_801B0F88;
+    s32 i = 0;
+    u8** list;
+    u8* node;
+    fn_8000A834(state->mutex);
+    *(s32*)((u8*)state + 0x46c) = *(s32*)((u8*)state + 0x46c) == 0;
+    fn_8000F8A8((u8*)state + 0x404, 0);
+    if (i < *(s32*)state) {
+        list = (u8**)((u8*)state + 4);
+        do {
+            u8* m = *list;
+            i++;
+            list++;
+            *(s32*)(m + 0x68) = *(s32*)(m + 0x68) == 0;
+            fn_8000F8A8(m, 0);
+        } while (i < *(s32*)state);
+    }
+    node = *(u8**)((u8*)state + 0x508);
+    *(s32*)((u8*)state + 0x52c) = 0;
+    while (node != NULL) {
+        *(u32*)(node + 0x14) &= ~0x40000000;
+        node = *(u8**)(node + 8);
+    }
+    fn_8002DC2C();
+    fn_8000A86C(state->mutex);
+}
+
+struct nudlist_group_s {
+    s32 count;
+    struct nudlist_dump_s* items[1];
+};
+extern s32 lbl_8040ACF8;
+void fn_8002BFC0(void*, void*);
+struct nudlist_groups_view_s {
+    u8 pad0[0x50c];
+    struct nudlist_group_s* groups[1];
+};
+void fn_80012980(s32 slot)
+{
+    struct nudlist_state_s* state = &lbl_801B0F88;
+    s32 n;
+    s32 i;
+    fn_8000A834(state->mutex);
+    n = ((struct nudlist_groups_view_s*)state)->groups[slot]->count;
+    for (i = 0; i < n; i++) {
+        /* Pointer arithmetic, not items[i]: the index adds first, as in retail. */
+        struct nudlist_dump_s* scene = *(((struct nudlist_groups_view_s*)state)->groups[slot]->items + i);
+        lbl_8040ACF8 = scene->count;
+        fn_80012420(scene);
+        fn_8002BFC0(scene->commands, scene);
+    }
+    fn_8000A86C(state->mutex);
+}
+
+extern s32 lbl_8040A2E4;
+extern s32 lbl_8040A2E8;
+void fn_80012A1C(void)
+{
+    struct nudlist_state_s* state = &lbl_801B0F88;
+    struct fn_800127D8_outer* o = (struct fn_800127D8_outer*)((u8*)state + 0x4b4);
+    fn_8000A834(state->mutex);
+    if (o->f14 != o->f10) {
+        s8* cmd = (s8*)o->f14;
+        cmd[1] = 4;
+        *(s32*)(cmd + 4) = 0;
+        cmd[0] = -0x7c;
+        *(struct nudlist_pair_s*)&lbl_8040A2E4 = *(struct nudlist_pair_s*)o->f10;
+        fn_8002BFC0(&lbl_8040A2E4, 0);
+        o->f14 = o->f10;
+    }
+    fn_800127D8(o);
+    fn_8000A86C(state->mutex);
+}
+
 extern char lbl_8018F3E0[];
 extern char lbl_8018F40C[];
 void fn_80012AB4(struct numtl_s* material)

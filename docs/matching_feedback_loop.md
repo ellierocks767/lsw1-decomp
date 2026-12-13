@@ -180,5 +180,95 @@ Confounds: 11 seeds, all parked after earlier search, so they are the plateau ca
 development used the dev seeds. The baseline has no generator for them, so the comparison
 shows coverage, not a conversion-rate difference.
 
+### Fresh sprint
+
+`auto/nu3d/nudlist_2` was chosen off plan: the plan's next free item was game-bss data
+work, and this unit shares no unit or family with the seed sets. Its drafts came from
+PR 141 and were parked at the scores below. The sprint ran with the tools on `main` at
+2a140bb6, one operator (claude-opus-5-5) and no delegates. Bench run
+`feat-matching-feedback--26ebf9c9ce7daa49-1797135418`.
+
+| Step | Wall clock |
+|---|---|
+| Build | 3 s |
+| Full sweep | timed out at 590 s, no result |
+| Sweep with `--max-size 0x400 -j 14` | 84 s, 253 targets |
+| Kickoff `--start` to `sprint_finish` | 797 s active (no idle excluded) |
+| Setup start to finish record | 25.9 min |
+
+| Function | Size | Plan park | Sweep | Final | Path to the match |
+|---|---:|---:|---:|---|---|
+| fn_800128B0 | 208 | 40/52 | 40/52 | VERIFIED | typed state struct; first score |
+| fn_80012A1C | 152 | 21/38 | 15/38 | VERIFIED, strict-only | hand 27, class beam `swap statements` 30, 8-byte struct copy 32, 3-store order 38 |
+| fn_80012980 | 156 | 25/39 | 25/39 | VERIFIED | macro 31, static view struct 38, pointer arithmetic 39 |
+| fn_8001280C | 164 | 22/41 | 25/41 | VERIFIED | typed state struct |
+| fn_8000F200 | 184 | 28/46 | 28/46 | VERIFIED | `i < ref->skin->count` loop, weight before the int argument |
+| fn_8000F8A8 | 340 | 60/85 | 60/85 | VERIFIED | split rounding temp 75, buffer typing 83, store order 85 |
+| fn_8000F094 | 364 | 62/91 | 58/91 | VERIFIED | callee signature 87, 90; f32 before the trailing int 91 |
+| NuTexSetTextureStates | 460 | 86/115 | 86/115 | VERIFIED | fn_800127D8's reset order, literal `-1` |
+| fn_8000FF20 | 216 | 29/54 | 29/54 | VERIFIED | inline command helper 47; permuter hoisted the `lbl_80407B90` load (54) |
+| fn_80012514 | 248 | 10/62 | no C | parked 44/62 | 59 vs 62 instructions after 24 variants |
+
+Plan park is the best recorded in PR 141. Sweep is the score of the source at kickoff; it
+differs where the checked-in draft is not the parked best.
+
+| Measure | Result |
+|---|---|
+| Functions strict-verified | 9 |
+| Strict bytes | 2,244 B |
+| Newly counted by objdiff | 8 functions, 2,092 B |
+| Strict-only | 14 to 15 functions; fn_80012A1C at 99.87% |
+| Promoted | none; the unit is not code-complete |
+| Matched-code metric | 55.618626% to 55.748380% |
+| Data % | unchanged; no data work |
+| DOL | byte-identical |
+| Rate over 797 s active | 40.6 functions/h, 10,135 strict B/h |
+| Rate over 25.9 min wall | 20.9 functions/h, 5,199 strict B/h |
+| Plan's finished retry runs, for comparison | 4,022 B/h |
+| Time to first win | about 40 s after kickoff: fn_800128B0 on its first score; first strict verify at 20:19 |
+| Tokens | not measurable; no provider usage imported |
+
+Provenance. Seven matches are hand rewrites guided by `score_fn.py --diff`. One rewrite
+came from the class beam: +3 on fn_80012A1C, from 4 replay runs at 0.2 to 1.5 s each.
+One came from a 180 s permuter burst on fn_8000FF20. The classifier abstained on the
+store-order window in fn_80012A1C. It labelled fn_8000F8A8 branch-shape because a short
+store run shifts every later branch offset.
+
+Conversion: 9 of 10 attempted functions matched. The 7 deferred functions have no C
+draft yet and were not started. Compiler cost per attempt stayed under a second for
+scoring and replay. The permuter burst and the timed-out sweep dominate the machine time.
+
+**Hardest insight.** In a unit with several partial drafts, each match recovers facts
+the drafts share: struct layouts, helper bodies, store orders. NuTexSetTextureStates
+needed the reset order fn_800127D8 already had, the third inlined copy of it. fn_8000FF20
+needed the same 8-byte command record as fn_80012A1C. The cost of later functions falls
+as these facts accumulate. The local rewrite rules carry no fact from one function to
+the next.
+
+**Top 3 opportunities.**
+
+1. **Sibling fact transfer.** When a function matches, offer its store orders, struct
+   fields and inline helpers as rewrites on unmatched siblings in the unit. Three of the
+   nine matches here came from such a fact.
+2. **Rule families the misses ask for.** Exhaustive order of a run of up to three
+   statements; struct copy for paired word copies; f32/int parameter order; a global
+   load hoisted into a local, the change the permuter needed 180 s to find; split
+   temporary reassignment; literal versus variable constants.
+3. **Sweep and queue defaults.** The unbounded sweep timed out with no result: cap it
+   by size and stream partial rows. `replay_candidates.py` takes a unit name but
+   rejects a source path. Queue accounting stops the finish on undrafted functions;
+   run `draft_fn.py` on asm-only queue entries at kickoff so they start with a score.
+
+Confounds:
+- One unit, one operator, one run.
+- The drafts were PR 141 parks with known best scores, so the unit was a near-miss
+  pool picked with the sweep.
+- Unit facts compound, so the per-function rate depends on order.
+- Part of the session went to the class-rules cache-key fix, which this sprint
+  exposed: the key lacked the function name, so two functions in one unit text shared
+  an entry.
+- The comparison rate covers the plan's finished retry runs, with other units and
+  operators.
+
 Raw logs, seeds, run reports and permuter outputs stay in `~/.cache/lsw1/feedback-loop/`
 and `work/`.

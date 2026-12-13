@@ -656,14 +656,6 @@ function = "fn_80047198"
 reason = "Strict VERIFIED (nusound3, PR 137); objdiff stays below 100% only on constant-pool placement in a unit that is not code-complete. Next: promote with the unit once the rest of NGCSound/NGCStreaming matches and its pools are literals (docs/workflow_gaps.md#9-strict-only-functions-wait-on-rodata-layout)."
 
 [[parked]]
-function = "fn_8000F094"
-reason = "Best 62/91 (nudlist, PR 141); Packed visibility bytes and fn_80023628 call arguments differ. Next: recover the full GC call signature and separate byte index from bit shift."
-
-[[parked]]
-function = "fn_8000F200"
-reason = "Best 28/46 (nudlist, PR 141); Visibility traversal has a different loop shape and address arithmetic. Next: type the object-index and float arrays and repair the shifted record address."
-
-[[parked]]
 function = "fn_8000F2B8"
 reason = "Best 40/116 (nudlist, PR 141); Camera bounds tests and packed-map loads differ. Next: preserve unordered float comparisons and reconstruct byte-width buffer traversal."
 
@@ -672,20 +664,12 @@ function = "fn_8000F65C"
 reason = "Best 64/121 (nudlist, PR 141); Scratch-frame size and two input-buffer walks differ. Next: recover the real scratch arrays instead of scalar stack placeholders."
 
 [[parked]]
-function = "fn_8000F8A8"
-reason = "Best 60/85 (nudlist, PR 141); Packed-map clear lengths and buffer pointer strides differ. Next: model the two buffer slots and signed rounding expressions."
-
-[[parked]]
 function = "fn_8000F9FC"
 reason = "Best 172/199 (nudlist, PR 141); Four instructions short with different argument/register allocation. Next: recover all stack arguments and type aligned allocation cursors."
 
 [[parked]]
 function = "fn_8000FD18"
 reason = "Best 61/130 (nudlist, PR 141); Stack temporaries and manager initialization loops differ. Next: use typed manager arrays and the corrected allocation-helper signature."
-
-[[parked]]
-function = "fn_8000FF20"
-reason = "Best 29/54 (nudlist, PR 141); Four instructions short and call argument setup differs. Next: recover the leading arguments and type the 8-byte command records."
 
 [[parked]]
 function = "fn_8000FFF8"
@@ -729,27 +713,7 @@ reason = "Best 288/343 (nudlist, PR 141); Diagnostic command decoder uses the wr
 
 [[parked]]
 function = "fn_80012514"
-reason = "Best 10/62 (nudlist, PR 141); Packed visibility comparison loop differs substantially and is six instructions short. Next: reconstruct byte arrays and preserve the count-register loop."
-
-[[parked]]
-function = "NuTexSetTextureStates"
-reason = "Best 86/115 (nudlist, PR 141); Scratch state layout and linked texture traversal differ. Next: reuse the GC-confirmed initialization helper layout and fix pointer increments."
-
-[[parked]]
-function = "fn_8001280C"
-reason = "Best 22/41 (nudlist, PR 141); Scene update traversal is two instructions long. Next: type the scene pointer array so each iteration advances four bytes."
-
-[[parked]]
-function = "fn_800128B0"
-reason = "Best 40/52 (nudlist, PR 141); Buffer-swap traversal is four instructions long. Next: type the scene pointer array and repair its increments and flag accesses."
-
-[[parked]]
-function = "fn_80012980"
-reason = "Best 25/39 (nudlist, PR 141); Manager slot lookup and loop address calculations differ. Next: model +0x50c as an array of pointers to count-plus-scene records."
-
-[[parked]]
-function = "fn_80012A1C"
-reason = "Best 21/38 (nudlist, PR 141); Equal instruction count but default-command field and call setup differ. Next: type the +0x4b4 command state and reset-helper argument."
+reason = "Best 44/62, 59 vs 62 instructions (nudlist_mtlbuf_s typed loop, feedback-eval sprint; candidate in work/fn_80012514/best_44of62.c). Target keeps three extra copies (mr r4,r9; mr r5,r0; mr r6,r0) for the two mark pointers and the current byte. Next: index marks[page][i] with a separate pointer temp, or an inline bit-apply helper."
 
 [[parked]]
 function = "fn_8002B54C"
