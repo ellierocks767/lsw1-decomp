@@ -419,3 +419,91 @@ void ConfigureAllCharacters(s32 arg0)
         }
     }
 }
+
+extern char lbl_801AB750[];
+extern char lbl_801AB75C[];
+
+static inline char *cfg_rev_find(char *buf, char *pos, char *str)
+{
+    s32 len = NuStrLen(str);
+    s32 idx = len - 1;
+    while (idx >= 0 && pos >= buf) {
+        if (*pos != str[idx--]) {
+            idx = len - 1;
+        }
+        pos--;
+    }
+    if (idx < 0) {
+        return pos + 1;
+    }
+    return NULL;
+}
+
+static inline s32 cfg_in_anim_block(char *buf, char *pos, char *startTag, char *endTag)
+{
+    s32 prevStart = (s32)cfg_rev_find(buf, pos, startTag);
+    s32 prevEnd = (s32)cfg_rev_find(buf, pos, endTag);
+    s32 nextStart = (s32)NuStrIStr(pos, startTag);
+    s32 nextEnd = (s32)NuStrIStr(pos, endTag);
+    if (prevStart != 0 && (prevEnd == 0 || prevEnd <= prevStart) &&
+        nextEnd != 0 && (nextStart == 0 || nextStart >= nextEnd)) {
+        return 1;
+    }
+    return 0;
+}
+
+static inline s32 cfg_parse_int(char *p, s32 *out)
+{
+    char buf[32];
+    s32 i = 0;
+    while ((p[i] >= '0' && p[i] <= '9') || (i == 0 && p[i] == '-')) {
+        buf[i] = p[i];
+        i++;
+    }
+    if (i == 0) {
+        return 0;
+    }
+    buf[i] = 0;
+    *out = NuAToI(buf);
+    return i;
+}
+
+static inline s32 cfg_parse_ints(char *p, s32 *out, s32 max)
+{
+    s32 count = 0;
+again:
+    if (count < max) {
+        s32 n = cfg_parse_int(p, &out[count]);
+        if (n != 0) {
+            p += n;
+            count++;
+            if (*p == ',') {
+                p++;
+                goto again;
+            }
+        }
+    }
+    return count;
+}
+
+void fn_80114874(char *arg0, char *arg1, u32 *arg2)
+{
+    s32 values[16];
+    char *p;
+    s32 count;
+    s32 i;
+
+    p = NuStrIStr(arg0, arg1);
+    if (p != NULL && !cfg_in_anim_block(arg0, p, lbl_801AB750, lbl_801AB75C)) {
+        p += NuStrLen(arg1);
+        count = cfg_parse_ints(p, values, 8);
+        if (count > 0) {
+            *arg2 = 0;
+            for (i = 0; i < count; i++) {
+                if ((u32)values[i] < 32) {
+                    *arg2 |= 1 << values[i];
+                }
+            }
+        }
+    }
+}
