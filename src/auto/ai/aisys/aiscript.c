@@ -3781,3 +3781,33 @@ s32 Action_NoShadows(void* sys, void* process, struct ai_action_packet_s* packet
     }
     return 1;
 }
+
+/* Name the trailing pools at their retail labels so objdiff keeps both the bytes and the relocations. */
+asm(".section .rodata\n"
+    ".type lbl_8019C668, @object\n"
+    ".size lbl_8019C668, 8\n"
+    "lbl_8019C668 = . - 40\n"
+    ".type lbl_8019C670, @object\n"
+    ".size lbl_8019C670, 4\n"
+    "lbl_8019C670 = . - 32\n"
+    ".type lbl_8019C674, @object\n"
+    ".size lbl_8019C674, 4\n"
+    "lbl_8019C674 = . - 28\n"
+    ".type lbl_8019C678, @object\n"
+    ".size lbl_8019C678, 4\n"
+    "lbl_8019C678 = . - 24\n"
+    ".type lbl_8019C67C, @object\n"
+    ".size lbl_8019C67C, 4\n"
+    "lbl_8019C67C = . - 20\n"
+    ".type lbl_8019C680, @object\n"
+    ".size lbl_8019C680, 4\n"
+    "lbl_8019C680 = . - 16\n"
+    ".type lbl_8019C684, @object\n"
+    ".size lbl_8019C684, 4\n"
+    "lbl_8019C684 = . - 12\n"
+    ".type lbl_8019C688, @object\n"
+    ".size lbl_8019C688, 4\n"
+    "lbl_8019C688 = . - 8\n"
+    ".type lbl_8019C68C, @object\n"
+    ".size lbl_8019C68C, 4\n"
+    "lbl_8019C68C = . - 4\n");

@@ -2929,3 +2929,7 @@ void fn_8011F124(void) {
         fn_8003B5F8();
     }
 }
+
+/* Retail .rodata 0x801ACB14..0x801ACB18: the low word of the trailing zero
+ * double. Four bytes or fewer would land in .sdata2. */
+static const u32 unk_801ACB14[1] __attribute__((section(".rodata"))) = { 0 };
