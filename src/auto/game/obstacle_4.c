@@ -3376,7 +3376,8 @@ void fn_800E6504(void) {
     fn_8006DBB8(lbl_802E1C74);
 }
 
-/* Retail .rodata 0x801A8DA4..0x801A8DF4 (stripped/unmatched pool). */
-static const u32 unk_801A8DA4[1] = {
+/* Retail .rodata 0x801A8DA4..0x801A8DA8: the word after fn_800E6394's 0.0f pool.
+ * Four bytes or fewer would land in .sdata2 and leave this TU short of 0x801A8DA8. */
+static const u32 unk_801A8DA4[1] __attribute__((section(".rodata"))) = {
     0,
 };
