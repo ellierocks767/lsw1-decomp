@@ -229,6 +229,41 @@ ProDG shapes that recur in near-misses (the sweep tries the first two as variant
   that a pointer-increment loop does not; `goto` to a label after `return 1;` places a
   `return 0` block out of line (`Action_RaceOpponent`, `Action_SetDoomedEscapeLocator`).
 
+### Mismatch classes
+
+```sh
+python3 tools/mismatch_classify.py fn_8000606C src/auto/nucore/nufpar.c
+python3 tools/mismatch_classify.py NAME src/UNIT.c --body work/NAME/try.c --json
+```
+
+Read the first divergent verifier row and its diagnosis before choosing a search.
+For scheduling, check independent statement order. For register or copy differences,
+check live ranges. For ABI differences, inspect argument setup and return use.
+JSON includes every window, two rows of context on each side, and a second alignment
+that ignores register numbers. Bounds are zero-based and end-exclusive. A moved
+instruction can span exact rows. Verified mappings count as exact. Unresolved
+mappings, competing explanations and unsupported instructions can prompt an
+abstention. Use [strict verification](#verifying-a-candidate) for acceptance.
+
+Hand check against `score_fn.py --diff` on 12 saved full-unit hillclimb candidates
+with ProDG 3.9.3 at `305c780b`. The first-window diagnoses were 10 right, 0 wrong
+and 2 abstentions. Splicing into a newer unit can change the result.
+
+| Candidate | Exact | First window | Assembly check |
+|---|---:|---|---|
+| fn_80052590 | 454/455 | scheduling | Flag initialization moved eight places earlier |
+| fn_80006398 | 291/294 | scheduling | Zero comparison moved past four operations |
+| fn_8000606C | 89/91 | scheduling | Same comparison delay in both reads |
+| fn_800CB8F0 | 284/287 | scheduling | Store and initialization moved before comparison |
+| fn_800902C0 | 350/351 | scheduling | Multiply moved across a call |
+| fn_800B3980 | 257/258 | scheduling | Float load moved before increment |
+| NuSpecialFind | 100/101 | scheduling | Three zero stores reordered |
+| NuGCutSceneSysPostBackgroundLoad | 18/19 | register | Same store uses r9 instead of r10 |
+| fn_8003A878 | 133/135 | register | Zero initialized in r0 instead of r10 |
+| fn_8010859C | 87/89 | abi | Call argument computed in r26 then copied into r3 |
+| fn_800456D8 | 62/63 | abstain | Unverified address mapping precedes a moved instruction |
+| fn_80012C44 | 45/47 | abstain | Updating store split into increment and store |
+
 ### Store and load order search
 
 When the only remaining difference is the order of independent stores or loads,
