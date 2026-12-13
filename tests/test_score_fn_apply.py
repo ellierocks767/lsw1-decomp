@@ -30,6 +30,7 @@ class ApplyTests(unittest.TestCase):
              mock.patch.object(score_fn.vf, "disassemble") as disassemble, \
              mock.patch.object(score_fn, "score", return_value=7), \
              mock.patch.object(score_fn, "commit_verified_match"), \
+             mock.patch.object(score_fn, "bench_note") as self.notes, \
              contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             score_fn.main(["f", str(self.source), "--body", str(self.body), "--apply", "--no-queue", *extra])
         disassemble.assert_not_called()
@@ -58,6 +59,34 @@ class ApplyTests(unittest.TestCase):
         text = self.run_score("MATCH", "--json")
         self.assertIn("g();", self.source.read_text())
         self.assertEqual(json.loads(text[:text.rindex("}") + 1])["verdict"], "MATCH")
+
+
+class BenchLoggingTests(ApplyTests):
+    """Automatic scorers pass --no-queue; their attempts must still reach the bench log
+    (the Astra run of 2026-12-11 logged 1 of 178 replay hypotheses)."""
+
+    def test_no_queue_still_logs_with_source_hash_and_phases(self):
+        self.run_score("MISMATCH")
+        (call,) = self.notes.call_args_list
+        self.assertEqual(call.args[:4], ("f", "MISMATCH", 3, 4))
+        self.assertFalse(call.kwargs["queue"])
+        self.assertRegex(call.kwargs["src"], r"^[0-9a-f]{16}$")
+        self.assertEqual(set(call.kwargs["phases"]), {"compile", "verify"})
+
+    def test_no_bench_logs_nothing(self):
+        self.run_score("MISMATCH", "--no-bench")
+        self.notes.assert_not_called()
+
+    def test_compile_error_is_logged_with_its_stage(self):
+        self.run_score("MATCH", compile_error="u.c:2: parse error")
+        (call,) = self.notes.call_args_list
+        self.assertEqual(call.args[1], "ERROR")
+        self.assertEqual(call.kwargs["stage"], "compile")
+
+    test_mismatch_names_verdict_and_score = None
+    test_compile_error_says_not_applied = None
+    test_unverified_match_does_not_apply = None
+    test_match_applies_with_and_without_json = None
 
 
 if __name__ == "__main__":

@@ -95,11 +95,12 @@ def log_paths(roots: list[Path] | None = None, cache: Path | None = None) -> lis
 
 
 def load_runs(paths: list[Path]) -> dict[str, list[dict]]:
-    """run id -> events, keeping the longest log when the same run appears twice."""
+    """run id -> events, keeping the longest log when the same run appears twice; attempts
+    repeated within a log (same event id) count once."""
     runs: dict[str, list[dict]] = {}
     for path in paths:
         try:
-            events = sb.load(path)
+            events = sprint_metrics.dedupe_events(sb.load(path))
         except (OSError, ValueError):
             continue
         start = next((e for e in events if e.get("kind") == "start"), None)

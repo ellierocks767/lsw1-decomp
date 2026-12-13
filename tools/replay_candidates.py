@@ -252,13 +252,22 @@ def replay(seeds, name, scorer, output, budget, callee=None):
     seen, attempts, ranked = set(), [], []
     output.mkdir(parents=True, exist_ok=True)
 
+    seeds_of = {}
+
     def attempt(origin, transform, text, parent=None):
         digest = hashlib.sha256(text.encode()).hexdigest()
         if digest in seen or len(seen) >= budget:
             return False
         seen.add(digest)
         begin = time.monotonic()
-        report = scorer(text, len(seen))
+        parent_hash = attempts[parent - 1]['sha256'] if parent else None
+        seed_hash = seeds_of.get(parent_hash, parent_hash) if parent_hash else digest
+        seeds_of[digest] = seed_hash
+        context = {'LSW1_BENCH_TRANSFORM': transform, 'LSW1_BENCH_ORIGIN': origin,
+                   'LSW1_BENCH_SEED': seed_hash[:16]}
+        if parent_hash:
+            context['LSW1_BENCH_PARENT'] = parent_hash[:16]
+        report = scorer(text, len(seen), context)
         record = dict(origin=origin, transform=transform, sha256=digest,
                       seconds=round(time.monotonic() - begin, 3), parent=parent)
         for key in ('score', 'verdict', 'exact_insns', 'target_insns', 'error'):
@@ -369,9 +378,9 @@ def main():
     extra = ['--no-queue', *order_search.compiler_args(None, source)]
     output = ROOT / 'work' / 'replay' / args.name
     with tempfile.TemporaryDirectory() as tmp, order_search.search_workers(1) as workers:
-        def score(text, index):
+        def score(text, index, context=None):
             return order_search.score_source(args.name, text, extra, Path(tmp), index,
-                                             'replay_candidates', workers=workers)
+                                             'replay_candidates', workers=workers, context=context)
         result = replay(seeds(), args.name, score, output, args.limit, args.callee)
     rows = result['attempts']
     print(args.name, len(rows), 'attempts', result['seconds'], 'seconds', skipped)

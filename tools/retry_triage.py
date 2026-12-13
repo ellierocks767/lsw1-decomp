@@ -82,7 +82,9 @@ def score(record, run, label, body=None, source=None):
         raise RuntimeError("retry compile budget exhausted")
     record["compiles_dispatched"] += 1
     save(run / "decision.json", record)
-    completed = subprocess.run(command, capture_output=True, text=True)
+    completed = subprocess.run(command, capture_output=True, text=True,
+                               env=dict(os.environ, LSW1_BENCH_SOURCE=os.environ.get("LSW1_BENCH_SOURCE")
+                                        or "retry_triage"))
     (run / f"{label}.stderr").write_text(completed.stderr)
     report = json.loads(completed.stdout) if completed.stdout else None
     if report is None:

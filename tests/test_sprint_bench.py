@@ -88,5 +88,104 @@ class BenchTests(unittest.TestCase):
         self.assertEqual(archived.read_text(), self.events.read_text())
 
 
+def _append_many(args):
+    path, n, tag = args
+    from tools import sprint_bench
+    for i in range(n):
+        sprint_bench.append("score", path=Path(path), name=f"f{tag}", verdict="MISMATCH", exact=i, target=99,
+                            id=f"{tag}-{i}", src=f"{tag:0>8}{i:0>8}")
+
+
+class FeedbackLoopTests(BenchTests):
+    """Instrumentation for docs/matching_feedback_loop.md: dedup, provenance, reconciliation."""
+
+    def score(self, now, name, verdict, exact, target=10, **kw):
+        sb.append("score", path=self.events, now=now, name=name, verdict=verdict, exact=exact,
+                  target=target, **kw)
+
+    def test_concurrent_appends_are_whole_lines(self):
+        from concurrent.futures import ProcessPoolExecutor
+        sb.start("m", "conc", launched_at=None, now=1000)
+        with ProcessPoolExecutor(4) as pool:
+            list(pool.map(_append_many, [(str(self.events), 200, t) for t in "abcd"]))
+        events = sb.load(self.events)
+        self.assertEqual(len(events), 801)
+        self.assertEqual(sb.summarize(events)["attempts"], 800)
+
+    def test_torn_line_is_skipped(self):
+        sb.start("m", "torn", launched_at=None, now=1000)
+        with self.events.open("a") as fh:
+            fh.write('{"kind": "score", "t": 10')
+        self.assertEqual(len(sb.load(self.events)), 1)
+
+    def test_duplicate_ids_count_once_and_sources_split(self):
+        sb.start("m", "dup", launched_at=None, now=1000)
+        self.score(1010, "a", "MISMATCH", 8, id="x1", source="manual", src="s1", phases={"compile": 1.5, "verify": 0.5})
+        self.score(1010, "a", "MISMATCH", 8, id="x1", source="manual", src="s1", phases={"compile": 1.5, "verify": 0.5})
+        self.score(1020, "a", "MATCH", 10, id="x2", source="replay", src="s2", transform="swap", phases={"compile": 2})
+        sb.append("cache", path=self.events, now=1030, name="b", verdict="MATCH", exact=5, target=5, source="sweep")
+        s = sb.summarize(sb.load(self.events))
+        self.assertEqual((s["attempts"], s["compiler_calls"], s["cache_hits"]), (2, 2, 1))
+        self.assertEqual(s["by_source"]["replay"]["matches"], 1)
+        self.assertEqual(s["by_source"]["sweep"]["cache_hits"], 1)
+        self.assertEqual(s["score_phase_seconds"], {"compile": 3.5, "verify": 0.5})
+        self.assertEqual(s["first_match"], {"name": "a", "source": "replay", "transform": "swap"})
+        self.assertEqual(s["first_match_seconds"], 20.0)
+        f = s["functions"]["a"]
+        self.assertEqual((f["first"], f["best"], f["distinct_sources"], f["provenance"]),
+                         ([8, 10], [10, 10], 2, "automated"))
+        self.assertEqual(s["tokens"]["coverage"], "unknown: no provider usage imported")
+
+    def test_abandoned_time_and_verified_provenance(self):
+        sb.start("m", "prov", launched_at=None, now=1000)
+        self.score(1100, "won", "MATCH", 10, source="manual")
+        self.score(1400, "lost", "MISMATCH", 9)
+        self.score(1500, "lost", "MISMATCH", 9)
+        sb.append("verify", path=self.events, now=1600, name="won", ok=True, bytes=40, provenance="manual")
+        sb.append("verify", path=self.events, now=1600, name="ghost", ok=True, bytes=12, provenance="unlogged")
+        s = sb.summarize(sb.load(self.events))
+        self.assertEqual(s["functions"]["lost"]["abandoned_seconds"], 400.0)
+        self.assertEqual(s["functions"]["won"]["abandoned_seconds"], 0.0)
+        self.assertEqual(s["first_verified_seconds"], 600.0)
+        self.assertEqual(s["verified_without_logged_match"], ["ghost"])
+
+    def test_provider_usage_replaces_unknown_tokens(self):
+        sb.start("m", "tok", launched_at=None, now=1000)
+        usage = {"input_tokens": 5, "coverage": "1 imported runs only; other usage unknown"}
+        self.assertEqual(sb.summarize(sb.load(self.events), usage)["tokens"]["input_tokens"], 5)
+
+    def test_reconcile_against_replay_report_and_ledger(self):
+        import hashlib, os
+        from datetime import datetime, timezone
+        sb.start("m", "rec", launched_at=None, now=1000)
+        h1, h2, h3 = (hashlib.sha256(t).hexdigest() for t in (b"one", b"two", b"three"))
+        self.score(1100, "fn", "MISMATCH", 8, src=h1[:16], source="replay")
+        self.score(1200, "fn", "MISMATCH", 8, src=h3[:16], source="hillclimb")
+        sb.append("verify", path=self.events, now=1300, name="fn", ok=True, provenance="unlogged")
+        report = self.dir / "report.json"
+        report.write_text(json.dumps({"name": "fn", "attempts": [{"sha256": h1}, {"sha256": h2}]}))
+        os.utime(report, (1150, 1150))
+        ledger = self.dir / "ledger"
+        ledger.mkdir()
+        stamp = datetime.fromtimestamp(1200, timezone.utc).isoformat()
+        (ledger / "0001.json").write_text(json.dumps({"function": "fn", "timestamp": stamp, "returncode": 1,
+                                                     "sources": {"src/u.c": {"sha256": h3}}}))
+        old = datetime.fromtimestamp(10, timezone.utc).isoformat()
+        (ledger / "0002.json").write_text(json.dumps({"function": "fn", "timestamp": old, "returncode": 1,
+                                                     "sources": {"src/u.c": {"sha256": h2}}}))
+        r = sb.reconcile(sb.load(self.events), [report], [ledger])
+        self.assertEqual(r["replay"], {"expected": 2, "logged": 1, "missing": [f"fn:{h2[:16]}"]})
+        self.assertEqual(r["hillclimb"], {"expected": 1, "logged": 1, "missing": []})
+        self.assertEqual(r["verified_without_logged_match"], ["fn"])
+        self.assertFalse(r["ok"])
+
+    test_events_before_start_are_dropped = None
+    test_startup_split_and_throughput = None
+    test_finish_writes_a_comparable_summary = None
+    test_promotion_yield_per_hour = None
+    test_lane_bytes_and_open_run = None
+    test_finish_keeps_parked_names_and_archives_events = None
+
+
 if __name__ == "__main__":
     unittest.main()

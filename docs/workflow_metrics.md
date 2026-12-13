@@ -36,37 +36,64 @@ to show.
 | Event | Written by | Fields |
 |---|---|---|
 | `start` | `sprint_bench.py start` (via `kickoff.py --start`) | `run_id`, `model`, `item`, `lane` |
-| `score` | `score_fn.py` on every attempt, while a run is open | `name`, `verdict` (MATCH, MISMATCH, ERROR), `exact`, `target`; from 2026-11-13 also `source`, `seconds`, `codegen` |
+| `score` | `score_fn.py` on every attempt, while a run is open, with or without `--no-queue` (from 2026-12-12) | `name`, `verdict` (MATCH, MISMATCH, ERROR), `exact`, `target`; from 2026-11-13 also `source`, `seconds`, `codegen`; from 2026-12-12 also `id`, `src`, `compiler`, `queue`, `phases`, `score`, `exit`, `stage`, lineage and `mismatch_class` |
+| `cache` | `sweep.py` when it reuses a cached score verdict (no compiler call) | `name`, `verdict`, `exact`, `target`, `source` |
 | `time` | `sprint_bench.py time LABEL -- CMD`, the finish build | `label`, `seconds` |
+| `verify` | `sprint_finish.py`, one per queued function (from 2026-12-12) | `name`, `ok`, `bytes`, `provenance` (pre-existing, automated, manual, unlogged, failed) |
 | `finish` | `sprint_finish.py` | `verified`, `new_verified(_bytes)` ([gap 10](workflow_gaps.md#10-verification-counts-were-mistaken-for-new-progress)), `parked`, `active_seconds`; from 2026-11-13 also `parked_names`, `deferred_names` |
 
-The new `score` fields work as follows:
+The `score` fields work as follows:
 
-- `source` is `manual` unless a search tool set `LSW1_BENCH_SOURCE`.
-  `variant_search.py` and `order_search.py` set it, so search attempts are kept apart
-  from hand edits.
-- `seconds` is `score_fn.py`'s wall time.
+- `source` is `manual` unless a tool set `LSW1_BENCH_SOURCE`: `variant_search`,
+  `order_search`, `replay_candidates`, `sweep`, `sweep_report`, `retry_triage`,
+  `permuter`, `hillclimb`, `kickoff_resume` and `float_probe`. Hand-written candidates
+  (`manual`, `hillclimb`) make a win **manual**; every other source makes it **automated**.
+- `seconds` is `score_fn.py`'s wall time; `phases` splits it into `compile` and `verify`.
 - `codegen` is the first 12 hex digits of the SHA-1 of the compiled function's bytes.
   Two candidates with the same hash are one hypothesis to the compiler.
+- `id` is a random 12-hex attempt id. Summaries and `workflow_metrics.py` count an id once,
+  so a log merged from copies does not double-count.
+- `src` is the first 16 hex digits of the SHA-256 of the exact compiled text. Replay
+  reports and hillclimb ledgers store the full hash, which is what `reconcile` matches.
+- `seed`, `parent`, `transform` and `origin` come from `LSW1_BENCH_SEED`, `_PARENT`,
+  `_TRANSFORM` and `_ORIGIN`; `replay_candidates.py` sets them for each candidate.
+- `stage` is `compile` or `verify` on an ERROR; `mismatch_class` is the first
+  divergence's class from `tools/mismatch_classify.py`, or absent when it abstains.
+- `--no-bench` skips logging for one call, and `LSW1_BENCH_OFF=1` turns logging off for
+  a process tree (unit tests that drive the real scorers set it).
 
 The events have limits:
 
-- A score event with `target` 0 and no ERROR is a unit-test stub (the old
-  `test_no_queue_skips_queue_mutation_after_verifying` wrote `f MATCH 0 0` into open
-  runs; it is patched out now). It is not counted.
-- Sweep scoring uses `--no-queue` and writes no events. Sweep matches therefore do not
-  appear here; `sweep_report.py` measures them.
-- Hillclimb ledgers and permuter runs are not read. Hillclimb scores through
-  `score_fn.py` or `verify_fn.py`, so its candidate attempts are already logged.
+- A score event with `target` 0 and no ERROR is a unit-test stub. It is not counted.
+- Before 2026-12-12 `--no-queue` also suppressed the event, so replay, sweep, retry and
+  permuter attempts are missing from older logs. The 2026-12-11 replay run logged 6 of
+  at least 184 attempts, and its first match read null despite 3 wins.
+- Permuter runs are not read beyond their base score.
 - Farm model-suggestion rounds are not bench events. `tools/farm_suggest.py` appends
   `suggest` lines to the farm `yield.log`, and `farm_yield.history` reads them. Park
   recovery moves when a later run matches one of those functions; the `suggest` line
   is the before/after record for that hook. The unattended farm does not write them.
-- An event's `MATCH` is `score_fn.py`'s strict verdict at the time. It is not the final
-  `sprint_finish.py` verification.
+- An event's `MATCH` is `score_fn.py`'s strict verdict at the time. The `verify` event
+  is the final `sprint_finish.py` verification.
+- Tokens are reported only from imported provider usage (`sprint_finish.py --usage`).
+  Without it the summary says `unknown`.
 
 Metrics that need a field older logs lack read as **unknown**. Logs written before
 2026-11-13 lack those fields, and the tool never estimates the value.
+
+## Run summary and reconciliation
+
+`sprint_bench.py report` (and the summary `finish` saves) gives `compiler_calls`,
+`cache_hits`, `duplicate_attempts`, `by_source`, `score_phase_seconds`, `first_match`
+(name, source and transform), `first_verified_seconds`, `verified_without_logged_match`,
+`abandoned_seconds` and a `functions` table. That table lists each function's first and
+best score, attempts, calls, errors, distinct sources and codegen, first match, provenance,
+and active or abandoned seconds. Active time goes to the function whose event ends each
+capped gap.
+
+`sprint_bench.py reconcile --replay work/replay/*/report.json --ledger LEDGER_DIR` checks
+the log against those independent records within the run's time window. It exits 1 and
+lists the hashes or names it cannot pair.
 
 ## Metrics
 

@@ -67,7 +67,10 @@ void f() {
         source = 'void f() { if (!flag) { x = 1; } else { x = 0; } }'
         seeds = [('bad', 'bad'), ('farm', source), ('duplicate', source)]
 
-        def score(text, index):
+        contexts = []
+
+        def score(text, index, context):
+            contexts.append(context)
             if text == 'bad':
                 return dict(verdict='ERROR', error='missing declaration')
             if text == source:
@@ -79,6 +82,12 @@ void f() {
             report = replay.replay(seeds, 'f', score, path, 4)
             self.assertEqual(report['best'], 3)
             self.assertEqual(report['attempts'][2]['parent'], 2)
+            # Lineage reaches the bench event: the derived candidate names its parent and seed.
+            parent = report['attempts'][1]['sha256'][:16]
+            self.assertEqual(contexts[2]['LSW1_BENCH_PARENT'], parent)
+            self.assertEqual(contexts[2]['LSW1_BENCH_SEED'], parent)
+            self.assertEqual(contexts[2]['LSW1_BENCH_TRANSFORM'], report['attempts'][2]['transform'])
+            self.assertNotIn('LSW1_BENCH_PARENT', contexts[0])
             self.assertIn('(x = flag) == 0', (path / 'best.c').read_text())
             self.assertEqual(json.loads((path / 'report.json').read_text()), report)
             self.assertIsNone(replay.replay(seeds, 'f', score, path, 1)['best'])

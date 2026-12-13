@@ -67,6 +67,23 @@ import sprint_bench as sb  # noqa: E402
 import sprint_finish as sf  # noqa: E402
 import sprint_metrics as metrics  # noqa: E402
 
+
+import contextlib  # noqa: E402
+
+
+@contextlib.contextmanager
+def bench_source(label: str):
+    """Tag in-process score_fn attempts so bench logs keep kickoff probes apart from hand edits."""
+    previous = os.environ.get("LSW1_BENCH_SOURCE")
+    os.environ["LSW1_BENCH_SOURCE"] = previous or label
+    try:
+        yield
+    finally:
+        if previous is None:
+            os.environ.pop("LSW1_BENCH_SOURCE", None)
+        else:
+            os.environ["LSW1_BENCH_SOURCE"] = previous
+
 ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / "build" / "GL5E4F"
 BLOCKERS = ROOT / "docs" / "sweep_blockers.md"
@@ -1177,7 +1194,7 @@ def resume_target(name: str, source: str, body: str | None, float_probe: Path | 
     score = [sys.executable, "tools/score_fn.py", name, source, "--no-queue", "--json"]
     if body:
         score += ["--body", body]
-    with redirect_stdout(StringIO()) as output:
+    with redirect_stdout(StringIO()) as output, bench_source("kickoff_resume"):
         status = score_fn.main(score[2:])
     if status not in (EXIT_MATCH, EXIT_MISMATCH, EXIT_UNVERIFIED):
         return EXIT_ERROR
@@ -1249,7 +1266,8 @@ def run_float_probe(name: str, source: Path, body: Path | None, output: Path, se
                "--compiler", "prodg", "-I", str(source.resolve().parent)]
     print("Float probe: " + ", ".join(f"{label} = {literal}" for label, literal in evidence.items()))
     print(f"Probe command: {shlex.join(command)}")
-    with redirect_stdout(StringIO()) as result, redirect_stderr(StringIO()) as diagnostics:
+    with redirect_stdout(StringIO()) as result, redirect_stderr(StringIO()) as diagnostics, \
+            bench_source("float_probe"):
         status = score_fn.main(command[2:])
     report = json.loads(result.getvalue()) if result.getvalue() else {"verdict": "ERROR"}
     if diagnostics.getvalue():
