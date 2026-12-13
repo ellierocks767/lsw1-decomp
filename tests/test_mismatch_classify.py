@@ -111,6 +111,10 @@ class ClassificationTests(unittest.TestCase):
         self.reject("operand-order", [CMP, BLT], [CMP_SWAP, BLT])
         self.reject("operand-order", [0x7c642850], [0x7c652050])  # subf
 
+    def test_two_instruction_deletion_is_not_a_compare_pair(self):
+        self.check("copy", [MR, FMR, BLR], [BLR])
+        self.check("semantic-unknown", [CMP, BLT], [CMP_SWAP])
+
     def test_branch_shape(self):
         self.check("branch-shape", [BEQ], [BNE])
         self.check("branch-shape", [BEQ], [BEQ + 4])

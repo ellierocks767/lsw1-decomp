@@ -207,7 +207,7 @@ def _swapped(x, y):
 
 
 def _compare_swap(a, b):
-    if len(a) != 2 or not _swapped(a[0], b[0]):
+    if len(a) != 2 or len(b) != 2 or not _swapped(a[0], b[0]):
         return False
     if a[0].mnemonic not in ("cmpw", "cmplw", "fcmpu", "fcmpo"):
         return False
