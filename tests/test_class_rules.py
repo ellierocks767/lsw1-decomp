@@ -115,9 +115,11 @@ class RuleTests(unittest.TestCase):
                 self.assertFalse(first.cached)
                 self.assertTrue(again.cached)
                 self.assertEqual(again.lines, {3})
+                # Two functions in one unit text never share an entry.
+                self.assertFalse(cr.diagnose(SOURCE, "g", Path("u.c"), cache).cached)
                 with mock.patch.object(cr, "_tool_hash", return_value="changed"):
                     self.assertFalse(cr.diagnose(SOURCE, "f", Path("u.c"), cache).cached)
-            self.assertEqual(len(calls), 2)
+            self.assertEqual(len(calls), 3)
 
 
 class BeamTests(unittest.TestCase):

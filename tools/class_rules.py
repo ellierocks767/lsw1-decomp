@@ -94,9 +94,9 @@ def _tool_hash() -> str:
 def diagnose(text: str, name: str, unit_source: Path, cache: Path | None = CACHE_DIR) -> Diagnosis:
     """One `-gstabs` compile, verify and classification of TEXT (a full unit).
 
-    The cache key covers the text, the unit path (include directory) and these tools, so a
-    classifier or verifier change invalidates every entry."""
-    key = hashlib.sha256("\0".join((text, str(unit_source), _tool_hash())).encode()).hexdigest()
+    The cache key covers the function, the text, the unit path (include directory) and these
+    tools, so a classifier or verifier change invalidates every entry."""
+    key = hashlib.sha256("\0".join((name, text, str(unit_source), _tool_hash())).encode()).hexdigest()
     if cache is not None:
         hit = cache / f"{key}.json"
         if hit.is_file():
