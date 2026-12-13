@@ -159,31 +159,23 @@ s32 NuFParGetWord(struct nufpar_s* p)
     s32 len;
     s32 quoted;
     s32 found = 0;
-    s8* line;
-    u8* lineBuf;
-    s8* word;
-    u8* wordBuf;
     if (p->isUtf16) {
         len = fn_80006830(p);
     } else {
-        line = (s8*)p->line.b;
-        lineBuf = p->line.b;
-        word = (s8*)p->word.b;
-        wordBuf = p->word.b;
         len = 0;
         quoted = 0;
         lbl_8040A2C4 = p->linePos;
         do {
             s8 c;
-            if (lineBuf[p->linePos & 0x1ff] == 0) break;
-            c = line[p->linePos];
+            if (p->line.b[p->linePos & 0x1ff] == 0) break;
+            c = (s8)p->line.b[p->linePos];
             switch (c) {
                 case ' ':
                 case ',':
                 case '\t':
                     if (!quoted) {
                         if (len != 0) {
-                            word[len & 0x1ff] = 0;
+                            p->word.b[len & 0x1ff] = 0;
                             return len;
                         }
                         break;
@@ -193,14 +185,14 @@ s32 NuFParGetWord(struct nufpar_s* p)
                         quoted = 1 - quoted;
                         found = 1;
                     } else {
-                        word[len & 0x1ff] = c;
+                        p->word.b[len & 0x1ff] = c;
                         len++;
                     }
                     break;
             }
             p->linePos++;
         } while (!found || quoted != 0 || len != 0);
-        wordBuf[len & 0x1ff] = 0;
+        p->word.b[len & 0x1ff] = 0;
     }
     return len;
 }
@@ -416,30 +408,18 @@ extern void (*lbl_80407A90)(struct nufpar_s*);
 s32 NuWaterRender(struct nufpar_s* p)
 {
     char word[64];
-    s32 i, j;
-    s32 pos;
-    struct nufpcom_s** tables;
+    s32 i;
     if (p->isUtf16) NuUnicodeToAscii(word, p->word.w);
     else NuStrCpy(word, (char*)p->word.b);
-    if (word[0]) {
-        if (word[0] != ';') goto commands;
-        goto done;
-success:
-        ((struct nufpcom_s*)(j + (u32)tables[p->commandPos]))->function(p);
-        return 1;
-commands:
-        if ((pos = p->commandPos) >= 0) {
-            tables = p->commandStack;
-            if (tables[pos][0].name) {
-                i = 0; j = 0;
-                do {
-                    if (!strcasecmp(((struct nufpcom_s*)(j + (u32)tables[p->commandPos]))->name, word)) goto success;
-                    i += 8; j += 8;
-                } while (((struct nufpcom_s*)(i + (u32)tables[p->commandPos]))->name);
+    if (!word[0] || word[0] == ';') return 0;
+    if (p->commandPos >= 0) {
+        for (i = 0; p->commandStack[p->commandPos][i].name; i++) {
+            if (!strcasecmp(p->commandStack[p->commandPos][i].name, word)) {
+                p->commandStack[p->commandPos][i].function(p);
+                return 1;
             }
         }
-        if (lbl_80407A90) lbl_80407A90(p);
     }
-done:
+    if (lbl_80407A90) lbl_80407A90(p);
     return 0;
 }

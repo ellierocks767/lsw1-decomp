@@ -219,3 +219,28 @@ a default search budget is not a limit on the agent's task.
   [C matching](code_matching_workflow.md#promotion).
 - Donor C is evidence. A function counts only after it matches with this
   game's compiler.
+
+### Replay parked candidates
+
+Run `python3 tools/replay_candidates.py NAME UNIT` with a unit such as
+`auto/gamelib/gcutscn`. The command rescans this target's hillclimb snapshots,
+local and shared sweep drafts and permuter farm sources. It compiles distinct
+bodies in the current C unit, keeping helper declarations from single-insertion
+ledger entries when their base commit is available. It also tries retail address
+order for appended drafts. Missing declarations and stale types can still cause
+compile errors. Use repeated `--seed FILE` arguments for explicit full units
+instead of discovery.
+
+The default budget of 16 distinct sources includes seeds. Use `--limit N` to
+change it. The search tests disjoint pointer lifetimes, direct pointer uses,
+single-bit copies and flag reuse. Add `--callee NAME` to try adjacent integer
+and floating-point argument swaps across a simple prototype and its calls.
+Review the resulting types, scope, side effects and every affected caller.
+The search uses textual patterns and can generate invalid C.
+
+Read `work/replay/NAME/report.json` for origins, transformations, parent
+attempt numbers, source hashes, scores, errors and elapsed seconds. A scored
+run saves the best full unit as `best.c` beside it. Copy out anything needed
+before rerunning. A scorer MATCH is a candidate. Review and port the change,
+then run the normal full-unit strict verification and promotion checks.
+Record automated matches separately from manual edits and retrospective tests.

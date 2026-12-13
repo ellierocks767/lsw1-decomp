@@ -29,6 +29,7 @@ class ApplyTests(unittest.TestCase):
              mock.patch.object(score_fn.vf, "verify", return_value=verified), \
              mock.patch.object(score_fn.vf, "disassemble") as disassemble, \
              mock.patch.object(score_fn, "score", return_value=7), \
+             mock.patch.object(score_fn, "commit_verified_match"), \
              contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             score_fn.main(["f", str(self.source), "--body", str(self.body), "--apply", "--no-queue", *extra])
         disassemble.assert_not_called()
