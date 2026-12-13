@@ -138,11 +138,11 @@ s32 NuDatFileSeek(struct nudathdr_s* ndh, char* name);
 
 extern struct nufileentry_s lbl_8030FE80[];
 extern struct nufileentry_s* lbl_80407A68;
+extern struct BlockInfo lbl_801FD080[];
 extern struct nufileslot_s lbl_80200080[];
 extern struct nufilebuffer_s lbl_802005A8[];
 extern struct numemfile_s lbl_803120C0[];
 extern struct nudatfile_s lbl_80312250[];
 extern struct nudathdr_s* lbl_80407A4C;
-extern struct BlockInfo lbl_801FD080[];
 
 #endif

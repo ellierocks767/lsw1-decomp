@@ -23,8 +23,12 @@ s32 VIWaitForRetrace();
 s32 fn_80038210();
 extern s32 fn_8000A724[];
 extern s32 lbl_8018E3A0[];
-extern s32 lbl_80207DC0[];
 /* .bss: retail range, address order (tools/bss_promote.py) */
+u8 lbl_80205AC0[0x1000] __attribute__((section(".bss")));
+u8 lbl_80206AC0[0x1000] __attribute__((section(".bss")));
+struct nudvdfile_s lbl_80207AC0[0x260 / sizeof(struct nudvdfile_s)] __attribute__((section(".bss")));
+struct nudir_s lbl_80207D20[0xA0 / sizeof(struct nudir_s)] __attribute__((section(".bss")));
+s32 lbl_80207DC0[0xC / sizeof(s32)] __attribute__((section(".bss")));
 s32 lbl_80207DCC[0x2024 / sizeof(s32)] __attribute__((section(".bss")));
 s32 lbl_80209DF0[0x318 / sizeof(s32)] __attribute__((section(".bss")));
 s32 lbl_8020A108[0x38 / sizeof(s32)] __attribute__((section(".bss")));

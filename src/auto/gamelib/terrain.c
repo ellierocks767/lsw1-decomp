@@ -364,7 +364,12 @@ extern terrainwallpt_s *lbl_8040A5B4;
 extern s32 lbl_8040A5B8;
 extern terrainpoly_s *lbl_8040A5BC;
 extern s32 lbl_8040A5E8;
-extern terrainsphere_s lbl_802B13B4[];
+/* .bss: retail range, address order (tools/bss_promote.py) */
+static u8 lbl_802B1374[0x40] __attribute__((section(".bss")));
+terrainsphere_s lbl_802B13B4[0x100 / sizeof(terrainsphere_s)] __attribute__((section(".bss")));
+static u8 lbl_802B14B4[0x40] __attribute__((section(".bss")));
+static u8 lbl_802B14F4[0x10] __attribute__((section(".bss")));
+u8 lbl_802B1504[0x64] __attribute__((section(".bss")));
 
 s32 fn_80052590(terrainpoly_s *, f32, f32, f32, f32);
 void fn_80052CAC(void);
@@ -419,10 +424,6 @@ extern u8 *lbl_804083A4;
 extern u8 *lbl_8040A5F0;
 
 
-extern u8 lbl_802B1504[];
-extern u8 lbl_802B1565[];
-extern u8 lbl_802B1566[];
-extern u8 lbl_802B1567[];
 extern u8 *lbl_8040A594;
 extern s32 lbl_8040A5A0;
 
@@ -1420,15 +1421,15 @@ void fn_8005592C(void)
         }
         flag = lbl_8040AE5C->hit_poly->unk61;
         if (flag != 0) {
-            lbl_802B1565[0] = flag;
+            lbl_802B1504[0x61] = flag;
         }
         flag = lbl_8040AE5C->hit_poly->flags;
         if (flag != 0) {
-            lbl_802B1566[0] = flag;
+            lbl_802B1504[0x62] = flag;
         }
         flag = lbl_8040AE5C->hit_poly->unk63;
         if (flag != 0) {
-            lbl_802B1567[0] = flag;
+            lbl_802B1504[0x63] = flag;
         }
     }
     index = lbl_8040AE5C->unk6c;

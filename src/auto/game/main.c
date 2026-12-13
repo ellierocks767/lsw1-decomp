@@ -88,7 +88,17 @@ void fn_80043328();
 void fn_80043D8C();
 void fn_80067114(void *);
 void *memset();
-extern s8 lbl_802D9F18[];
+/* .bss: retail range, address order (tools/bss_promote.py) */
+/* Thread stacks (0x10000, 0x800) passed by top byte (&stack[size - 1]) to OSCreateThread. */
+static u8 lbl_802C4EF8[0x10000] __attribute__((aligned(8), section(".bss")));
+static u8 lbl_802D4EF8[0x800] __attribute__((section(".bss")));
+s32 lbl_802D56F8[0x318 / sizeof(s32)] __attribute__((section(".bss")));
+s32 lbl_802D5A10[0x318 / sizeof(s32)] __attribute__((section(".bss")));
+s32 lbl_802D5D28[0x20 / sizeof(s32)] __attribute__((section(".bss")));
+s32 lbl_802D5D48[0xC / sizeof(s32)] __attribute__((section(".bss")));
+s32 lbl_802D5D54[0x40 / sizeof(s32)] __attribute__((section(".bss")));
+s32 lbl_802D5D94[0x4184 / sizeof(s32)] __attribute__((section(".bss")));
+s8 lbl_802D9F18[0x101] __attribute__((section(".bss")));
 extern s8 *lbl_80408F94;
 extern s32 lbl_8040AF9C;
 
@@ -108,8 +118,6 @@ extern s32 lbl_8040AF98;
 
 void OSResumeThread(s32 *);
 void OSSuspendThread(s32 *);
-extern s32 lbl_802D56F8[];
-extern s32 lbl_802D5A10[];
 
 s32 NuFileExists(void *);
 s32 fn_80065C14(char *, s32);
@@ -147,17 +155,11 @@ void OSInitSemaphore(s32 *, s32);
 void OSResumeThread(s32 *);
 s32 fn_8009D41C(void);
 s32 fn_8009D4CC(void);
-extern s32 lbl_802D4EF7[];
-extern s32 lbl_802D56F7[];
-extern s32 lbl_802D5D28[];
-extern s32 lbl_802D5D48[];
-extern s32 lbl_802D5D54[];
 extern s32 lbl_80408E78;
 
 void OSSendMessage(void *, void *, s32);
 void OSWaitSemaphore(void *);
 void *memcpy();
-extern s32 lbl_802D5D94[];
 extern s32 lbl_80408E7C;
 extern s32 lbl_80408E80;
 
@@ -782,8 +784,8 @@ void fn_8009D23C(void) {
 
     if (lbl_80408E78 == 0) {
         lbl_80408E78 = 1;
-        OSCreateThread(lbl_802D56F8, fn_8009D41C, 0, lbl_802D4EF7, 0x10000, 0x14, 0);
-        OSCreateThread(lbl_802D5A10, fn_8009D4CC, 0, lbl_802D56F7, 0x800, 0x14, 0);
+        OSCreateThread(lbl_802D56F8, fn_8009D41C, 0, &lbl_802C4EF8[0xFFFF], 0x10000, 0x14, 0);
+        OSCreateThread(lbl_802D5A10, fn_8009D4CC, 0, &lbl_802D4EF8[0x7FF], 0x800, 0x14, 0);
         OSInitMessageQueue(lbl_802D5D28, lbl_802D5D54, 0x10);
         OSInitSemaphore(lbl_802D5D48, 0x10);
         OSResumeThread(lbl_802D5A10);

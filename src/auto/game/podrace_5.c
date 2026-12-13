@@ -1711,3 +1711,6 @@ void fn_801501C8(s32 arg0) {
 
 /* Retail .rodata 0x801AFF6C: an unreferenced word before the deferred PodraceLoadLapSettings pool. */
 static const u32 __attribute__((section(".rodata"))) unk_801AFF6C[1] = { 0 };
+
+/* .bss: retail range, address order (tools/bss_promote.py) */
+static u8 lbl_802E9C28[0xC] __attribute__((section(".bss")));

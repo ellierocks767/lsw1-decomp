@@ -10,7 +10,7 @@ Sections:
 
 auto/nucore/nufile_1.c:
 	.text       start:0x800034A0 end:0x800056E0
-	.bss        start:0x802005A8 end:0x802015C8
+	.bss        start:0x801FD080 end:0x802015C8
 
 nucore/nufile_size.c:
 	.text       start:0x800056E0 end:0x80005764
@@ -57,7 +57,7 @@ nucore/ngc/nuerror_ngc.c:
 
 auto/nucore/ngc/nufile_ngc_1.c:
 	.text       start:0x800099D4 end:0x8000A3D0
-	.bss        start:0x80207DCC end:0x8020A140
+	.bss        start:0x80205AC0 end:0x8020A140
 
 nucore/nufile_exists.c:
 	.text       start:0x8000A3D0 end:0x8000A40C
@@ -259,6 +259,7 @@ auto/gamelib/glutils.c:
 auto/gamelib/ngc/saveload.c:
 	.text       start:0x80040B4C end:0x80042F58
 	.rodata     start:0x80193898 end:0x80193D68
+	.bss        start:0x80289560 end:0x80299C20
 
 auto/nusound3/ngc/nusound.c:
 	.text       start:0x80042F58 end:0x800451B4
@@ -272,6 +273,7 @@ auto/nusound3/ngc/NGCSound.c:
 auto/nusound3/ngc/NGCStreaming.c:
 	.text       start:0x8004605C end:0x80047384
 	.rodata     start:0x80194370 end:0x80194498
+	.bss        start:0x802B0C20 end:0x802B10C0
 
 auto/nusound3/ngc/NGCStreaming2.c:
 	.text       start:0x80047384 end:0x80048348
@@ -298,6 +300,7 @@ auto/nufmv/ngc/HVQM4PlayerEx_2.c:
 auto/gamelib/terrain.c:
 	.text       start:0x8004C118 end:0x8005A3F8
 	.rodata     start:0x80194C48 end:0x80195408
+	.bss        start:0x802B1374 end:0x802B1568
 
 auto/gamelib/debris.c:
 	.text       start:0x8005A3F8 end:0x8006624C
@@ -348,6 +351,7 @@ auto/camera/socksys/socksys_2.c:
 auto/camera/socksys/socksys.c:
 	.text       start:0x80095BA0 end:0x8009CC00
 	.rodata     start:0x8019DFD8 end:0x8019E4F8
+	.bss        start:0x802C4EDC end:0x802C4EF4
 
 auto/camera/socksys/socksys_3.c:
 	.text       start:0x8009CC00 end:0x8009CD4C
@@ -356,6 +360,7 @@ auto/camera/socksys/socksys_3.c:
 auto/game/main.c:
 	.text       start:0x8009CD4C end:0x800A20AC
 	.rodata     start:0x8019E608 end:0x8019EBE4
+	.bss        start:0x802C4EF8 end:0x802DA019
 
 auto/game/creature.c:
 	.text       start:0x800A20AC end:0x800AC8C8
@@ -377,6 +382,7 @@ auto/game/levels_2.c:
 auto/game/levels_3.c:
 	.text       start:0x800BB20C end:0x800CF238
 	.rodata     start:0x801A1A18 end:0x801A4F20
+	.bss        start:0x802DA1E8 end:0x802E0C80
 
 auto/game/levels_4.c:
 	.text       start:0x800CF238 end:0x800D04BC
@@ -417,6 +423,7 @@ auto/game/obstacle_4.c:
 auto/game/obstacle_5.c:
 	.text       start:0x800E652C end:0x80108CCC
 	.rodata     start:0x801A8DA8 end:0x801A9CA8
+	.bss        start:0x802E1CDC end:0x802E2320
 
 auto/game/credits.c:
 	.text       start:0x80108CCC end:0x8010C570
@@ -492,9 +499,11 @@ auto/game/podrace_4.c:
 auto/game/podrace_5.c:
 	.text       start:0x8014D0A8 end:0x801503A0
 	.rodata     start:0x801AFC50 end:0x801AFF78
+	.bss        start:0x802E9C28 end:0x802E9C34
 
 dolphin/TRK_MINNOW_DOLPHIN/ppcdown.c:
 	.text       start:0x801503A0 end:0x80151724
+	.bss        start:0x802E9C40 end:0x802F34C0
 
 dolphin/TRK_MINNOW_DOLPHIN/exception.c:
 	.text       start:0x80151724 end:0x80153184

@@ -77,8 +77,14 @@ extern unsigned char lbl_801E1ABC[];
 extern unsigned char lbl_801E1AD5[];
 extern unsigned char lbl_801E1B32[];
 extern int g_nRWasyncPhase;
-extern unsigned char lbl_802EAC60[];
-extern unsigned char lbl_802F3480[];
+/* SN debugger .bss (MWCC emits non-static globals in reverse declaration order):
+ * stack (0x802E9C40..0x802EAC60), workspace (0x802EAC60..0x802F3368),
+ * saved OS vector (0x802F3368..0x802F346C) and EXI2 DMA buffers (0x802F3480..0x802F34C0).
+ */
+unsigned char lbl_802F3480[0x40] __attribute__((aligned(32)));
+unsigned char lbl_802F3368[0x104];
+unsigned char lbl_802EAC60[0x8708];
+unsigned char lbl_802E9C40[0x1020] __attribute__((aligned(32)));
 
 asm void fn_801503A0(void)
 {

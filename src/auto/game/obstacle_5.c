@@ -25,8 +25,6 @@ struct Lbl803FFE2CEntry {
 
 extern struct Lbl803FFE2CEntry lbl_803FFE2C[];
 
-extern s32 lbl_802E231C[];
-
 extern s32 lbl_8040973C;
 
 extern f32 lbl_8040A720;
@@ -901,7 +899,9 @@ typedef struct Fn8010439CList {
     s32 count;
 } Fn8010439CList;
 
-extern Fn8010439CList lbl_802E1D1C;
+/* .bss: retail range, address order (tools/bss_promote.py) */
+static u8 lbl_802E1CDC[0x40] __attribute__((section(".bss")));
+Fn8010439CList lbl_802E1D1C __attribute__((section(".bss")));
 
 void fn_800136CC(void *, f32 *, void *);
 
@@ -7772,7 +7772,7 @@ f32 fn_801042D4(void *arg0) {
 
 void fn_8010438C(void)
 {
-    lbl_802E231C[0] = 0;
+    lbl_802E1D1C.count = 0;
 }
 
 void fn_8010439C(void *obj, s16 arg1) {

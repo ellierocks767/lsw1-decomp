@@ -320,9 +320,9 @@ struct socksys_position_s {
     u32 rail_mask;
 };
 
-extern struct nuvec_s lbl_802C4EDC;
-
-extern struct nuvec_s lbl_802C4EE8;
+/* .bss: retail range, address order (tools/bss_promote.py) */
+struct nuvec_s lbl_802C4EDC __attribute__((section(".bss")));
+struct nuvec_s lbl_802C4EE8 __attribute__((section(".bss")));
 
 static inline s32 socksys_rotation_delta(u16 from, u16 to)
 {

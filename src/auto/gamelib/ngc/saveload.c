@@ -321,8 +321,32 @@ struct sl_tex_s {
 void NuFileWrite(s32);
 s32 fn_80024DC8(s32, void **, void **);
 struct sl_tex_s *fn_80033FF0(s32);
-extern s32 lbl_802995A0[];
-extern s32 lbl_802999A0[];
+struct sl_blk20 { u8 b[0x20]; };
+
+struct sl_card_stat_s {
+    u8 pad0[0x2E];
+    s8 bannerFormat;
+    u8 pad2f;
+    u32 iconAddr;
+    u16 iconFormat;
+    u16 iconSpeed;
+    u32 commentAddr;
+    u8 pad3c[0x30];
+};
+
+/* .bss: retail range, address order (tools/bss_promote.py) */
+/* CARD_WORKAREA_SIZE (0xA000) is split at +0x7C because ngcapi's &pads[3] points to 0x802895DC. */
+s32 lbl_80289560[0x7C / sizeof(s32)] __attribute__((aligned(32), section(".bss")));
+u8 lbl_802895DC[0x9F84] __attribute__((section(".bss")));
+struct sl_blk20 lbl_80293560 __attribute__((section(".bss")));
+struct sl_blk20 lbl_80293580 __attribute__((section(".bss")));
+s32 lbl_802935A0[0x640 / sizeof(s32)] __attribute__((section(".bss")));
+u8 lbl_80293BE0[0x59C0] __attribute__((section(".bss")));
+s32 lbl_802995A0[0x400 / sizeof(s32)] __attribute__((section(".bss")));
+s32 lbl_802999A0[0x200 / sizeof(s32)] __attribute__((section(".bss")));
+s32 lbl_80299BA0[0x4 / sizeof(s32)] __attribute__((section(".bss")));
+s32 lbl_80299BA4[0x10 / sizeof(s32)] __attribute__((section(".bss")));
+struct sl_card_stat_s lbl_80299BB4[0x6C / sizeof(struct sl_card_stat_s)] __attribute__((section(".bss")));
 extern s32 lbl_80408248;
 
 void fn_800410B8(void)
@@ -396,8 +420,6 @@ s32 CARDReadAsync(void *, void *, s32, s32, void *);
 s32 CARDCreateAsync(s32, void *, s32, void *, void *);
 
 extern char lbl_80193B70[];
-extern s32 lbl_802935A0[];
-extern s32 lbl_80299BA0[];
 extern s32 lbl_8040A458;
 extern s32 lbl_8040A460;
 extern s32 lbl_8040A468;
@@ -470,18 +492,6 @@ s32 fn_80041914(void)
 s32 CARDFreeBlocks(s32, s32 *, s32 *);
 s32 CARDSetStatusAsync(s32, s32, void *, void *);
 
-struct sl_card_stat_s {
-    u8 pad0[0x2E];
-    s8 bannerFormat;
-    u8 pad2f;
-    u32 iconAddr;
-    u16 iconFormat;
-    u16 iconSpeed;
-    u32 commentAddr;
-};
-
-extern s32 lbl_80299BA4[];
-extern struct sl_card_stat_s lbl_80299BB4[];
 extern s32 lbl_8040A448;
 extern s32 lbl_8040A44C;
 extern s32 lbl_8040A46C;
@@ -532,7 +542,6 @@ s32 CARDMountAsync(s32, void *, void *, void *);
 s32 CARDGetSerialNo(s32, void *);
 void fn_80042FC8(void);
 
-extern s32 lbl_80289560[];
 extern s32 lbl_8034705C[];
 extern s32 lbl_80408240;
 extern s32 lbl_8040A450;
@@ -655,11 +664,8 @@ void fn_800424F4(void)
     }
 }
 
-struct sl_blk20 { u8 b[0x20]; };
 struct sl_blk400 { u8 b[0x400]; };
 struct sl_blk200 { u8 b[0x200]; };
-extern struct sl_blk20 lbl_80293560;
-extern struct sl_blk20 lbl_80293580;
 extern s32 lbl_80347068[];
 extern s32 lbl_8040A498;
 extern s32 lbl_8040A49C;
@@ -726,7 +732,6 @@ s32 fn_80041F98(void)
 extern s32 lbl_8040A430;
 extern s32 lbl_8040A43C;
 extern s32 lbl_8040A464;
-extern u8 lbl_80293BE0[];
 s32 CARDProbeEx(s32, s32*, s32*);
 s32 CARDCheckAsync(s32, void*);
 s32 CARDClose(void*);

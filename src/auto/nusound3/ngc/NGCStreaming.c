@@ -1,7 +1,23 @@
 #include "types.h"
 #include "numath/VuMath.h"
 
-extern u8 lbl_802B0C20[];
+struct ngcstream_adpcm_loop_s {
+    u16 pred_scale;
+    u16 yn1;
+    u16 yn2;
+};
+
+/* .bss: retail range, address order (tools/bss_promote.py) */
+u8 lbl_802B0C20[0x20] __attribute__((section(".bss")));
+char lbl_802B0C40[0x20] __attribute__((section(".bss")));
+static u8 lbl_802B0C60[0x8] __attribute__((section(".bss")));
+static u8 lbl_802B0C68[0xB8] __attribute__((section(".bss")));
+static u8 lbl_802B0D20[0x10] __attribute__((section(".bss")));
+static u8 lbl_802B0D30[0x10] __attribute__((section(".bss")));
+static u8 lbl_802B0D40[0x28] __attribute__((section(".bss")));
+static u8 lbl_802B0D68[0x28] __attribute__((section(".bss")));
+struct ngcstream_adpcm_loop_s lbl_802B0D90[2] __attribute__((section(".bss")));
+char lbl_802B0DA0[0x320] __attribute__((aligned(8), section(".bss")));
 extern s32 OSSendMessage(void* q, s32 m, s32 f);
 
 extern void fn_800455A4(void);
@@ -43,7 +59,6 @@ extern void OSInitMessageQueue(void *, void *, s32);
 extern s32 OSCreateThread(void *, void *, s32, void *, s32, s32, s32);
 extern void OSResumeThread(void *);
 extern void fn_80047404(void);
-extern char lbl_802B0C40[], lbl_802B0DA0[];
 extern char lbl_8034C580[], lbl_8035C580[], lbl_8036E57F[];
 extern void *lbl_8040A4BC, *lbl_8040A4C0;
 extern s32 lbl_8040A4E0, lbl_8040A4E4;
@@ -53,8 +68,6 @@ extern f32 lbl_804082F8;
 void AXFreeVoice(void *);
 void AXSetVoiceAdpcmLoop(void *, void *);
 void AXSetVoiceState(void *, u16);
-extern s32 lbl_802B0D90[];
-extern s32 lbl_802B0D96[];
 extern s32 lbl_8040A4DC;
 extern s32 lbl_8040A4E0;
 extern void *lbl_8040A4EC;
@@ -184,10 +197,10 @@ void fn_80046500(void) {
                     if ((s32) lbl_8040A4DC != 0) {
                         lbl_8040A4DC = 0;
                         if (lbl_8040A4EC != NULL) {
-                            AXSetVoiceAdpcmLoop(lbl_8040A4EC, lbl_802B0D90);
+                            AXSetVoiceAdpcmLoop(lbl_8040A4EC, &lbl_802B0D90[0]);
                         }
                         if (lbl_8040A4F0 != NULL) {
-                            AXSetVoiceAdpcmLoop(lbl_8040A4F0, lbl_802B0D96);
+                            AXSetVoiceAdpcmLoop(lbl_8040A4F0, &lbl_802B0D90[1]);
                         }
                     }
                 } else {
