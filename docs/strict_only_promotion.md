@@ -11,6 +11,29 @@ PRs (#349–#358) in about two hours. In the same week, hillclimb hand-matching 
 typically counted 0–1 functions each. Use the [yield plan](strategy.md) to rank free units. The parked table records
 the evidence needed to reopen each blocked unit.
 
+## Promotion dependencies
+
+```sh
+python3 tools/promotion_deps.py
+python3 tools/promotion_deps.py --unit auto/nu3d/ngc/nuqfnt_ngc_2 --json
+```
+
+After `tools/build-quiet`, inspect all named splits or one unit without its extension.
+Unlinked units appear first, ordered by fewest uncounted bytes and then most counted
+bytes. Source-linked units follow for reference. The totals include strict-only
+functions once and charge the whole size of each uncounted data section. Generated
+gap units have no named split and are outside this inventory.
+
+Missing functions lack a definition in the built source object. Other unmatched
+functions show the [best known score](sprint_workflow.md#target-selection-by-expected-yield).
+Strict-only rows use `strict_gap.py` and compare literal offsets with `rodata_layout.py`.
+When offsets do not explain the gap, inspect aliases and relocation targets.
+The report shows the first full-unit refusal from `verify_unit.py` and checks retail
+DOL ranges and BSS addresses for linked sources. Zero remaining bytes can still
+leave relocation or link work. For example, `auto/nucore/nufile_3` at `305c780b`
+has all 804 B counted and a relocation difference at `.text+0x1c`.
+Run the [promotion checks](code_matching_workflow.md#promotion) before accepting a unit.
+
 ## Loop
 
 1. **Start.** Run `python3 tools/kickoff.py --start-lane strict-only --model MODEL`. It takes the unit with

@@ -780,6 +780,7 @@ def print_report(state: dict) -> None:
         print(f"Report:   {int(rep.get('matched_functions', 0)):,}/{int(rep.get('total_functions', 0)):,} functions, "
               f"{int(float(rep.get('matched_code', 0))):,}/{int(rep.get('total_code', 0)):,} code bytes "
               "(last build/GL5E4F/report.json)")
+        print("          Unit promotion blockers: python3 tools/promotion_deps.py [--unit UNIT]")
     elif b["report_problem"]:
         print(f"Report:   unavailable ({b['report_problem']})")
     else:
