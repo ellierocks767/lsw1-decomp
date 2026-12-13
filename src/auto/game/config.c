@@ -1634,3 +1634,203 @@ loop:
     }
     return 1;
 }
+
+extern s32 LookupRippleEffectIndex(char *);
+extern void fn_8010B7D8(char *, s32 *, u32 *, u32 *);
+
+struct ripple_s {
+    u8 unk0;
+    u8 unk1;
+    u8 unk2;
+    u8 unk3;
+    u8 unk4;
+    u8 unk5;
+    u8 unk6;
+    u8 unk7;
+    f32 unk8;
+    f32 unkC;
+    f32 unk10;
+    char name[20];
+    s32 unk28;
+};
+
+struct level_ripple_s {
+    u8 pad0[0x184];
+    u32 bufCur;
+    u32 bufEnd;
+    u8 pad18C[0x758 - 0x18C];
+    struct ripple_s *ripples;
+    s32 rippleCount;
+};
+
+extern u8 lbl_8040B1A0[];
+extern char lbl_801ABC10[];
+extern char lbl_801ABC24[];
+extern char lbl_801ABC38[];
+extern char lbl_801ABC48[];
+extern char lbl_801ABC58[];
+extern char lbl_801ABC68[];
+extern char lbl_801ABC78[];
+extern char lbl_801ABC88[];
+extern char lbl_801ABC98[];
+extern char lbl_801ABCA8[];
+extern char lbl_801ABCB8[];
+extern char lbl_801ABCC8[];
+extern char lbl_801ABCD8[];
+extern char lbl_801ABCE0[];
+extern char lbl_801ABCF0[];
+extern char str_Assert_ConfigureRippleEffects_BufferOverflow[];
+
+s32 ConfigureRippleEffects(struct level_ripple_s *arg0, char *arg1)
+{
+    char startTag[64];
+    char endTag[64];
+    char name[64];
+    char key[64];
+    char subKey[64];
+    struct ripple_s *ripple;
+    char *blockStart;
+    char *nextStart;
+    char *blockEnd;
+    char saved;
+    char *scan;
+    char *nextItem;
+    char *found;
+    s32 keyLen;
+    s32 ival;
+    f32 fval;
+    s32 i;
+
+    if (arg1 == NULL) {
+        return 0;
+    }
+
+    ripple = (struct ripple_s *)arg0->bufCur;
+    arg0->ripples = ripple;
+    NuStrCpy(startTag, lbl_801ABC10);
+    NuStrCpy(endTag, lbl_801ABC24);
+
+loop:
+    arg1 = NuStrIStr(arg1, startTag);
+    if (arg1 != NULL) {
+        blockStart = arg1 + NuStrLen(startTag);
+        nextStart = NuStrIStr(blockStart, startTag);
+        blockEnd = NuStrIStr(blockStart, endTag);
+        if (blockEnd != NULL && (nextStart == NULL || nextStart >= blockEnd)) {
+            saved = *blockEnd;
+            *blockEnd = 0;
+            arg0->rippleCount = 0;
+            scan = blockStart;
+        inner_loop:
+            if (arg0->rippleCount < 2) {
+                NuStrCpy(key, lbl_801ABC38);
+                keyLen = NuStrLen(key);
+                if (scan != NULL) {
+                    scan = NuStrIStr(scan, key);
+                    i = cfg_parse_ident((u8 *)(scan + keyLen), name, 16);
+                    if (i > 0) {
+                        ripple = &arg0->ripples[arg0->rippleCount];
+                        NuStrCpy(ripple->name, name);
+                        scan += keyLen + NuStrLen(name);
+                        nextItem = NuStrIStr(scan, key);
+
+                        NuStrCpy(subKey, lbl_801ABC48);
+                        found = NuStrIStr(scan, subKey);
+                        if (found != NULL) {
+                            if (cfg_parse_ident_space(found + NuStrLen(subKey), name, 32) > 0) {
+                                s32 idx = LookupRippleEffectIndex(name);
+                                if (idx != -1) {
+                                    lbl_8040B1A0[idx] = arg0->rippleCount;
+                                }
+                            }
+                        }
+
+                        arg0->rippleCount++;
+
+                        if (cfg_get_int(scan, lbl_801ABC58, &ival)) {
+                            ripple->unk0 = ival;
+                        } else {
+                            ripple->unk0 = 0x40;
+                        }
+                        if (cfg_get_int(scan, lbl_801ABC68, &ival)) {
+                            ripple->unk1 = ival;
+                        } else {
+                            ripple->unk1 = 0x40;
+                        }
+                        if (cfg_get_int(scan, lbl_801ABC78, &ival)) {
+                            ripple->unk2 = ival;
+                        } else {
+                            ripple->unk2 = 0x40;
+                        }
+                        if (cfg_get_int(scan, lbl_801ABC88, &ival)) {
+                            ripple->unk3 = ival;
+                        } else {
+                            ripple->unk3 = 0xFF;
+                        }
+                        if (cfg_get_int(scan, lbl_801ABC98, &ival)) {
+                            ripple->unk4 = ival;
+                        } else {
+                            ripple->unk4 = 0;
+                        }
+                        if (cfg_get_int(scan, lbl_801ABCA8, &ival)) {
+                            ripple->unk5 = ival;
+                        } else {
+                            ripple->unk5 = 0;
+                        }
+                        if (cfg_get_int(scan, lbl_801ABCB8, &ival)) {
+                            ripple->unk6 = ival;
+                        } else {
+                            ripple->unk6 = 0;
+                        }
+                        if (cfg_get_int(scan, lbl_801ABCC8, &ival)) {
+                            ripple->unk7 = ival;
+                        } else {
+                            ripple->unk7 = 0;
+                        }
+
+                        if (cfg_get_float(scan, lbl_801ABCD8, &fval)) {
+                            ripple->unk8 = fval;
+                        } else {
+                            ripple->unk8 = 2.0f;
+                        }
+                        if (cfg_get_float(scan, lbl_801ABCE0, &fval)) {
+                            ripple->unkC = fval;
+                        } else {
+                            ripple->unkC = 0.0f;
+                        }
+                        if (cfg_get_float(scan, lbl_801ABCF0, &fval)) {
+                            ripple->unk10 = fval;
+                        } else {
+                            ripple->unk10 = 1.0f;
+                        }
+
+                        scan = nextItem;
+                    } else {
+                        scan += keyLen + i + 1;
+                    }
+                    goto inner_loop;
+                }
+            }
+            *blockEnd = saved;
+            arg1 = blockEnd + NuStrLen(endTag);
+        } else {
+            arg1 = arg1 + NuStrLen(startTag);
+        }
+        goto loop;
+    }
+
+    if (arg0->rippleCount > 0) {
+        arg0->bufCur = ((u32)&arg0->ripples[arg0->rippleCount] + 15) & ~15;
+    } else {
+        arg0->ripples = NULL;
+    }
+
+    for (i = 0; i < arg0->rippleCount; i++) {
+        fn_8010B7D8(arg0->ripples[i].name, &arg0->ripples[i].unk28, &arg0->bufCur, &arg0->bufEnd);
+    }
+
+    if (arg0->bufCur > arg0->bufEnd) {
+        fn_80009948(lbl_801AA72C, 0x173F)(str_Assert_ConfigureRippleEffects_BufferOverflow);
+    }
+    return 1;
+}
