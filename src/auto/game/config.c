@@ -1041,3 +1041,179 @@ loop:
     }
     return 1;
 }
+
+extern void fn_800E3928(void *, void *, s32, s32);
+
+struct force_sub4C_s {
+    s32 unk0;
+    s32 unk4;
+    s32 unk8;
+};
+
+struct force_obj_s;
+
+struct force_group_s {
+    struct force_obj_s *items[128];
+    s32 count;
+};
+
+struct force_obj_s {
+    u8 pad0[0x10];
+    u8 unk10[0x3C];
+    struct force_sub4C_s *unk4C;
+    u8 pad50[0x1C];
+    struct force_group_s *unk6C;
+    u8 pad70[0x70];
+    s32 processSfx;
+    s32 completeSfx;
+    s32 returnSfx;
+    u8 padEC[8];
+};
+
+struct level_forcesfx_s {
+    u8 pad0[0x58C];
+    struct force_obj_s *forceObjs;
+    s32 forceObjCount;
+};
+
+extern char lbl_801ABD3C[];
+extern char lbl_801ABD4C[];
+extern char lbl_801ABD5C[];
+extern char lbl_801ABD68[];
+extern char lbl_801ABD78[];
+extern char lbl_801ABD88[];
+
+s32 ConfigureForceSfx(struct level_forcesfx_s *arg0, char *arg1)
+{
+    char startTag[64];
+    char endTag[64];
+    char name[64];
+    char key[64];
+    s32 done[128];
+    s32 i;
+    char *blockStart;
+    char *nextStart;
+    char *blockEnd;
+    char saved;
+    char *scan;
+    s32 keyLen;
+    s32 n;
+    struct force_obj_s *fobj;
+
+    memset(done, 0, sizeof(done));
+    if (arg1 == NULL) {
+        return 0;
+    }
+
+    NuStrCpy(startTag, lbl_801ABD3C);
+    NuStrCpy(endTag, lbl_801ABD4C);
+    for (i = 0; i < arg0->forceObjCount; i++) {
+        fobj = &arg0->forceObjs[i];
+        fobj->processSfx = -1;
+        fobj->completeSfx = -1;
+        fobj->returnSfx = -1;
+    }
+
+loop:
+    arg1 = NuStrIStr(arg1, startTag);
+    if (arg1 != NULL) {
+        blockStart = arg1 + NuStrLen(startTag);
+        nextStart = NuStrIStr(blockStart, startTag);
+        blockEnd = NuStrIStr(blockStart, endTag);
+        if (blockEnd != NULL && (nextStart == NULL || nextStart >= blockEnd)) {
+            saved = *blockEnd;
+            *blockEnd = 0;
+            scan = blockStart;
+        inner_loop:
+            NuStrCpy(key, lbl_801ABD5C);
+            keyLen = NuStrLen(key);
+            if (scan != NULL) {
+                scan = NuStrIStr(scan, key);
+                if (scan != NULL) {
+                    n = cfg_parse_ident((u8 *)(scan + keyLen), name, 22);
+                    if (n > 0 && scan != NULL) {
+                        fobj = (struct force_obj_s *)FindForceObject(arg0, name, 0);
+                        scan += keyLen + NuStrLen(name);
+                        if (fobj != NULL) {
+                            NuStrCpy(key, lbl_801ABD68);
+                            keyLen = NuStrLen(key);
+                            if (scan != NULL) {
+                                scan = NuStrIStr(scan, key);
+                                if (scan != NULL) {
+                                    if (cfg_parse_ident((u8 *)(scan + keyLen), name, 32) > 0 && scan != NULL) {
+                                        fobj->processSfx = -1;
+                                        fobj->processSfx = PauseMenu_HandleEntry1(name);
+                                        scan += keyLen + NuStrLen(name);
+                                    }
+                                }
+                            }
+                            NuStrCpy(key, lbl_801ABD78);
+                            keyLen = NuStrLen(key);
+                            if (scan != NULL) {
+                                scan = NuStrIStr(scan, key);
+                                if (scan != NULL) {
+                                    if (cfg_parse_ident((u8 *)(scan + keyLen), name, 32) > 0 && scan != NULL) {
+                                        fobj->completeSfx = -1;
+                                        fobj->completeSfx = PauseMenu_HandleEntry1(name);
+                                        scan += keyLen + NuStrLen(name);
+                                    }
+                                }
+                            }
+                            NuStrCpy(key, lbl_801ABD88);
+                            keyLen = NuStrLen(key);
+                            if (scan != NULL) {
+                                scan = NuStrIStr(scan, key);
+                                if (scan != NULL) {
+                                    if (cfg_parse_ident((u8 *)(scan + keyLen), name, 32) > 0 && scan != NULL) {
+                                        fobj->returnSfx = -1;
+                                        fobj->returnSfx = PauseMenu_HandleEntry1(name);
+                                        scan += keyLen + NuStrLen(name);
+                                        name[0] = 0;
+                                    }
+                                }
+                            }
+                            if (fobj->processSfx != -1) {
+                                fn_800E3928(arg0, fobj->unk10, 0, fobj->processSfx);
+                            }
+                            if (fobj->completeSfx != -1) {
+                                fn_800E3928(arg0, fobj->unk10, 0, fobj->completeSfx);
+                            }
+                            if (fobj->returnSfx != -1) {
+                                fn_800E3928(arg0, fobj->unk10, 0, fobj->returnSfx);
+                            }
+                            if ((fobj->processSfx != -1 || fobj->completeSfx != -1 || fobj->returnSfx != 0) &&
+                                fobj->unk4C->unk4 == 8 && done[fobj->unk4C->unk8] == 0) {
+                                s32 j;
+                                for (j = 0; j < fobj->unk6C->count; j++) {
+                                    struct force_obj_s *other = fobj->unk6C->items[j];
+                                    if (other != fobj) {
+                                        if (other->processSfx == -1 && fobj->processSfx != -1) {
+                                            other->processSfx = fobj->processSfx;
+                                        }
+                                        if (other->completeSfx == -1 && fobj->completeSfx != -1) {
+                                            other->completeSfx = fobj->completeSfx;
+                                        }
+                                        if (other->returnSfx == -1 && fobj->returnSfx != -1) {
+                                            other->returnSfx = fobj->returnSfx;
+                                        }
+                                    }
+                                }
+                                done[fobj->unk4C->unk8] = 1;
+                            }
+                        }
+                    } else {
+                        scan += keyLen + n + 1;
+                    }
+                }
+                goto inner_loop;
+            }
+            *blockEnd = saved;
+            arg1 = blockEnd + NuStrLen(endTag);
+        } else {
+            arg1 = arg1 + NuStrLen(startTag);
+        }
+        goto loop;
+    }
+
+    return 1;
+}
