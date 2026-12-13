@@ -522,13 +522,6 @@ reason = "87/91 exact: typed inline refill, signed/unsigned and return variants,
 function = "fn_80006398"
 reason = "270/294 exact (292 emitted): generated draft, typed shared byte helper and explicit next-line control flow leave refill r0/r3 operands and a shared line-increment block two instructions short. Next: recover the original inline character helper and separate newline/comment-loop lifetimes."
 
-[[parked]]
-function = "NuFParGetWord"
-reason = "57/64 exact (62 emitted): typed buffer views, integer/union views, a helper boundary and 200 cheap variants omit two retail line/word pointer copies. Next: recover the original inline buffer accessor boundary rather than force registers."
-
-[[parked]]
-function = "NuWaterRender"
-reason = "60/72 exact (71 emitted): typed table loop, generated control flow, common-result and explicit early-success layouts still miss the initial command-table pointer copy and register lifetimes. Next: split command lookup from dispatch through the original inline helper shape."
 
 [[parked]]
 function = "fn_80008A60"

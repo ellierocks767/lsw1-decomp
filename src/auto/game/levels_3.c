@@ -7241,8 +7241,8 @@ void fn_800C4978(void) {
     lbl_80409330 = 0;
 }
 
-/* Retail .rodata 0x801A2990..0x801A2B70 (stripped/unmatched pool). */
-static const u32 unk_801A2990[120] = {
+/* Retail .rodata 0x801A2990..0x801A2AB8 (stripped/unmatched pool). */
+static const u32 unk_801A2990[74] = {
     0x47435F4C, 0x61736572, 0x4265616D, 0, 0, 0x3F400000, 0xBF800000, 0x3FA00000,
     0x3E4CCCCD, 0x3F4CCCCD, 0x67756E73, 0x68697061, 0x5F6D6964, 0, 0x4141999A, 0,
     0x3DCCCCCD, 0x706F6F70, 0, 0x676C6F62, 0x65320000, 0x676C6F62, 0x65330000, 0x63756265,
@@ -7252,12 +7252,136 @@ static const u32 unk_801A2990[120] = {
     0x5F643162, 0x6C6F7700, 0x63756265, 0x5F643262, 0x6C6F7700, 0x63756265, 0x5F643362, 0x6C6F7700,
     0x67756E5F, 0x61310000, 0x67756E5F, 0x61320000, 0x67756E5F, 0x62310000, 0x67756E5F, 0x62320000,
     0x67756E5F, 0x63310000, 0x67756E5F, 0x63320000, 0x67756E5F, 0x64310000, 0x67756E5F, 0x64320000,
-    0x41700000, 0, 0x43300000, 0x80000000, 0x41F00000, 0x42340000, 0x3F800000, 0,
-    0xBE99999A, 0x3F4CCCCD, 0x3DCCCCCD, 0x40A00000, 0x3FA00000, 0x446F6F6B, 0x75466967, 0x68740000,
-    0x646F6F6B, 0x755F666F, 0x72636500, 0, 0x73746172, 0x66696768, 0x74657231, 0,
-    0x73746172, 0x66696768, 0x74657232, 0, 0x46726565, 0x50616C70, 0x6174696E, 0x65000000,
-    0x50616C70, 0x6174696E, 0x65000000, 0x40000000, 0x6C696674, 0, 0x4C696674, 0x43686173,
-    0x65000000, 0x3F800000, 0x4372755F, 0x48756765, 0x57616C6C, 0x4D6F7665, 0x4C700000, 0,
+    0x41700000, 0,
+};
+
+extern f32 lbl_801A2AB0[];
+extern f32 lbl_801A2ACC[];
+extern f32 lbl_801A2AD0[];
+extern f32 lbl_801A2AD4[];
+extern f32 lbl_801A2AD8[];
+extern f32 lbl_801A2ADC[];
+extern f32 lbl_801A2AE0[];
+extern s32 lbl_804093D4;
+extern u8 lbl_8040B063[];
+
+void fn_800B02E0(void *, f32, f32, f32);
+static inline s32 LevelEntriesReady(s32 *entries, s32 count)
+{
+    do {
+        s32 entry = *entries++;
+        if (entry == 0 || (*(u16 *)((u8 *)entry + 0x20) & 0x101) == 0) return 0;
+    } while (--count);
+    return 1;
+}
+
+static inline s32 LevelAdvanceEntries(f32 duration)
+{
+    s32 *current;
+    f32 elapsed;
+    switch (lbl_8040B060[1]) {
+    case 0:
+        if (!LevelEntriesReady(lbl_803EAEC4, 12)) return 0;
+        current = lbl_803EAEC4;
+        do {
+            fn_801268CC(*current++);
+        } while ((s32)current < (s32)(lbl_803EAEC4 + 12));
+        if (duration <= lbl_801A2ACC[0]) goto advance;
+        lbl_8040B060[1] = 1;
+        break;
+    case 1:
+        elapsed = lbl_8040B0C8 + lbl_80408E9C;
+        lbl_8040B0C8 = elapsed;
+        if (elapsed >= duration) {
+        advance:
+            lbl_8040B060[1] = 2;
+            return 1;
+        }
+        break;
+    }
+    return 0;
+}
+
+void fn_800C42A0(void)
+{
+    f32 remaining;
+    f32 previous;
+    f32 threshold;
+    s32 finished;
+
+    UpdatePulses(lbl_801D6774);
+    if (lbl_8040B063[0] != 0) {
+        if (fn_800130F4(lbl_803EAE14) != 0) {
+            fn_80013200(lbl_803EAE14, 0);
+        }
+        fn_80108A34(*lbl_803EAE44, 1);
+    }
+    if (lbl_8040B060[0] == 0) {
+        threshold = lbl_801A2AB0[0];
+        if ((s32)lbl_804093D4 > 2) {
+            threshold = (f32)lbl_804093D4 + lbl_801A2AB0[0];
+            if (threshold > 30.0f) {
+                threshold = 30.0f;
+            }
+        }
+        if (*lbl_803EAE44 != 0 && *NuRndrHackWaterLevel >= threshold) {
+            lbl_8040B060[0] = 1;
+            fn_80107A6C(*lbl_803EAE44, 0);
+            lbl_8040B168 = 45.0f;
+            lbl_80409558 = 1.0f;
+            lbl_8040955C = lbl_801A2ACC[0];
+            JudderGameCamera((AFFD8Obj *)MenuHeader, 0, 0, lbl_801A2AD0[0]);
+            NewRumbleAllPlayers(lbl_801A2AD4[0], lbl_801A2AD8[0]);
+            return;
+        }
+        return;
+    } else if (lbl_8040B060[0] == 1) {
+        fn_800B02E0(MenuHeader, 1.0f, 1.0f, 1.0f);
+        NuFmod(lbl_8040B168, lbl_801A2ADC[0]);
+        if (LevelAdvanceEntries(1.0f)) {
+            fn_8011E9C4(0x3B);
+            finished = 1;
+        } else {
+            finished = 0;
+        }
+        if (finished == 0) {
+            previous = lbl_8040B168;
+            remaining = previous - lbl_80408E9C;
+            lbl_8040B168 = remaining;
+            if (remaining <= lbl_801A2ACC[0]) {
+                if (gPlayer1Pointer[0] != 0) {
+                    fn_800D3054(gPlayer1Pointer[0], 2);
+                    if (*(s32 *)((u8 *)gPlayer1Pointer[0] + 0x20C) & 0x01000000) {
+                        fn_800D5378((void *)gPlayer1Pointer[0], 1);
+                    }
+                }
+                if (gPlayer1Pointer[1] != 0) {
+                    fn_800D3054(gPlayer1Pointer[1], 2);
+                    if (*(s32 *)((u8 *)gPlayer1Pointer[1] + 0x20C) & 0x01000000) {
+                        fn_800D5378((void *)gPlayer1Pointer[1], 1);
+                    }
+                }
+            finish:
+                lbl_8040B060[0] = 2;
+                return;
+            }
+            if ((remaining > lbl_801A2ACC[0]) && ((s32)remaining != (s32)previous)) {
+                lbl_80409558 = lbl_801A2AE0[0];
+                fn_800E6484();
+            }
+        } else
+            goto finish;
+    }
+}
+
+/* Retail .rodata 0x801A2ACC..0x801A2B70 (stripped/unmatched pool). */
+static const u32 unk_801A2ACC[41] = {
+    0, 0xBE99999A, 0x3F4CCCCD, 0x3DCCCCCD, 0x40A00000, 0x3FA00000, 0x446F6F6B, 0x75466967,
+    0x68740000, 0x646F6F6B, 0x755F666F, 0x72636500, 0, 0x73746172, 0x66696768, 0x74657231,
+    0, 0x73746172, 0x66696768, 0x74657232, 0, 0x46726565, 0x50616C70, 0x6174696E,
+    0x65000000, 0x50616C70, 0x6174696E, 0x65000000, 0x40000000, 0x6C696674, 0, 0x4C696674,
+    0x43686173, 0x65000000, 0x3F800000, 0x4372755F, 0x48756765, 0x57616C6C, 0x4D6F7665, 0x4C700000,
+    0,
 };
 
 void fn_800C4A8C(void) {
