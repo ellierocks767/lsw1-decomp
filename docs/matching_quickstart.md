@@ -230,6 +230,10 @@ ledger entries when their base commit is available. It also tries retail address
 order for appended drafts. Missing declarations and stale types can still cause
 compile errors. Use repeated `--seed FILE` arguments for explicit full units
 instead of discovery.
+`--rules class` replaces the one-level variant expansion with the class-driven beam in
+[`class_rules.py`](../tools/class_rules.py), and `--rules both` runs both. `report.json` then
+lists each rule's attempts, compiler calls, improvements and wins
+([feedback loop](matching_feedback_loop.md#m3-class-driven-transforms)).
 
 The default budget of 16 distinct sources includes seeds. Use `--limit N` to
 change it. The search tests disjoint pointer lifetimes, direct pointer uses,
