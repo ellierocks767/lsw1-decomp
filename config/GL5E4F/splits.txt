@@ -430,8 +430,16 @@ auto/game/credits.c:
 	.bss        start:0x802E2320 end:0x802E9B20
 
 auto/game/config.c:
-	.text       start:0x8010C570 end:0x8011A9FC
-	.rodata     start:0x801AA2E0 end:0x801ABE28
+	.text       start:0x8010C570 end:0x8010C920
+	.rodata     start:0x801AA2E0 end:0x801AA320
+
+auto/game/config_2.c:
+	.text       start:0x8010C920 end:0x8010CB48
+	.rodata     start:0x801AA320 end:0x801AA3C4
+
+auto/game/config_3.c:
+	.text       start:0x8010CB48 end:0x8011A9FC
+	.rodata     start:0x801AA3C4 end:0x801ABE28
 
 auto/game/cut.c:
 	.text       start:0x8011A9FC end:0x8011F17C
