@@ -28,44 +28,31 @@ from doldecomp/dolsdk2004. CrashWOC's CodeWarrior game code generation does not 
   or when Dolphin runtime evidence is asked for or needed to settle an ambiguity; state the
   off-plan choice and its reason in the PR. Revise the plan file when `tools/plan.py` says so.
   [Workflow gaps](docs/workflow_gaps.md) ranks the known tooling and process gaps.
-- **Improve the workflow as you go.** Fix drafting, m2c, sweep and search tools when
-  that unlocks matches more effectively than hand-editing each function. Preserve
-  reproducible patches, test the fix and rerun it on affected targets to collect the
-  wins. See [workflow improvement](docs/sprint_workflow.md#improve-the-workflow-as-you-go):
-  pick fixes by the [workflow metrics](docs/workflow_metrics.md) they move and record
-  each one's before → after number. Children follow the
-  [matching brief](docs/sprint_workflow.md#matching-brief).
-- [Sprint tools](docs/sprint_workflow.md) cover target selection, ownership detection,
-  queue accounting and verification.
-- Matching: follow the [quickstart](docs/matching_quickstart.md) for bootstrap,
-  target selection, scoring and handoff, and [C matching](docs/code_matching_workflow.md)
-  for strict verification and promotion. SDK work uses [SDK import](docs/sdk_import.md#importing-a-unit-quickly).
-- Game/Nu2 donor review: follow the [OpenSaga workflow](docs/symbol_donors/opensaga_matching.md#end-to-end-workflow).
-  Read `donor_evidence.md` and record `hillclimb.py try --donor-note` once per
-  target/donor revision; retain accepted facts, rejected transfers or an explicit
-  no-hit/unavailable limit in the PR or plateau handoff. With no name hit, `hillclimb.py`
-  records the no-hit limit itself.
-- Binary evidence: [Ghidra and REA](docs/research.md#ghidra-and-rea) provide decompiles,
-  callers and cross-references. The Japanese PC 1.0 exe has readable x86 bodies for
-  paired GC functions; task packs list the pair ([PC builds](docs/research.md#pc-builds)).
-  Confirm proposed types and names against target
-  assembly; donor output and generated C are evidence, not the acceptance oracle.
-- Runtime evidence: when a layout, caller or value stays ambiguous statically, check
-  `python3 tools/dolphin.py status` and use the running game, or `dolphin.py launch` one
-  on the desktop if none is running; `dolphin.py screenshot` shows the screen. Reach a level with
-  `dolphin.py warp` once the user allows driving this session; otherwise ask for the
-  state or Gecko code per [Dolphin runtime](docs/dolphin_runtime.md#asking-the-user).
-  Dumps and traces stay local.
-- Gameplay context: Ellie has speedrun LSW1 for 8 years and is the game's leading
-  expert. Before guessing how something works in game (level flow, characters,
-  abilities, enemies, objects, triggers, menus, glitches), ask her a short,
-  self-contained question. Keep generic names where the evidence is incomplete.
-  Engine internals nobody plays around (particle system, renderer, memory layout)
-  are for static and runtime evidence instead. Her answers guide names and types;
-  target assembly still decides them.
+- **Improve the workflow as you go.** Fix drafting, m2c, sweep and search tools when that unlocks
+  matches more effectively than hand-editing each function, then rerun the fix on the functions it
+  affects. See [workflow improvement](docs/sprint_workflow.md#improve-the-workflow-as-you-go).
+- Matching: follow the [quickstart](docs/matching_quickstart.md) for bootstrap, target selection,
+  scoring and handoff, and [C matching](docs/code_matching_workflow.md) for strict verification and
+  promotion. Children follow the [matching brief](docs/sprint_workflow.md#matching-brief).
+  SDK work uses [SDK import](docs/sdk_import.md#importing-a-unit-quickly).
+- Game/Nu2 donor review: follow the [OpenSaga workflow](docs/symbol_donors/opensaga_matching.md#end-to-end-workflow)
+  and keep its accepted facts, rejected transfers or lookup limit in the PR or plateau handoff.
+- Binary evidence: [Ghidra and REA](docs/research.md#ghidra-and-rea) for decompiles, callers and
+  cross-references, and the Japanese PC 1.0 exe for readable x86 bodies of paired functions
+  ([PC builds](docs/research.md#pc-builds)). Donor output and generated C are evidence, not the
+  acceptance oracle: confirm types and names against target assembly.
+- Runtime evidence: when a layout, caller or value stays ambiguous statically, use
+  [`tools/dolphin.py`](docs/dolphin_runtime.md) on the running game, or launch one on the desktop.
+  Drive the game (`dolphin.py warp`) only once Ellie allows it this session; otherwise ask for the
+  state or Gecko code [this way](docs/dolphin_runtime.md#asking-the-user). Dumps and traces stay local.
+- Gameplay context: Ellie has speedrun LSW1 for 8 years and is the game's leading expert. Before
+  guessing how something works in game (level flow, characters, abilities, objects, triggers,
+  menus, glitches), ask her a short, self-contained question. Engine internals nobody plays around
+  are for static and runtime evidence instead. Her answers guide names and types; target assembly
+  still decides them. Keep generic names where the evidence is incomplete.
 - Naming and research: [research](docs/research.md); check rejected renames first.
   [Nu2](docs/nu2_engine_reference.md), [menus](docs/menu_system.md) and
-  [scripts](docs/scripts.md) hold subsystem evidence. Confirm donor types against LSW1 accesses.
+  [scripts](docs/scripts.md) hold subsystem evidence.
 - Configuration/splits: [build configuration](docs/build_config.md).
   Setup and the documentation index: [README](README.md).
 - Checks and completion: [development workflow](docs/development_workflow.md#checks).
