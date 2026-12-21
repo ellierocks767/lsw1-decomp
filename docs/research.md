@@ -263,6 +263,26 @@ an address (and, for functions, a size) per wanted symbol. It refuses an exe tha
 not stock `pc_jp_retail`, keeps rows below `--min-tier` (default `strong`) out, and
 writes nothing while a wanted row is missing, unless `--allow-missing` is given.
 
+#### PC frame and pad path
+
+LSW1 PC has no single NuMain frame loop to hook, unlike the TCS exe. Each game mode runs its
+own loop and calls the swap, as on GC. The level loop is `fn_800CA4AC` (JP 0x453680).
+Within one frame it does three things in order:
+
+1. It calls `ReadPads` (`fn_800A1BD4`, JP 0x456830). That loops over ports 0 and 1 and calls
+   `ReadPad` (`fn_8009ED84`, JP 0x456590) for each. `ReadPad` calls the per-pad read JP
+   0x4FAAA0 at the GC `fn_800395E8` position.
+2. JP 0x4FAAA0 reads the DirectInput keyboard state once per frame, into JP 0x2F52240, and
+   sets the latch JP 0x2F52484. It then maps the state into the pad with JP 0x4F9EE0.
+3. It calls `NuRndrFootPrints` (JP 0x4B55A0), followed by `Sleep(3)`.
+   `NuRndrFootPrints` wraps JP 0x51F160, which ends the scene, increments the scene
+   counter JP 0x3014D3C and clears the keyboard latch.
+
+PC reads the pads inside the game loop, ahead of the swap. GC instead reads them in the swap
+itself, at `NuRndrFootPrints+0x19C`. A rollback hook therefore belongs on `ReadPads` and on
+the swap call in each mode loop. JP 0x3014D3C advances on every swap. It is not
+`lbl_80407D70`, which the GC swap increments only while `lbl_80407D74` is clear.
+
 ## Asset evidence
 
 [Asset mining](asset_mining.md) ranks scripts, archives, animation/cutscene data,

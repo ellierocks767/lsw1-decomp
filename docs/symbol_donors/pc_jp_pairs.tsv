@@ -20,3 +20,7 @@ gc_addr	pc_jp_addr	evidence
 0x800984DC	0x004A78B0	MoveSockPosition: same forward/backward wrapping, three distance calls and final fn_8009758C; PC uses fixed spline point stride
 0x80098858	0x004A7B60	same candidate loop, 0 and 1 projection thresholds, 0x8000 angle wrap and NuVecSub/NuFsqrt/NuVecSub order
 0x80098B70	0x004A7DF0	same rail ID bounds, wrap and fraction clamps, fn_8009758C and camera vector copy; PC tail-calls midpoint interpolation
+0x80025A70	0x004B55A0	NuRndrFootPrints (frame swap): called at the GC position by the PC pairs of fn_800CA4AC, fn_8009D5D0, fn_800A1C70 and Menu_FullReset; PC body is a /GS wrapper over 0x51F160, which ends the scene, bumps a scene counter and clears the keyboard-poll latch (0x4F9D50)
+0x800A1BD4	0x00456830	ReadPads (Mac demo name): same loop over ports 0..1 calling ReadPad, then clears lbl_80408FA0 (JP 0x7995EC); called by the level loop pair 0x453680 before the swap
+0x8009ED84	0x00456590	ReadPad (Mac demo name): only callee of ReadPads; calls the pad translate at the GC fn_800395E8 position
+0x800395E8	0x004FAAA0	PcTranslatePs2Pad (Mac demo name): per-pad read called by ReadPad; PC reads DirectInput once per frame (latch 0x2F52484, cleared by the swap) and maps it with 0x4F9EE0; GC body differs (PAD layer)

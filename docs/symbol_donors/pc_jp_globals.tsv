@@ -18,3 +18,4 @@ gc_addr	gc_label	pc_jp_addr	meaning	evidence
 0x804081BC	lbl_804081BC	0x0079CB9C	cutscene character-anim callback (2 args)	NuGCutCharAnimProcess, same position
 0x80409004	lbl_80409004	0x0078B2B4	player 1 pointer	Action_SnapToPosition: read when the script param matches "player1" or "player", same branch order
 0x80409008	lbl_80409008	0x0078B2B8	player 2 pointer	Action_SnapToPosition: read when the script param matches "player2", same branch order
+0x80408FA0	lbl_80408FA0	0x007995EC	cleared after both pads are read (wanted: drop-out)	ReadPads tail store, same position
