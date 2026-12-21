@@ -20,28 +20,47 @@ struct stream_voice {
 void AXFreeVoice(void *);
 void AXSetVoiceAdpcmLoop(void *, void *);
 void AXSetVoiceState(void *, u16);
-extern s32 lbl_802B1230[];
-extern s32 lbl_802B1236[];
+/* .bss: retail range, address order (0x802B10C0..0x802B1240) */
+u8 lbl_802B10C0[0x20] __attribute__((section(".bss")));
+s32 lbl_802B10E0[0x20 / sizeof(s32)] __attribute__((section(".bss")));
+u8 lbl_802B1100[0x8] __attribute__((section(".bss")));
+u8 lbl_802B1108[0xB8] __attribute__((section(".bss")));
+u8 lbl_802B11C0[0x10] __attribute__((section(".bss")));
+u8 lbl_802B11D0[0x10] __attribute__((section(".bss")));
+u8 lbl_802B11E0[0x28] __attribute__((section(".bss")));
+u8 lbl_802B1208[0x28] __attribute__((section(".bss")));
+u16 lbl_802B1230[3] __attribute__((section(".bss")));
+u16 lbl_802B1236[5] __attribute__((section(".bss")));
 extern s32 lbl_8034C580[];
+extern s32 lbl_8036E580[];
+extern s32 lbl_8037E580[];
 extern s32 lbl_8040A518;
 extern s32 lbl_8040A51C;
+extern s32 lbl_8040A520;
 extern void *lbl_8040A528;
 extern void *lbl_8040A52C;
 extern s32 lbl_8040A530;
 extern void *lbl_8040A500;
+extern void *lbl_8040A504;
 extern s32 NuFilePos(s32);
 extern s32 NuFileRead(s32, void *, s32);
 extern s32 NuFileSeek(s32, s32, s32);
 extern s32 memset();
 extern void DCFlushRange(void *, s32);
 extern s32 lbl_8040AE44;
+extern f32 lbl_804082F8;
 extern s32 lbl_80408300;
+extern s32 lbl_80408304;
 extern s32 lbl_80408308;
 extern s32 lbl_8040830C;
+extern volatile s32 lbl_80408310;
+extern s32 lbl_80408314;
 extern s32 lbl_8040A508[2];
 extern s32 lbl_8040A4F8;
 extern s32 lbl_8040A4FC;
 extern s32 lbl_8040A510;
+s32 OSInitMessageQueue(void *, void *, s32);
+extern s32 OSSendMessage(void *, s32, s32);
 
 void fn_80047384(void) {
     if (lbl_804082D4 == 1 || lbl_804082D4 == 3) {
@@ -171,3 +190,58 @@ static const u32 unk_80194520[1] __attribute__((section(".rodata"))) = { 0x21000
 static const char unk_80194524[] = "Unable to accquire B_voice!";
 static const char unk_80194540[] = "unknown state";
 static const u32 unk_80194550[8] = { 0x43300000, 0, 0x46FA0000, 0x47800000, 0x41E00000, 0, 0x43300000, 0x80000000 };
+
+void fn_80048348(s32 *buffer)
+{
+    s32 next;
+
+    OSInitMessageQueue(lbl_802B10C0, lbl_802B10E0, 8);
+    lbl_8040A500 = lbl_8036E580;
+    lbl_8040A504 = lbl_8037E580;
+    lbl_8040A51C = *buffer;
+    next = *buffer + 0x10000;
+    *buffer = next;
+    lbl_8040A520 = next;
+    *buffer += 0x10000;
+    lbl_80408310 = 0;
+    lbl_8040AE44 = 0;
+}
+
+void fn_800483D0(s32 movie, s32 volume, s32 loop, s32 option)
+{
+    if (movie >= 0) {
+        lbl_80408304 = movie;
+        lbl_80408314 = (s32)((f32)volume * lbl_804082F8);
+        if (option != 0) {
+            if (loop != 0) {
+                OSSendMessage(lbl_802B10C0, 4, 1);
+            } else {
+                OSSendMessage(lbl_802B10C0, 2, 1);
+            }
+        } else if (loop != 0) {
+            OSSendMessage(lbl_802B10C0, 3, 1);
+        } else {
+            OSSendMessage(lbl_802B10C0, 1, 1);
+        }
+    }
+}
+
+void fn_80048498(void)
+{
+    OSSendMessage(lbl_802B10C0, 6, 1);
+}
+
+void fn_800484C8(void)
+{
+    OSSendMessage(lbl_802B10C0, 5, 1);
+}
+
+void fn_800484F8(void)
+{
+    OSSendMessage(lbl_802B10C0, 7, 1);
+}
+
+/* Stripped TU with no surviving code (retail .rodata 0x80194578..0x801945D8). */
+static const char unk_80194578[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+static const char unk_801945A0[] = "VuMtxInitRot NOT fully implemented!";
+static const u64 unk_801945C8[2] = { 0x4330000080000000ULL, 0x3D23D70A3D088889ULL };

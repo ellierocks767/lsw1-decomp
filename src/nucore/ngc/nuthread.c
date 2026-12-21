@@ -15,7 +15,7 @@ struct nusem_s {
 
 extern struct nuthread_slot_s lbl_80207AC0[];
 extern struct nusem_s lbl_80207DC0;
-extern struct nusem_s lbl_8020A140[];
+struct nusem_s lbl_8020A140[2] __attribute__((section(".bss")));
 extern u8 lbl_80209DF0[];
 extern s32 lbl_80407B04;
 extern s32 lbl_80407B0C;
