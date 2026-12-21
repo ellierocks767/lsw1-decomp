@@ -1,0 +1,56 @@
+# GC addresses a PC port of Podrace's LSW1 co-op needs on pc_jp_retail (Japanese 1.0 PC exe).
+# Read by `python3 tools/pc_jp_symbols.py coverage --want` and `header --want`.
+# Taken from Podrace (Source/Core/Core/Orca/Games/Lsw1, Rollback, Data/Sys/Orca/GL5E4F.*, LSW1.md).
+# name: identifier for the generated header (blank: the current GC name). An address inside a
+# function is a patch site: its x86 site has to be found by reading the paired body.
+gc_addr	name	use
+0x80009CB0	DvdCloseBranch	fast loads patch: main thread calls DVDClose directly
+0x80009DDC		Nameplates hook
+0x80009E3C		Nameplates hook
+0x800119C8		Nameplates
+0x80025A70		frame loop (NuRndrFootPrints)
+0x80025AD4		Nameplates hook
+0x80025AD8		Nameplates hook
+0x80025C0C	FrameHook	frame hook (bl fn_800340E0)
+0x80025C20	PadReadHook	pad read, input hook
+0x800341B0		pad clamp
+0x800341B8		pad clamp
+0x80036D50		Nameplates
+0x80036E08		GL5E4F.ini patch
+0x80036E10		GL5E4F.ini patch
+0x80036F98	IntroMovieWait	intro movie 30 Hz wait
+0x80037024		GL5E4F.ini patch
+0x800393F8	NuInitHardwareStore	NuInitHardware store to lbl_80407A54
+0x80048B9C		Nameplates hook
+0x800AD23C		Nameplates
+0x800D5EC8		Nameplates
+0x800D6028		Nameplates
+0x800D759C		Nameplates hook
+0x800D75CC		Nameplates hook
+0x801A53CC		Nameplates
+0x801B1778		Nameplates
+0x801D5338		Nameplates: player 1
+0x802292C0		pad clamp: input state
+0x802292C1		Nameplates: input state byte
+0x803D906C		drop-out and Nameplates: menu stack
+0x803E049C		save tests: studs
+0x803FD4E0		Nameplates
+0x80407D70		frame counter
+0x80407F64		flip once-only flag (wait count)
+0x80408A24		drop-out and Nameplates: menu depth
+0x80408EA8		drop-out
+0x80408F00		Nameplates
+0x80408FA0		drop-out
+0x80409118		replay
+0x8040912C		drop-out
+0x804093AC		replay and RAM watch
+0x804093B0		drop-out and replay
+0x80409410		drop-out and Nameplates
+0x8040A3F0		frames counted between flips
+0x8040A434		memory card state
+0x8040A6BC		Nameplates
+0x8040AF64		Nameplates
+0x8040AF90		Nameplates
+0x8040AFAC		Nameplates and drop-out: cutscene playing
+0x8040AFE0		Nameplates
+0x8040B094		Nameplates
