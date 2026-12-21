@@ -27,7 +27,7 @@ A work-in-progress decompilation of **LEGO Star Wars: The Video Game** for the N
 | Section | Named | Total | Progress |
 |---------|-------|-------|----------|
 | `.text` (functions) | 1,973 | 4,329 | 45.6% |
-| `.rodata` | 789 | 8,441 | 9.3% |
+| `.rodata` | 789 | 8,442 | 9.3% |
 | `.bss` | 107 | 748 | 14.3% |
 <!-- progress:end -->
 
