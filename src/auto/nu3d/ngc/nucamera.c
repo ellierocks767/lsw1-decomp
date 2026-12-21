@@ -1190,3 +1190,5 @@ static const char unk_801911DC[] = "VuMtxInitRot NOT fully implemented!";
 
 /* .bss: retail range, address order (tools/bss_promote.py) */
 struct nuvp_s lbl_8020E8F4 __attribute__((section(".bss")));
+struct nuvp_s lbl_8020E934 __attribute__((section(".bss")));
+struct numtx_s lbl_8020E974 __attribute__((section(".bss")));

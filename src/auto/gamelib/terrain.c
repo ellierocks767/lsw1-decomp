@@ -370,6 +370,8 @@ terrainsphere_s lbl_802B13B4[0x100 / sizeof(terrainsphere_s)] __attribute__((sec
 static u8 lbl_802B14B4[0x40] __attribute__((section(".bss")));
 static u8 lbl_802B14F4[0x10] __attribute__((section(".bss")));
 u8 lbl_802B1504[0x64] __attribute__((section(".bss")));
+u8 lbl_802B1568[0xC] __attribute__((section(".bss")));
+u8 lbl_802B1574[0x64] __attribute__((section(".bss")));
 
 s32 fn_80052590(terrainpoly_s *, f32, f32, f32, f32);
 void fn_80052CAC(void);

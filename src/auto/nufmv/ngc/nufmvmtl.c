@@ -270,7 +270,7 @@ block_8:
 }
 
 /* Pool of asm-only fn_80048B04, fn_8004901C, fn_80048E48 (retail .rodata 0x801946E8..0x80194B0C). */
-static const u32 unk_801946E8[8] = { 0x43300000, 0, 0, 0xBF800000, 0x43300000, 0x80000000, 0x3F800000, 0x3F000000 };
+static const u64 unk_801946E8[4] = { 0x4330000000000000ULL, 0x00000000BF800000ULL, 0x4330000080000000ULL, 0x3F8000003F000000ULL };
 static const char unk_80194708[] = "*** Clearing space for FMV ***\n";
 static const char unk_80194728[] = "Transferred %u bytes from %x to ARAM at %x\n";
 static const char unk_80194754[] = "Memory checksum = %u\n";
@@ -313,6 +313,65 @@ static const char unk_80194AC8[] = "movies\\ntsc\\wardrobe.h4m";
 static const char unk_80194AE4[] = "Failed to create movie mtl %s\n";
 static const u32 unk_80194B04[2] __attribute__((section(".rodata"))) = { 0x3F800000, 0x3F19999A };
 
-/* .bss: retail range, address order (tools/bss_promote.py) */
+typedef struct GXTexObj {
+    u32 dummy[8];
+} GXTexObj;
+
+extern void *memset();
+extern void GXInitTexObj(GXTexObj *obj, void *image, u16 width, u16 height, s32 format, s32 wrapS,
+                         s32 wrapT, u8 mipmap);
+extern void GXInitTexObjLOD(GXTexObj *obj, s32 minFilt, s32 magFilt, f32 minLod, f32 maxLod,
+                            f32 lodBias, u8 biasClamp, u8 edgeLod, s32 maxAniso);
+extern void GXLoadTexObj(GXTexObj *obj, s32 id);
+extern void VIWaitForRetrace(void);
+extern s32 HVQM4PlayerExControlExit(s32 player);
+extern s32 lbl_8040A534;
+extern u16 lbl_8040A54E;
+extern u16 lbl_8040A552;
+
+/* .bss: retail range, address order (0x802B1240..0x802B1374) */
+GXTexObj lbl_802B1240 __attribute__((section(".bss")));
 static u8 lbl_802B1260[0x100] __attribute__((section(".bss")));
 static u8 lbl_802B1360[0x14] __attribute__((section(".bss")));
+
+void fn_80049AFC(void *player, s32 arg1, s32 arg2)
+{
+    lbl_80408350 = arg2;
+}
+
+void fn_80049B04(void)
+{
+    if (lbl_8040A548 != 0) {
+        GXInitTexObj(&lbl_802B1240, (void *)lbl_8040A544, lbl_8040A54E, lbl_8040A552, 6, 0, 0, 0);
+    } else {
+        memset((void *)lbl_8040A544, 0, 0x400);
+        GXInitTexObj(&lbl_802B1240, (void *)lbl_8040A544, 0x10, 0x10, 6, 0, 0, 0);
+    }
+    GXInitTexObjLOD(&lbl_802B1240, 0, 0, 0.0f, 0.0f, 0.0f, 0, 0, 0);
+    GXLoadTexObj(&lbl_802B1240, 0);
+}
+
+void fn_80049BD8(void)
+{
+    lbl_8040A534 = 0;
+}
+
+void fn_80049BE4(void)
+{
+    s32 i;
+
+    lbl_8040A558 = 1;
+    if (lbl_8040834C == 1) {
+        lbl_8040834C = 0;
+        return;
+    }
+    if (lbl_8040834C == 2) {
+        HVQM4PlayerExControlExit(lbl_8040A554);
+    }
+    while (lbl_8040834C != 0) {
+        for (i = 10; i != 0; i--) {
+            fn_80048998();
+        }
+        VIWaitForRetrace();
+    }
+}

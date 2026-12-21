@@ -84,8 +84,9 @@ void GXSetVtxDesc(s32, s32);
 void PSMTXIdentity(s32 *);
 void fn_80030A34();
 void fn_80030A54();
-extern s32 lbl_80229370[];
-extern s32 lbl_802293B0[];
+/* .bss: retail range, address order */
+s32 lbl_80229370[0x40 / sizeof(s32)] __attribute__((section(".bss")));
+s32 lbl_802293B0[0x30 / sizeof(s32)] __attribute__((section(".bss")));
 extern void *lbl_8040ADB0;
 void GXCopyTex(s32, s32);
 void GXPixModeSync();

@@ -61,6 +61,7 @@ s32 lbl_8021F8A4[0x40 / sizeof(s32)] __attribute__((section(".bss")));
 s32 lbl_8021F8E4[0x40 / sizeof(s32)] __attribute__((section(".bss")));
 s32 lbl_8021F924[0x40 / sizeof(s32)] __attribute__((section(".bss")));
 s32 lbl_8021F964[0x40 / sizeof(s32)] __attribute__((section(".bss")));
+s32 lbl_8021F9A4[0x40 / sizeof(s32)] __attribute__((section(".bss")));
 extern s32 lbl_80407D80;
 extern s32 lbl_80407D84;
 void *memset(void *, s32, u32);
@@ -244,7 +245,6 @@ s32 fn_80013124(void *, struct nurndr_hgmtx_s *, struct nurndr_hgmtx_s *, s32);
 s32 fn_8001AF7C(void);
 s32 fn_8001AF84(void);
 void fn_80030A70(void);
-extern s32 lbl_8021F9A4[];
 void NuAnimCurveEval(void *);
 void fn_80026710(u32 *alloc, void *arg1, s32 count, void *node, f32 f1, s32 arg3, s32 *total, f32 f2, s32 arg4, void *mtl, f32 f3, f32 f4);
 struct nurndr_node_s {

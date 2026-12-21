@@ -5184,3 +5184,6 @@ void fn_800D9AB0(void)
 }
 
 #undef fn_800ABF7C
+
+/* .bss: retail range, address order */
+u8 lbl_802E0C80[0x14] __attribute__((section(".bss")));
