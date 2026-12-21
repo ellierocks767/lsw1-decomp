@@ -53,6 +53,7 @@ python3 tools/binary_mining_pipeline.py
 | `mac-protos` (`python3 tools/mac_protos.py --build`) | Demangle the Mac text symbols into int/float/pointer parameter lists for `tools/sweep.py` (unknown struct pointers become `void *`; by-value structs, 64-bit integers and function pointers are dropped). | `docs/symbol_donors/mac_lsw1_demo_prototypes.tsv` |
 | `pc-versions` | Mine strings that any present PC build shares with GC and emit DOL-addressed string proposals. | `build/pc_analysis/pc_analysis.txt`, `build/pc_analysis/pc_symbol_proposals.txt` |
 | `pc-anchors` | Pair GC functions with readable Japanese PC 1.0 x86 functions by shared strings, call order, pointer tables, globals and layout; map assert source paths to functions ([PC builds](#pc-builds)). | `build/pc_analysis/gc_pc_anchors.tsv`, `gc_pc_globals.tsv`, `pc_source_files.tsv` |
+| `pc_jp_symbols.py` (not a stage) | Name pc_jp_retail addresses from the GC pairs by tier, report wanted-address coverage and write a C++ symbol header ([PC symbol map](#pc-symbol-map)). | `build/pc_analysis/pc_jp_symbols.tsv` |
 | `gc-data-xrefs` | Scan GC code references to data labels and rescore Mac data symbol candidates. | `docs/symbol_donors/gc_data_xrefs.tsv`, `docs/symbol_donors/mac_data_to_gc_verified.md` |
 | `sdk-islands` | Map likely Dolphin SDK/MSL/runtime islands for later known-library matching and splits. | `docs/symbol_donors/sdk_islands.md`, `docs/symbol_donors/sdk_islands.tsv` |
 | `sdk-anchor-queue` | Consume local SDK symbol-order files and emit SDK rename candidates from named anchor gaps. | `docs/symbol_donors/sdk_anchor_rename_queue.md`, `docs/symbol_donors/sdk_anchor_rename_queue.tsv` |
@@ -232,6 +233,35 @@ matching progress.
 Detailed cross-build evidence is retained under
 [research/revisions](../research/revisions/revision_graph.md). Concrete donor
 symbols, body matches and correction evidence remain under `symbol_donors/`.
+
+### PC symbol map
+
+`python3 tools/pc_jp_symbols.py` carries GC names to `pc_jp_retail` addresses,
+for a PC port that hooks the Japanese 1.0 exe as Cantina hooks the TCS exe. It merges
+`gc_pc_anchors.tsv`, `gc_pc_globals.tsv` and the confirmed rows in `pc_jp_pairs.tsv`
+and `pc_jp_globals.tsv`, names each row from `symbols.txt` by GC address, and writes
+`build/pc_analysis/pc_jp_symbols.tsv` with a tier:
+
+| Tier | Rows |
+|---|---|
+| `confirmed` | Read on both sides: `pc_jp_pairs.tsv`, `pc_jp_globals.tsv`. |
+| `strong` | Functions paired by unique shared strings, or audited `supported`. |
+| `partial` | Functions audited `partial`; generated global pairs (same x86 address in every paired user). |
+| `unverified` | Functions audited `unchecked` or `weak`. |
+
+x86 function sizes run to the next x86 start, so they are upper bounds. Data rows
+have no PC size, because struct layouts differ.
+
+`coverage --want FILE` reports each wanted GC address: `paired`, `below` the
+minimum tier, `inside` a paired symbol (a patch site or a field), or `unpaired`.
+A patch site's offset does not carry to x86: read the paired body to find it.
+[pc_jp_wanted.tsv](symbol_donors/pc_jp_wanted.tsv) lists the hooks and globals
+Podrace's LSW1 co-op uses on GC. Most of them are not paired yet, so pairing them
+is the next work for a PC port. `header --want FILE --out PATH` writes a C++ header
+in the style of Cantina's `RetailSymbols.h`: exe SHA-256, image base, sections, and
+an address (and, for functions, a size) per wanted symbol. It refuses an exe that is
+not stock `pc_jp_retail`, keeps rows below `--min-tier` (default `strong`) out, and
+writes nothing while a wanted row is missing, unless `--allow-missing` is given.
 
 ## Asset evidence
 
