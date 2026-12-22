@@ -9,7 +9,8 @@ this wrapper drives the four stages and presents a single mwcc-like interface to
 the ninja `prodg` rule:
 
     CPP  (preprocess, + -M depfile)  ->  cc1 (.i -> GNU .s)
-      ->  powerpc-eabi-as (.s -> .o) ->  dtk elf fixup (.o)
+      ->  powerpc-eabi-as (.s -> .o) ->  drop empty .text/.data
+      ->  dtk elf fixup (.o)
       ->  REL24 for calls the assembler resolved (tools/prodg_branch_relocs.py)
 
 Preprocessor flags (-I/-D/-U/-include) are routed to CPP; codegen flags
@@ -108,6 +109,24 @@ def run(cmd: list[str], what: str, diagnostics: Path | None = None, cwd: Path | 
         sys.stderr.write(message)
 
 
+def drop_empty_sections(out: Path, as_bin: Path, diagnostics: Path | None, base_dir: Path) -> None:
+    """Remove zero-sized .text/.data so dtk can fix up a data-only object."""
+    elf = Elf(out.read_bytes())
+    drop = [name for name in (".text", ".data")
+            if name in elf.names and elf.sections[elf.index(name)][5] == 0]
+    if not drop:
+        return
+    objcopy = as_bin.with_name(as_bin.name.replace("-as", "-objcopy") if as_bin.name.endswith("-as")
+                               else as_bin.name + "-objcopy")
+    if not objcopy.is_file():
+        objcopy = as_bin.parent / "powerpc-eabi-objcopy"
+    cmd = [str(objcopy)]
+    for name in drop:
+        cmd += ["-R", name]
+    cmd += [str(out), str(out)]
+    run(cmd, "drop empty sections", diagnostics, base_dir)
+
+
 def compile_c(argv: list[str], cwd: Path | None = None) -> None:
     """Run the pipeline for ARGV (this script's arguments) with relative paths taken from CWD.
 
@@ -170,6 +189,9 @@ def compile_c(argv: list[str], cwd: Path | None = None) -> None:
     run(cc1 + ["-quiet"] + cc1_flags + [str(pre), "-o", str(asm)], "compile (cc1)", diagnostics, base_dir)
     # 4. Assemble -> .o
     run([str(args.as_bin)] + args.asflags.split() + ["-o", str(out), str(asm)], "assemble", diagnostics, base_dir)
+    # 4b. GNU as emits empty .text/.data on data-only files; dtk elf fixup then
+    # fails with "Missing symbol section". Drop those zero-sized sections first.
+    drop_empty_sections(out, args.as_bin, diagnostics, base_dir)
     # 5. dtk fixup (normalize ELF for the dtk link/diff flow)
     run([str(args.dtk), "elf", "fixup", str(out), str(out)], "elf fixup", diagnostics, base_dir)
     # 6. Relocations for calls GNU as resolved to static functions, as DTK's target has

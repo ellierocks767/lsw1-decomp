@@ -1191,6 +1191,48 @@ dolphin/os/OSFatal.c:
 	.sdata      start:0x8040A2A8 end:0x8040A2AC
 	.sdata2     start:0x8040BCF0 end:0x8040BD30
 
+common/lbl_803124D0.c:
+	.bss        start:0x803124D0 end:0x803127F0
+
+common/lbl_80312950.c:
+	.bss        start:0x80312950 end:0x80312D50
+
+nu3dx/nuanim_bss.c:
+	.bss        start:0x80313150 end:0x80313250
+
+common/lbl_80348080.c:
+	.bss        start:0x80348080 end:0x8034C080
+
+common/lbl_8038E828.c:
+	.bss        start:0x8038E828 end:0x8038E840
+
+common/lbl_803D4680.c:
+	.bss        start:0x803D4680 end:0x803D5680
+
+common/lbl_803E02A8.c:
+	.bss        start:0x803E02A8 end:0x803E03A8
+
+common/lbl_803E0470.c:
+	.bss        start:0x803E0470 end:0x803E0498
+
+common/lbl_803E8640.c:
+	.bss        start:0x803E8640 end:0x803E8650
+
+common/lbl_803E8660.c:
+	.bss        start:0x803E8660 end:0x803E8690
+
+common/lbl_803EA890.c:
+	.bss        start:0x803EA890 end:0x803EAAA0
+
+common/lbl_803EAAA0.c:
+	.bss        start:0x803EAAA0 end:0x803EAB60
+
+common/lbl_803FD4E0.c:
+	.bss        start:0x803FD4E0 end:0x803FFBE0
+
+common/lbl_804017F8.c:
+	.bss        start:0x804017F8 end:0x80401810
+
 dolphin/Runtime/__start.c:
 	.init       start:0x80003100 end:0x80003328
 
