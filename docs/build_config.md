@@ -587,6 +587,17 @@ applies them:
   its too. A run that another unit alone names ends the block, and what is left becomes
   dtk gap units.
 
+COMMON (`.bss` from `0x8030FE80`) is the uninitialised-global tail after every object's
+`.bss`. Assigning a COMMON range to the referencing TU cycles DTK's link order, because
+that TU's `.text` is early and the COMMON address is late. Count a range from a
+`.bss`-only unit whose start and end are 8-aligned, with each object defined
+`__attribute__((section(".bss")))`. Tentative definitions become SHN_COMMON: the SN
+linker places objects larger than 8 bytes after `.bss` and objects of 8 bytes or less in
+`.sbss`, which does not match the retail tail. Multi-symbol ranges also need each
+object's alignment; a `u8[]` definition pads a 2-byte object to 4 and moves the DOL.
+GNU as emits empty `.text`/`.data` on a data-only file, and `dtk elf fixup` then fails
+unless those zero-sized sections are dropped first.
+
 The DOL uses the existing `ProDG/3.9.3/ngcld.exe` through
 `tools/run_prodg_link.py`, with `config/GL5E4F/ldscript.ld`. This fixes MWLD's
 SDA register selection and startup symbol differences without changing compiler

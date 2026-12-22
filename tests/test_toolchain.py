@@ -28,6 +28,32 @@ class ToolchainTests(unittest.TestCase):
                 self.assertTrue((tmp / 'dumps' / ('candidate.i.' + suffix)).stat().st_size)
             self.assertIn('SN BUILD', (tmp / 'dumps/compiler.log').read_text())
 
+    def test_data_only_prodg_object_survives_dtk_fixup(self):
+        root = Path(__file__).resolve().parents[1]
+        required = ['build/tools/wibo', 'build/tools/dtk_patched',
+                    'build/binutils/powerpc-eabi-as', 'build/binutils/powerpc-eabi-objcopy',
+                    'build/compilers/ProDG/3.9.3/cc1.exe']
+        if not all((root / path).is_file() for path in required):
+            self.skipTest('needs bootstrapped ProDG tools')
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            src = tmp / 'data_only.c'
+            src.write_text('unsigned char ObjectAnim[256] __attribute__((section(".bss")));\n')
+            out = tmp / 'data_only.o'
+            result = subprocess.run(
+                [sys.executable, str(root / 'tools/prodg_cc.py'),
+                 '--compiler', str(root / 'build/compilers/ProDG/3.9.3'),
+                 '--as-bin', str(root / 'build/binutils/powerpc-eabi-as'),
+                 '--dtk', str(root / 'build/tools/dtk_patched'),
+                 '--wibo', str(root / 'build/tools/wibo'),
+                 '-O2', '-c', str(src), '-o', str(out)],
+                cwd=root, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            header = subprocess.check_output(
+                [str(root / 'build/binutils/powerpc-eabi-objdump'), '-h', str(out)], text=True)
+            self.assertIn('.bss', header)
+            self.assertNotIn('.text', header)
+
     def test_prodg_does_not_depend_on_linker_version(self):
         config = ProjectConfig()
         config.linker_version = 'GC/1.3.2'
