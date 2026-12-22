@@ -593,3 +593,8 @@ void fn_8009CC00(s32 argc, char **argv) {
 }
 
 extern f32 fn_800215F0(void *);
+
+/* Stripped ngclego.c strings (0x8019E5BC..0x8019E608; nothing references them). */
+static const char unk_8019E5BC[] = "ngc_obj/../ngclego.c";
+static const char unk_8019E5D4[] = "Function not implemented.";
+static const char unk_8019E5F0[24] = "Func not implemented\n";

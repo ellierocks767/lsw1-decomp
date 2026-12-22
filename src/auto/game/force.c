@@ -649,7 +649,6 @@ void fn_80123B34(NUFORCEOBJECT *arg0) {
 
     group = arg0->group;
     if (i < group->count) {
-        step = 5.0f;
         do {
             object = group->items[i];
             if (arg0->flags & 2) {
@@ -659,13 +658,14 @@ void fn_80123B34(NUFORCEOBJECT *arg0) {
             }
             anim = fn_8001384C(&object->special);
             if (anim != NULL) {
+                f32 zero = 0.0f;
                 end = anim->ltime;
                 lbl_80409980 = (1.0f / (*object->special.scene->instanim_data[anim->anim_ix] - 1.0f))
                     * (end - 1.0f);
                 if ((object->params->unk34 & 0xB0000000) && anim->flags >= 0 && end > 1.0f) {
                     if (!(object->flags & 1)) {
                         value = object->params->unk20;
-                        if (value > 0.0f) {
+                        if (value > zero) {
                             object->timer = value;
                         }
                         if (!(object->params->unk14 & 0x100000)) {
@@ -681,7 +681,7 @@ void fn_80123B34(NUFORCEOBJECT *arg0) {
                                 }
                                 object->flags = (object->flags & 0xFF05) | 1;
                             }
-                            if (object->params->unk20 == 0.0f) {
+                            if (object->params->unk20 == zero) {
                                 object->flags = object->flags | 0x100;
                             }
                         } else {
@@ -704,6 +704,7 @@ void fn_80123B34(NUFORCEOBJECT *arg0) {
                         }
                     }
                 } else if (!(object->flags & 1)) {
+                    step = 5.0f;
                     object->flags = object->flags & 0xBFFF;
                     anim->flags |= 0x80000000;
                     if (SCENE_G->unk198 == 0x39 && lbl_803EAEC4[0] != NULL && arg0 == lbl_803EAEC4[0]) {
@@ -1428,3 +1429,6 @@ u16 fn_8012708C(struct nuvec_s *arg0, s32 arg1) {
     }
     return fn_8000ABDC(pos->x - arg0->x, pos->z - arg0->z);
 }
+
+/* Unreferenced trailing alignment word at 0x801ACDAC. */
+static const u32 unk_801ACDAC[1] __attribute__((section(".rodata"))) = { 0 };

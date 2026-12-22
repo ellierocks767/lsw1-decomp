@@ -354,3 +354,38 @@ s32 fn_80037BD8(f32 farg0, f32 farg1, f32 farg2, f32 fpad3, f32 farg4)
     (*(f32 *)((s8 *)(temp_r9) + (0x18))) = farg4;
     return temp_r9;
 }
+
+/* Extra TU stripped data: ngc_err.c and VuMath.h header copies (0x80192808..0x80192AF8; unreferenced). */
+static const char unk_80192808[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+static const char unk_80192830[] = "VuMtxInitRot NOT fully implemented!";
+static const char unk_80192854[] = "OS_ERROR_SYSTEM_RESET";
+static const char unk_8019286C[] = "OS_ERROR_MACHINE_CHECK";
+static const char unk_80192884[] = "OS_ERROR_DSI";
+static const char unk_80192894[] = "OS_ERROR_ISI";
+static const char unk_801928A4[] = "OS_ERROR_EXTERNAL_INTERRUPT";
+static const char unk_801928C0[] = "OS_ERROR_ALIGNMENT";
+static const char unk_801928D4[] = "OS_ERROR_PROGRAM";
+static const char unk_801928E8[] = "OS_ERROR_FLOATING_POINT";
+static const char unk_80192900[] = "OS_ERROR_DECREMENTER";
+static const char unk_80192918[] = "OS_ERROR_SYSTEM_CALL";
+static const char unk_80192930[] = "OS_ERROR_TRACE";
+static const char unk_80192940[] = "OS_ERROR_PERFORMACE_MONITOR";
+static const char unk_8019295C[] = "OS_ERROR_BREAKPOINT";
+static const char unk_80192970[] = "OS_ERROR_SYSTEM_INTERRUPT";
+static const char unk_8019298C[] = "OS_ERROR_THERMAL_INTERRUPT";
+static const char unk_801929A8[] = "OS_ERROR_PROTECTION";
+static const char unk_801929BC[] = "OS_ERROR_FPE";
+static const char unk_801929CC[] = "LR   = 0x%08x";
+static const char unk_801929DC[] = "CR   = 0x%08x";
+static const char unk_801929EC[] = "SRR0 = 0x%08x";
+static const char unk_801929FC[] = "SRR1 = 0x%08x";
+static const char unk_80192A0C[] = "DSISR= 0x%08x";
+static const char unk_80192A1C[] = "DAR  = 0x%08x";
+static const char unk_80192A2C[] = "Instr at 0x%x accessed";
+static const char unk_80192A44[] = "invalid address 0x%x";
+static const char unk_80192A5C[] = "%08x %08x %08x";
+static const char unk_80192A6C[] = "../nu2api.legogc/nu3d/ngc/ngc_obj/../ngc_err.c";
+static const char unk_80192A9C[] = "Exception!";
+static const char unk_80192AA8[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+static const char unk_80192AD0[] = "VuMtxInitRot NOT fully implemented!";
+static const u32 unk_80192AF4[1] __attribute__((section(".rodata"))) = { 0 };

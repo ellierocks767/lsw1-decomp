@@ -1,11 +1,6 @@
 #include "types.h"
 
 
-s32 fn_80042E20(void)
-{
-    return 0;
-}
-
 struct PoolNode;
 struct Pool {
     struct PoolNode *free_head, *free_tail, *used_head, *used_tail;
@@ -15,8 +10,180 @@ struct Pool {
 struct PoolNode { struct Pool* pool; struct PoolNode *next, *prev; u32 flags; };
 extern s32 lbl_8040810C;
 extern void (*lbl_80407B1C)(void), (*lbl_80407B20)(void);
-
 struct PoolSlot { struct Pool* pool; struct PoolSlot* next; struct PoolSlot* prev; u16 index; u16 flags; };
+void fn_800424F4();
+extern s32 lbl_8040A434;
+void OSReport(void *, ...);
+extern s32 lbl_80193898[];
+extern s32 lbl_80193B18[];
+extern s32 lbl_8040824C;
+extern s32 lbl_8040A434;
+s32 (*fn_80009948(s32 *, s32))();
+void fn_800424F4();
+extern s32 lbl_8040A434;
+extern s32 lbl_8040A494;
+extern s32 lbl_8040A498;
+extern s32 lbl_8040A49C;
+s32 (*fn_80009948(s32 *, s32))();
+void fn_800424F4();
+extern s32 lbl_8040A434;
+extern s32 lbl_8040A494;
+extern s32 lbl_8040A498;
+extern s32 lbl_8040A49C;
+extern s32 lbl_8040A4A0;
+struct sl_tex_s {
+    u8 pad0[0x0C];
+    void *f0c;
+    u8 pad10[0x28];
+    void *f38;
+};
+void NuFileWrite(s32);
+s32 fn_80024DC8(s32, void **, void **);
+struct sl_tex_s *fn_80033FF0(s32);
+struct sl_blk20 { u8 b[0x20]; };
+struct sl_card_stat_s {
+    u8 pad0[0x2E];
+    s8 bannerFormat;
+    u8 pad2f;
+    u32 iconAddr;
+    u16 iconFormat;
+    u16 iconSpeed;
+    u32 commentAddr;
+    u8 pad3c[0x30];
+};
+/* 32-byte card comment/title text; word aligned so the copies use lwz/stw. */
+struct sl_card_text {
+    char text[32];
+} __attribute__((aligned(4)));
+/* .bss: retail range, address order (tools/bss_promote.py) */
+/* CARD_WORKAREA_SIZE (0xA000) is split at +0x7C because ngcapi's &pads[3] points to 0x802895DC. */
+s32 lbl_80289560[0x7C / sizeof(s32)] __attribute__((aligned(32), section(".bss")));
+u8 lbl_802895DC[0x9F84] __attribute__((section(".bss")));
+struct sl_blk20 lbl_80293560 __attribute__((section(".bss")));
+struct sl_blk20 lbl_80293580 __attribute__((section(".bss")));
+s32 lbl_802935A0[0x640 / sizeof(s32)] __attribute__((section(".bss")));
+u8 lbl_80293BE0[0x59C0] __attribute__((section(".bss")));
+s32 lbl_802995A0[0x400 / sizeof(s32)] __attribute__((section(".bss")));
+s32 lbl_802999A0[0x200 / sizeof(s32)] __attribute__((section(".bss")));
+s32 lbl_80299BA0[0x4 / sizeof(s32)] __attribute__((section(".bss")));
+s32 lbl_80299BA4[0x10 / sizeof(s32)] __attribute__((section(".bss")));
+struct sl_card_stat_s lbl_80299BB4[0x6C / sizeof(struct sl_card_stat_s)] __attribute__((section(".bss")));
+extern s32 lbl_80408248;
+s32 CARDFormatAsync(s32, void *);
+void fn_80043040(void);
+extern s32 lbl_8040A438;
+extern s32 lbl_8040A440;
+extern s32 lbl_8040A444;
+static inline void sl_card_error(s32 res)
+{
+    switch (res) {
+    case -128:
+        lbl_8040A434 = 0x15;
+        break;
+    case -3:
+        lbl_8040A434 = 0x16;
+        break;
+    case -6:
+        lbl_8040A434 = 0x17;
+        break;
+    case -5:
+        lbl_8040A434 = 0x18;
+        break;
+    case -2:
+        lbl_8040A434 = 0x19;
+        break;
+    case -13:
+        lbl_8040A434 = 0x1A;
+        break;
+    }
+}
+s32 CARDDeleteAsync(s32, void *, void *);
+s32 CARDOpen(s32, void *, void *);
+s32 CARDReadAsync(void *, void *, s32, s32, void *);
+s32 CARDCreateAsync(s32, void *, s32, void *, void *);
+extern s32 lbl_8040A458;
+extern s32 lbl_8040A460;
+extern s32 lbl_8040A468;
+s32 CARDFreeBlocks(s32, s32 *, s32 *);
+s32 CARDSetStatusAsync(s32, s32, void *, void *);
+extern s32 lbl_8040A448;
+extern s32 lbl_8040A44C;
+extern s32 lbl_8040A46C;
+extern s32 lbl_8040A470;
+s32 CARDMountAsync(s32, void *, void *, void *);
+s32 CARDGetSerialNo(s32, void *);
+void fn_80042FC8(void);
+extern s32 lbl_8034705C[];
+extern s32 lbl_80408240;
+extern s32 lbl_8040A450;
+extern s32 lbl_8040A454;
+extern s32 lbl_8040A474;
+extern s32 lbl_8040A478;
+extern s32 lbl_8040A47C;
+extern s32 lbl_8040A480;
+extern s32 lbl_8040A488;
+extern s32 lbl_8040A48C;
+extern s32 lbl_8040A490;
+extern s32 lbl_80408210;
+extern s32 lbl_80408214;
+extern s32 lbl_80408218;
+extern s32 lbl_8040821C;
+extern s32 lbl_80408220;
+extern s32 lbl_80408224;
+extern s32 lbl_8040822C;
+extern s32 lbl_80408230;
+extern s32 lbl_80408238;
+extern s32 lbl_8040AE0C;
+extern s32 lbl_8040ADF8;
+extern s32 lbl_8040A45C;
+struct sl_blk400 { u8 b[0x400]; };
+struct sl_blk200 { u8 b[0x200]; };
+extern s32 lbl_80347068[];
+extern s32 lbl_8040A498;
+extern s32 lbl_8040A49C;
+void* memset(void*, s32, u32);
+void* memcpy(void*, const void*, u32);
+s32 CARDWriteAsync(void*, void*, s32, s32, void*);
+extern s32 lbl_8040A430;
+extern s32 lbl_8040A43C;
+extern s32 lbl_8040A464;
+s32 CARDProbeEx(s32, s32*, s32*);
+s32 CARDCheckAsync(s32, void*);
+s32 CARDClose(void*);
+s32 CARDUnmount(s32);
+s32 fn_800414F8(void);
+s32 fn_80041E30(void);
+static inline s32 sl_card_poll(void)
+{
+    if (lbl_8040A444 == 0) {
+        return -1;
+    }
+    lbl_8040A440 = lbl_8040A448;
+    if (lbl_8040A440 != 0) {
+        sl_card_error(lbl_8040A440);
+        return 0;
+    }
+    return 1;
+}
+static inline void sl_card_release(void)
+{
+    if (lbl_8040A458 != 0) {
+        CARDClose(lbl_80299BA0);
+        lbl_8040A458 = 0;
+        lbl_8040A460 = 0;
+        lbl_8040A45C = 0;
+    }
+    if (lbl_8040A450 != 0) {
+        CARDUnmount(0);
+        lbl_8040A450 = 0;
+    }
+}
+/* Salvaged from hillclimb run hc-20261127-023020 (PR #222), adapted to the
+ * declarations above. */
+void CARDInit(void);
+extern s32 lbl_80408244;
+
+
 
 struct Pool* fn_80040B4C(s32 count, s32 size, u32* mem, u32* end, s32 align)
 {
@@ -103,186 +270,6 @@ void fn_80040D00(void* data)
     if (pool->owner != owner) lbl_80407B20();
 }
 
-void fn_800424F4();
-extern s32 lbl_8040A434;
-
-void fn_80042E28(void) {
-    if (((s32) lbl_8040A434 == 0xB) || ((s32) lbl_8040A434 == 0x1A) || ((s32) lbl_8040A434 == 0x17)) {
-        lbl_8040A434 = 0x11;
-        fn_800424F4();
-    }
-}
-
-void OSReport(void *, ...);
-extern s32 lbl_80193898[];
-extern s32 lbl_8019389C[];
-extern s32 lbl_801938B0[];
-extern s32 lbl_801938C4[];
-extern s32 lbl_801938DC[];
-extern s32 lbl_801938F0[];
-extern s32 lbl_80193908[];
-extern s32 lbl_80193920[];
-extern s32 lbl_80193938[];
-extern s32 lbl_80193954[];
-extern s32 lbl_8019396C[];
-extern s32 lbl_80193988[];
-extern s32 lbl_8019399C[];
-extern s32 lbl_801939B0[];
-extern s32 lbl_801939C4[];
-extern s32 lbl_801939DC[];
-extern s32 lbl_801939F8[];
-extern s32 lbl_80193A18[];
-extern s32 lbl_80193A30[];
-extern s32 lbl_80193A4C[];
-extern s32 lbl_80193A64[];
-extern s32 lbl_80193A80[];
-extern s32 lbl_80193A9C[];
-extern s32 lbl_80193AB4[];
-extern s32 lbl_80193ACC[];
-extern s32 lbl_80193AE4[];
-extern s32 lbl_80193B00[];
-extern s32 lbl_80193B18[];
-extern s32 lbl_8040824C;
-extern s32 lbl_8040A434;
-
-void fn_80040E48(void) {
-    s32 *var_r4;
-
-    if ((s32) lbl_8040A434 != (s32) lbl_8040824C) {
-        var_r4 = lbl_80193898;
-        switch ((s32) lbl_8040A434) {               /* irregular */
-        case 1:
-            var_r4 = lbl_8019389C;
-            break;
-        case 2:
-            var_r4 = lbl_801938B0;
-            break;
-        case 3:
-            var_r4 = lbl_801938C4;
-            break;
-        case 4:
-            var_r4 = lbl_801938DC;
-            break;
-        case 5:
-            var_r4 = lbl_801938F0;
-            break;
-        case 6:
-            var_r4 = lbl_80193908;
-            break;
-        case 7:
-            var_r4 = lbl_80193920;
-            break;
-        case 8:
-            var_r4 = lbl_80193938;
-            break;
-        case 9:
-            var_r4 = lbl_80193954;
-            break;
-        case 10:
-            var_r4 = lbl_8019396C;
-            break;
-        case 11:
-            var_r4 = lbl_80193988;
-            break;
-        case 12:
-            var_r4 = lbl_8019399C;
-            break;
-        case 13:
-            var_r4 = lbl_801939B0;
-            break;
-        case 14:
-            var_r4 = lbl_801939C4;
-            break;
-        case 15:
-            var_r4 = lbl_801939DC;
-            break;
-        case 16:
-            var_r4 = lbl_801939F8;
-            break;
-        case 17:
-            var_r4 = lbl_80193A18;
-            break;
-        case 18:
-            var_r4 = lbl_80193A30;
-            break;
-        case 19:
-            var_r4 = lbl_80193A4C;
-            break;
-        case 20:
-            var_r4 = lbl_80193A64;
-            break;
-        case 21:
-            var_r4 = lbl_80193A80;
-            break;
-        case 22:
-            var_r4 = lbl_80193A9C;
-            break;
-        case 23:
-            var_r4 = lbl_80193AB4;
-            break;
-        case 24:
-            var_r4 = lbl_80193ACC;
-            break;
-        case 25:
-            var_r4 = lbl_80193AE4;
-            break;
-        case 26:
-            var_r4 = lbl_80193B00;
-            break;
-        }
-        OSReport(lbl_80193B18, var_r4);
-        lbl_8040824C = lbl_8040A434;
-    }
-}
-
-s32 (*fn_80009948(s32 *, s32))();
-void fn_800424F4();
-extern s32 lbl_80193B1C[];
-extern s32 lbl_80193B78[];
-extern s32 lbl_8040A434;
-extern s32 lbl_8040A494;
-extern s32 lbl_8040A498;
-extern s32 lbl_8040A49C;
-
-void fn_80042E6C(s32 arg0, s32 arg1, s32 arg2) {
-    if (arg2 > 0x1C00) {
-        fn_80009948(lbl_80193B1C, 0x73E)(lbl_80193B78);
-        return;
-    }
-    if ((s32) lbl_8040A434 == 0xB) {
-        lbl_8040A494 = arg0;
-        lbl_8040A434 = 0xC;
-        lbl_8040A498 = arg1;
-        lbl_8040A49C = arg2;
-        fn_800424F4();
-    }
-}
-
-s32 (*fn_80009948(s32 *, s32))();
-void fn_800424F4();
-extern s32 lbl_80193B1C[];
-extern s32 lbl_80193B78[];
-extern s32 lbl_8040A434;
-extern s32 lbl_8040A494;
-extern s32 lbl_8040A498;
-extern s32 lbl_8040A49C;
-extern s32 lbl_8040A4A0;
-
-void fn_80042EE0(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
-    if (arg2 > 0x1C00) {
-        fn_80009948(lbl_80193B1C, 0x76B)(lbl_80193B78);
-        return;
-    }
-    if ((s32) lbl_8040A434 == 0xB) {
-        lbl_8040A494 = arg0;
-        lbl_8040A434 = 0xD;
-        lbl_8040A498 = arg1;
-        lbl_8040A49C = arg2;
-        lbl_8040A4A0 = arg3;
-        fn_800424F4();
-    }
-}
-
 void *fn_80040DE8(void *arg0, s32 arg1) {
     void *temp_r3;
 
@@ -311,43 +298,102 @@ void *fn_80040E14(struct Pool *pool, void *data)
     return NULL;
 }
 
-struct sl_tex_s {
-    u8 pad0[0x0C];
-    void *f0c;
-    u8 pad10[0x28];
-    void *f38;
-};
 
-void NuFileWrite(s32);
-s32 fn_80024DC8(s32, void **, void **);
-struct sl_tex_s *fn_80033FF0(s32);
-struct sl_blk20 { u8 b[0x20]; };
+void fn_80040E48(void) {
+    s32 *var_r4;
 
-struct sl_card_stat_s {
-    u8 pad0[0x2E];
-    s8 bannerFormat;
-    u8 pad2f;
-    u32 iconAddr;
-    u16 iconFormat;
-    u16 iconSpeed;
-    u32 commentAddr;
-    u8 pad3c[0x30];
-};
+    if ((s32) lbl_8040A434 != (s32) lbl_8040824C) {
+        var_r4 = (s32 *)"";
+        switch ((s32) lbl_8040A434) {               /* irregular */
+        case 1:
+            var_r4 = (s32 *)"NGCCARD_STATE_NULL";
+            break;
+        case 2:
+            var_r4 = (s32 *)"NGCCARD_STATE_MOUNT";
+            break;
+        case 3:
+            var_r4 = (s32 *)"NGCCARD_STATE_WAITMOUNT";
+            break;
+        case 4:
+            var_r4 = (s32 *)"NGCCARD_STATE_CHECK";
+            break;
+        case 5:
+            var_r4 = (s32 *)"NGCCARD_STATE_WAITCHECK";
+            break;
+        case 6:
+            var_r4 = (s32 *)"NGCCARD_STATE_OPENFILE";
+            break;
+        case 7:
+            var_r4 = (s32 *)"NGCCARD_STATE_READFILE";
+            break;
+        case 8:
+            var_r4 = (s32 *)"NGCCARD_STATE_WAITREADFILE";
+            break;
+        case 9:
+            var_r4 = (s32 *)"NGCCARD_STATE_CREATE";
+            break;
+        case 10:
+            var_r4 = (s32 *)"NGCCARD_STATE_WAITCREATE";
+            break;
+        case 11:
+            var_r4 = (s32 *)"NGCCARD_STATE_READY";
+            break;
+        case 12:
+            var_r4 = (s32 *)"NGCCARD_STATE_LOAD";
+            break;
+        case 13:
+            var_r4 = (s32 *)"NGCCARD_STATE_SAVE";
+            break;
+        case 14:
+            var_r4 = (s32 *)"NGCCARD_STATE_WAITSAVE";
+            break;
+        case 15:
+            var_r4 = (s32 *)"NGCCARD_STATE_SAVESTATUS";
+            break;
+        case 16:
+            var_r4 = (s32 *)"NGCCARD_STATE_WAITSAVESTATUS";
+            break;
+        case 17:
+            var_r4 = (s32 *)"NGCCARD_STATE_FORMAT";
+            break;
+        case 18:
+            var_r4 = (s32 *)"NGCCARD_STATE_WAITFORMAT";
+            break;
+        case 19:
+            var_r4 = (s32 *)"NGCCARD_STATE_DELETE";
+            break;
+        case 20:
+            var_r4 = (s32 *)"NGCCARD_STATE_WAITDELETE";
+            break;
+        case 21:
+            var_r4 = (s32 *)"NGCCARD_STATE_FATALERROR";
+            break;
+        case 22:
+            var_r4 = (s32 *)"NGCCARD_STATE_NOCARD";
+            break;
+        case 23:
+            var_r4 = (s32 *)"NGCCARD_STATE_BROKEN";
+            break;
+        case 24:
+            var_r4 = (s32 *)"NGCCARD_STATE_IOERROR";
+            break;
+        case 25:
+            var_r4 = (s32 *)"NGCCARD_STATE_WRONGDEVICE";
+            break;
+        case 26:
+            var_r4 = (s32 *)"NGCCARD_STATE_ENCODING";
+            break;
+        }
+        OSReport("%s\n", var_r4);
+        lbl_8040824C = lbl_8040A434;
+    }
+}
 
-/* .bss: retail range, address order (tools/bss_promote.py) */
-/* CARD_WORKAREA_SIZE (0xA000) is split at +0x7C because ngcapi's &pads[3] points to 0x802895DC. */
-s32 lbl_80289560[0x7C / sizeof(s32)] __attribute__((aligned(32), section(".bss")));
-u8 lbl_802895DC[0x9F84] __attribute__((section(".bss")));
-struct sl_blk20 lbl_80293560 __attribute__((section(".bss")));
-struct sl_blk20 lbl_80293580 __attribute__((section(".bss")));
-s32 lbl_802935A0[0x640 / sizeof(s32)] __attribute__((section(".bss")));
-u8 lbl_80293BE0[0x59C0] __attribute__((section(".bss")));
-s32 lbl_802995A0[0x400 / sizeof(s32)] __attribute__((section(".bss")));
-s32 lbl_802999A0[0x200 / sizeof(s32)] __attribute__((section(".bss")));
-s32 lbl_80299BA0[0x4 / sizeof(s32)] __attribute__((section(".bss")));
-s32 lbl_80299BA4[0x10 / sizeof(s32)] __attribute__((section(".bss")));
-struct sl_card_stat_s lbl_80299BB4[0x6C / sizeof(struct sl_card_stat_s)] __attribute__((section(".bss")));
-extern s32 lbl_80408248;
+/* Retail lbl_80193B1C (0x54 bytes: __FILE__ followed by stripped buffer message). */
+static const char lbl_80193B1C[0x54] = "../nu2api.legogc/gamelib/ngc/ngc_obj/../saveload.c\0\0File buffer not large enough\n";
+
+
+
 
 void fn_800410B8(void)
 {
@@ -369,35 +415,202 @@ void fn_800410B8(void)
     }
 }
 
-s32 CARDFormatAsync(s32, void *);
-void fn_80043040(void);
-extern s32 lbl_8040A438;
-extern s32 lbl_8040A440;
-extern s32 lbl_8040A444;
 
-static inline void sl_card_error(s32 res)
+
+void fn_800411EC(s32 unused, const char *asset, const struct sl_card_text *text)
 {
-    switch (res) {
-    case -128:
-        lbl_8040A434 = 0x15;
-        break;
-    case -3:
-        lbl_8040A434 = 0x16;
-        break;
-    case -6:
-        lbl_8040A434 = 0x17;
-        break;
-    case -5:
-        lbl_8040A434 = 0x18;
-        break;
-    case -2:
-        lbl_8040A434 = 0x19;
-        break;
-    case -13:
-        lbl_8040A434 = 0x1A;
-        break;
+    if (lbl_80408244 == 0) {
+        CARDInit();
+        lbl_80408244 = 1;
+    }
+    memset(lbl_802935A0, 0, 0x6000);
+    lbl_8040A434 = 1;
+    lbl_8040A450 = 0;
+    lbl_8040A454 = 0;
+    lbl_8040A430 = 1;
+    lbl_8040A458 = 0;
+    lbl_8040A45C = 0;
+    lbl_8040A460 = 0;
+    lbl_8040A480 = 0;
+    lbl_8040A474 = 0;
+    lbl_8040A490 = 0;
+    lbl_80408248 = (s32)asset;
+    memset(&lbl_80293560, 0, sizeof(lbl_80293560));
+    memset(&lbl_80293580, 0, sizeof(lbl_80293580));
+    if (text != NULL) {
+        *(struct sl_card_text *)&lbl_80293560 = text[0];
+        *(struct sl_card_text *)&lbl_80293580 = text[1];
+    } else {
+        lbl_80293560.b[0] = 'X';
+        lbl_80293580.b[1] = 'X';
     }
 }
+
+
+
+s32 NuTexAnimProgReadScript(void)
+{
+    s32 i;
+
+    lbl_8040A44C = 0;
+    if (lbl_8040A438 != 0) {
+        sl_card_error(lbl_8040A438);
+        return 0;
+    }
+    lbl_8040A444 = 0;
+    lbl_8040A440 = CARDMountAsync(0, lbl_80289560, fn_80042FC8, fn_80043040);
+    if (lbl_8040A440 != 0) {
+        sl_card_error(lbl_8040A440);
+        return 0;
+    }
+    for (i = 2; i >= 0; i--) {
+        lbl_8034705C[i] = 0;
+    }
+    return 1;
+}
+
+s32 fn_800414F8(void)
+{
+    s32 result;
+    s32 state;
+
+    if (lbl_8040A444 == 0) {
+        return -1;
+    }
+    result = lbl_8040A440 = lbl_8040A448;
+    if (lbl_80408240 != 0) {
+        result = -2;
+    }
+    lbl_8040A440 = result;
+    if (result == -6 || result == -13 || result == 0) {
+        lbl_8040A450 = 1;
+        if (lbl_8040A440 == 0) {
+            lbl_8040A454 = 1;
+        }
+    }
+    if (lbl_8040A440 == -6) {
+        lbl_8040A44C = 1;
+    }
+    if (lbl_8040A440 != -3) {
+        lbl_8040A490 = 1;
+        if (lbl_8040A480 != 0) {
+            /* lbl_8040A478/lbl_8040A488 hold 64-bit card serial numbers (low words at +4). */
+            lbl_8040A474 = lbl_8040A480;
+            *(u64 *)&lbl_8040A478 = *(u64 *)&lbl_8040A488;
+        }
+        if (CARDGetSerialNo(0, &lbl_8040A488) == 0) {
+            lbl_8040A480 = 1;
+            if ((lbl_8040A488 | lbl_8040A48C) == 0) {
+                lbl_8040A480 = 0;
+            }
+        }
+    }
+    if (lbl_8040A440 == 0) {
+        goto ready;
+    }
+    switch (lbl_8040A440) {
+    case -128:
+        state = 0x15;
+        break;
+    case -3:
+        state = 0x16;
+        break;
+    case -5:
+        state = 0x18;
+        break;
+    case -2:
+        state = 0x19;
+        break;
+    case -13:
+        state = 0x1A;
+        break;
+    default:
+        return 0;
+    case -6:
+        goto ready;
+    }
+    lbl_8040A434 = state;
+    return 0;
+ready:
+    return 1;
+}
+
+
+
+s32 fn_80041674(void)
+{
+    if (lbl_8040A444 == 0) {
+        return -1;
+    }
+    lbl_8040A440 = lbl_8040A448;
+    if (lbl_8040A448 != 0) {
+        sl_card_error(lbl_8040A448);
+        return 0;
+    }
+    lbl_8040A440 = CARDFreeBlocks(0, &lbl_8040A46C, &lbl_8040A470);
+    if (lbl_8040A440 != 0) {
+        sl_card_error(lbl_8040A440);
+        return 0;
+    }
+    if (lbl_8040A44C != 0) {
+        return 2;
+    }
+    return 1;
+}
+
+s32 fn_800417CC(void)
+{
+    if (lbl_8040A438 != 0) {
+        sl_card_error(lbl_8040A438);
+        return 0;
+    }
+    lbl_8040A440 = CARDOpen(0, "FILE_V6", lbl_80299BA0);
+    if (lbl_8040A440 != 0 && lbl_8040A440 != -4) {
+        sl_card_error(lbl_8040A440);
+        return 0;
+    }
+    if (lbl_8040A440 == 0) {
+        lbl_8040A458 = 1;
+    }
+    return 1;
+}
+
+s32 fn_80041914(void)
+{
+    if (lbl_8040A438 != 0) {
+        sl_card_error(lbl_8040A438);
+        return 0;
+    }
+    lbl_8040A444 = 0;
+    lbl_8040A440 = CARDCreateAsync(0, "FILE_V6", ((0x5FFF / lbl_8040A468) + 1) * lbl_8040A468, lbl_80299BA0, fn_80043040);
+    if (lbl_8040A440 != 0) {
+        sl_card_error(lbl_8040A440);
+        return 0;
+    }
+    lbl_8040A458 = 1;
+    return 1;
+}
+
+
+
+s32 fn_80041A74(void)
+{
+    if (lbl_8040A438 != 0) {
+        sl_card_error(lbl_8040A438);
+        return 0;
+    }
+    lbl_8040A444 = 0;
+    lbl_8040A440 = CARDDeleteAsync(0, "FILE_V6", fn_80043040);
+    if (lbl_8040A440 != 0) {
+        sl_card_error(lbl_8040A440);
+        return 0;
+    }
+    lbl_8040A458 = 0;
+    lbl_8040A460 = 0;
+    return 1;
+}
+
+
 
 s32 fn_80041BB4(void)
 {
@@ -410,50 +623,6 @@ s32 fn_80041BB4(void)
     if (lbl_8040A440 != 0) {
         sl_card_error(lbl_8040A440);
         return 0;
-    }
-    return 1;
-}
-
-s32 CARDDeleteAsync(s32, void *, void *);
-s32 CARDOpen(s32, void *, void *);
-s32 CARDReadAsync(void *, void *, s32, s32, void *);
-s32 CARDCreateAsync(s32, void *, s32, void *, void *);
-
-extern char lbl_80193B70[];
-extern s32 lbl_8040A458;
-extern s32 lbl_8040A460;
-extern s32 lbl_8040A468;
-
-s32 fn_80041A74(void)
-{
-    if (lbl_8040A438 != 0) {
-        sl_card_error(lbl_8040A438);
-        return 0;
-    }
-    lbl_8040A444 = 0;
-    lbl_8040A440 = CARDDeleteAsync(0, lbl_80193B70, fn_80043040);
-    if (lbl_8040A440 != 0) {
-        sl_card_error(lbl_8040A440);
-        return 0;
-    }
-    lbl_8040A458 = 0;
-    lbl_8040A460 = 0;
-    return 1;
-}
-
-s32 fn_800417CC(void)
-{
-    if (lbl_8040A438 != 0) {
-        sl_card_error(lbl_8040A438);
-        return 0;
-    }
-    lbl_8040A440 = CARDOpen(0, lbl_80193B70, lbl_80299BA0);
-    if (lbl_8040A440 != 0 && lbl_8040A440 != -4) {
-        sl_card_error(lbl_8040A440);
-        return 0;
-    }
-    if (lbl_8040A440 == 0) {
-        lbl_8040A458 = 1;
     }
     return 1;
 }
@@ -473,47 +642,137 @@ s32 fn_80041CE8(void)
     return 1;
 }
 
-s32 fn_80041914(void)
+s32 fn_80041E30(void)
 {
+    s32 result;
+    s32 *slotPresent;
+    u8 *cursor;
+    u8 *buffer;
+    s32 i;
+    u32 size;
+    u32 checksum;
+    u32 offset;
+    u32 storedChecksum;
+
+    if (lbl_8040A444 == 0) {
+        return -1;
+    }
+    result = lbl_8040A440 = lbl_8040A448;
+    if (result == 0) {
+        goto read_data;
+    }
+    switch (result) {
+    case -128:
+        lbl_8040A434 = 0x15;
+        break;
+    case -3:
+        lbl_8040A434 = 0x16;
+        break;
+    case -6:
+        lbl_8040A434 = 0x17;
+        break;
+    case -5:
+        lbl_8040A434 = 0x18;
+        break;
+    case -2:
+        lbl_8040A434 = 0x19;
+        break;
+    case -13:
+        lbl_8040A434 = 0x1A;
+        break;
+    default:
+        break;
+    }
+    return 0;
+
+read_data:
+    cursor = (u8 *)lbl_802935A0;
+    slotPresent = lbl_8034705C;
+    cursor += 0x640;
+    for (i = 0; i < 3; i++) {
+        *slotPresent++ = *(s32 *)cursor;
+        cursor += sizeof(s32);
+    }
+    for (i = 0; i < 3; i++) {
+        if (lbl_8034705C[i] != 0) {
+            lbl_80347068[i] = *(s32 *)cursor;
+        }
+        cursor += 0x1C04;
+    }
+    checksum = 0xDEADBEEF;
+    buffer = (u8 *)lbl_802935A0;
+    offset = 0;
+    size = cursor - buffer;
+    storedChecksum = *(u32 *)cursor;
+    if (offset < size) {
+        do {
+            u8 byte = buffer[offset];
+            offset++;
+            checksum += byte;
+        } while (offset < size);
+    }
+    if (storedChecksum != checksum) {
+        lbl_8040A460 = 1;
+    } else {
+        lbl_8040A460 = 0;
+    }
+    lbl_8040A45C = 1;
+    return 1;
+}
+
+
+s32 fn_80041F98(void)
+{
+    u8* p;
+    s32 i;
+    u32 sum;
+    u32 n;
+    u32 len;
+
     if (lbl_8040A438 != 0) {
         sl_card_error(lbl_8040A438);
         return 0;
     }
+    lbl_8034705C[lbl_8040A494] = 1;
+    lbl_80347068[lbl_8040A494] = lbl_8040A4A0;
+    p = (u8*)lbl_802935A0;
+    *(struct sl_blk20*)p = lbl_80293560;
+    p += 0x20;
+    *(struct sl_blk20*)p = lbl_80293580;
+    p += 0x20;
+    *(struct sl_blk400*)p = *(struct sl_blk400*)lbl_802995A0;
+    p += 0x400;
+    *(struct sl_blk200*)p = *(struct sl_blk200*)lbl_802999A0;
+    p += 0x200;
+    for (i = 0; i < 3; i++) {
+        *(s32*)p = lbl_8034705C[i];
+        p += 4;
+    }
+    for (i = 0; i <= 2; i++) {
+        if (i == lbl_8040A494) {
+            *(s32*)p = lbl_8040A4A0;
+        }
+        p += 4;
+        if (i == lbl_8040A494) {
+            memset(p, 0, 0x1c00);
+            memcpy(p, (void*)lbl_8040A498, lbl_8040A49C);
+        }
+        p += 0x1c00;
+    }
+    {
+        u8* q = (u8*)lbl_802935A0;
+        sum = 0xdeadbeef;
+        len = p - q;
+        for (n = 0; n < len; n++) {
+            sum += q[n];
+        }
+    }
+    *(u32*)p = sum;
     lbl_8040A444 = 0;
-    lbl_8040A440 = CARDCreateAsync(0, lbl_80193B70, ((0x5FFF / lbl_8040A468) + 1) * lbl_8040A468, lbl_80299BA0, fn_80043040);
+    lbl_8040A440 = CARDWriteAsync(lbl_80299BA0, lbl_802935A0, 0x6000, 0, fn_80043040);
     if (lbl_8040A440 != 0) {
         sl_card_error(lbl_8040A440);
         return 0;
-    }
-    lbl_8040A458 = 1;
-    return 1;
-}
-
-s32 CARDFreeBlocks(s32, s32 *, s32 *);
-s32 CARDSetStatusAsync(s32, s32, void *, void *);
-
-extern s32 lbl_8040A448;
-extern s32 lbl_8040A44C;
-extern s32 lbl_8040A46C;
-extern s32 lbl_8040A470;
-
-s32 fn_80041674(void)
-{
-    if (lbl_8040A444 == 0) {
-        return -1;
-    }
-    lbl_8040A440 = lbl_8040A448;
-    if (lbl_8040A448 != 0) {
-        sl_card_error(lbl_8040A448);
-        return 0;
-    }
-    lbl_8040A440 = CARDFreeBlocks(0, &lbl_8040A46C, &lbl_8040A470);
-    if (lbl_8040A440 != 0) {
-        sl_card_error(lbl_8040A440);
-        return 0;
-    }
-    if (lbl_8040A44C != 0) {
-        return 2;
     }
     return 1;
 }
@@ -538,55 +797,6 @@ s32 fn_80042378(void)
     return 1;
 }
 
-s32 CARDMountAsync(s32, void *, void *, void *);
-s32 CARDGetSerialNo(s32, void *);
-void fn_80042FC8(void);
-
-extern s32 lbl_8034705C[];
-extern s32 lbl_80408240;
-extern s32 lbl_8040A450;
-extern s32 lbl_8040A454;
-extern s32 lbl_8040A474;
-extern s32 lbl_8040A478;
-extern s32 lbl_8040A47C;
-extern s32 lbl_8040A480;
-extern s32 lbl_8040A488;
-extern s32 lbl_8040A48C;
-extern s32 lbl_8040A490;
-
-s32 NuTexAnimProgReadScript(void)
-{
-    s32 i;
-
-    lbl_8040A44C = 0;
-    if (lbl_8040A438 != 0) {
-        sl_card_error(lbl_8040A438);
-        return 0;
-    }
-    lbl_8040A444 = 0;
-    lbl_8040A440 = CARDMountAsync(0, lbl_80289560, fn_80042FC8, fn_80043040);
-    if (lbl_8040A440 != 0) {
-        sl_card_error(lbl_8040A440);
-        return 0;
-    }
-    for (i = 2; i >= 0; i--) {
-        lbl_8034705C[i] = 0;
-    }
-    return 1;
-}
-
-extern s32 lbl_80408210;
-extern s32 lbl_80408214;
-extern s32 lbl_80408218;
-extern s32 lbl_8040821C;
-extern s32 lbl_80408220;
-extern s32 lbl_80408224;
-extern s32 lbl_8040822C;
-extern s32 lbl_80408230;
-extern s32 lbl_80408238;
-extern s32 lbl_8040AE0C;
-extern s32 lbl_8040ADF8;
-extern s32 lbl_8040A45C;
 
 void fn_800424F4(void)
 {
@@ -664,107 +874,8 @@ void fn_800424F4(void)
     }
 }
 
-struct sl_blk400 { u8 b[0x400]; };
-struct sl_blk200 { u8 b[0x200]; };
-extern s32 lbl_80347068[];
-extern s32 lbl_8040A498;
-extern s32 lbl_8040A49C;
-void* memset(void*, s32, u32);
-void* memcpy(void*, const void*, u32);
-s32 CARDWriteAsync(void*, void*, s32, s32, void*);
 
-s32 fn_80041F98(void)
-{
-    u8* p;
-    s32 i;
-    u32 sum;
-    u32 n;
-    u32 len;
 
-    if (lbl_8040A438 != 0) {
-        sl_card_error(lbl_8040A438);
-        return 0;
-    }
-    lbl_8034705C[lbl_8040A494] = 1;
-    lbl_80347068[lbl_8040A494] = lbl_8040A4A0;
-    p = (u8*)lbl_802935A0;
-    *(struct sl_blk20*)p = lbl_80293560;
-    p += 0x20;
-    *(struct sl_blk20*)p = lbl_80293580;
-    p += 0x20;
-    *(struct sl_blk400*)p = *(struct sl_blk400*)lbl_802995A0;
-    p += 0x400;
-    *(struct sl_blk200*)p = *(struct sl_blk200*)lbl_802999A0;
-    p += 0x200;
-    for (i = 0; i < 3; i++) {
-        *(s32*)p = lbl_8034705C[i];
-        p += 4;
-    }
-    for (i = 0; i <= 2; i++) {
-        if (i == lbl_8040A494) {
-            *(s32*)p = lbl_8040A4A0;
-        }
-        p += 4;
-        if (i == lbl_8040A494) {
-            memset(p, 0, 0x1c00);
-            memcpy(p, (void*)lbl_8040A498, lbl_8040A49C);
-        }
-        p += 0x1c00;
-    }
-    {
-        u8* q = (u8*)lbl_802935A0;
-        sum = 0xdeadbeef;
-        len = p - q;
-        for (n = 0; n < len; n++) {
-            sum += q[n];
-        }
-    }
-    *(u32*)p = sum;
-    lbl_8040A444 = 0;
-    lbl_8040A440 = CARDWriteAsync(lbl_80299BA0, lbl_802935A0, 0x6000, 0, fn_80043040);
-    if (lbl_8040A440 != 0) {
-        sl_card_error(lbl_8040A440);
-        return 0;
-    }
-    return 1;
-}
-
-extern s32 lbl_8040A430;
-extern s32 lbl_8040A43C;
-extern s32 lbl_8040A464;
-s32 CARDProbeEx(s32, s32*, s32*);
-s32 CARDCheckAsync(s32, void*);
-s32 CARDClose(void*);
-s32 CARDUnmount(s32);
-s32 fn_800414F8(void);
-s32 fn_80041E30(void);
-
-static inline s32 sl_card_poll(void)
-{
-    if (lbl_8040A444 == 0) {
-        return -1;
-    }
-    lbl_8040A440 = lbl_8040A448;
-    if (lbl_8040A440 != 0) {
-        sl_card_error(lbl_8040A440);
-        return 0;
-    }
-    return 1;
-}
-
-static inline void sl_card_release(void)
-{
-    if (lbl_8040A458 != 0) {
-        CARDClose(lbl_80299BA0);
-        lbl_8040A458 = 0;
-        lbl_8040A460 = 0;
-        lbl_8040A45C = 0;
-    }
-    if (lbl_8040A450 != 0) {
-        CARDUnmount(0);
-        lbl_8040A450 = 0;
-    }
-}
 
 void fn_80042730(void)
 {
@@ -920,186 +1031,59 @@ void fn_80042730(void)
     lbl_8040A430 = 0;
     fn_800424F4();
 }
-
-/* Salvaged from hillclimb run hc-20261127-023020 (PR #222), adapted to the
- * declarations above. */
-void CARDInit(void);
-extern s32 lbl_80408244;
-
-/* 32-byte card comment/title text; word aligned so the copies use lwz/stw. */
-struct sl_card_text {
-    char text[32];
-} __attribute__((aligned(4)));
-
-void fn_800411EC(s32 unused, const char *asset, const struct sl_card_text *text)
+s32 fn_80042E20(void)
 {
-    if (lbl_80408244 == 0) {
-        CARDInit();
-        lbl_80408244 = 1;
-    }
-    memset(lbl_802935A0, 0, 0x6000);
-    lbl_8040A434 = 1;
-    lbl_8040A450 = 0;
-    lbl_8040A454 = 0;
-    lbl_8040A430 = 1;
-    lbl_8040A458 = 0;
-    lbl_8040A45C = 0;
-    lbl_8040A460 = 0;
-    lbl_8040A480 = 0;
-    lbl_8040A474 = 0;
-    lbl_8040A490 = 0;
-    lbl_80408248 = (s32)asset;
-    memset(&lbl_80293560, 0, sizeof(lbl_80293560));
-    memset(&lbl_80293580, 0, sizeof(lbl_80293580));
-    if (text != NULL) {
-        *(struct sl_card_text *)&lbl_80293560 = text[0];
-        *(struct sl_card_text *)&lbl_80293580 = text[1];
-    } else {
-        lbl_80293560.b[0] = 'X';
-        lbl_80293580.b[1] = 'X';
-    }
-}
-
-s32 fn_800414F8(void)
-{
-    s32 result;
-    s32 state;
-
-    if (lbl_8040A444 == 0) {
-        return -1;
-    }
-    result = lbl_8040A440 = lbl_8040A448;
-    if (lbl_80408240 != 0) {
-        result = -2;
-    }
-    lbl_8040A440 = result;
-    if (result == -6 || result == -13 || result == 0) {
-        lbl_8040A450 = 1;
-        if (lbl_8040A440 == 0) {
-            lbl_8040A454 = 1;
-        }
-    }
-    if (lbl_8040A440 == -6) {
-        lbl_8040A44C = 1;
-    }
-    if (lbl_8040A440 != -3) {
-        lbl_8040A490 = 1;
-        if (lbl_8040A480 != 0) {
-            /* lbl_8040A478/lbl_8040A488 hold 64-bit card serial numbers (low words at +4). */
-            lbl_8040A474 = lbl_8040A480;
-            *(u64 *)&lbl_8040A478 = *(u64 *)&lbl_8040A488;
-        }
-        if (CARDGetSerialNo(0, &lbl_8040A488) == 0) {
-            lbl_8040A480 = 1;
-            if ((lbl_8040A488 | lbl_8040A48C) == 0) {
-                lbl_8040A480 = 0;
-            }
-        }
-    }
-    if (lbl_8040A440 == 0) {
-        goto ready;
-    }
-    switch (lbl_8040A440) {
-    case -128:
-        state = 0x15;
-        break;
-    case -3:
-        state = 0x16;
-        break;
-    case -5:
-        state = 0x18;
-        break;
-    case -2:
-        state = 0x19;
-        break;
-    case -13:
-        state = 0x1A;
-        break;
-    default:
-        return 0;
-    case -6:
-        goto ready;
-    }
-    lbl_8040A434 = state;
     return 0;
-ready:
-    return 1;
 }
 
-s32 fn_80041E30(void)
-{
-    s32 result;
-    s32 *slotPresent;
-    u8 *cursor;
-    u8 *buffer;
-    s32 i;
-    u32 size;
-    u32 checksum;
-    u32 offset;
-    u32 storedChecksum;
 
-    if (lbl_8040A444 == 0) {
-        return -1;
+void fn_80042E28(void) {
+    if (((s32) lbl_8040A434 == 0xB) || ((s32) lbl_8040A434 == 0x1A) || ((s32) lbl_8040A434 == 0x17)) {
+        lbl_8040A434 = 0x11;
+        fn_800424F4();
     }
-    result = lbl_8040A440 = lbl_8040A448;
-    if (result == 0) {
-        goto read_data;
-    }
-    switch (result) {
-    case -128:
-        lbl_8040A434 = 0x15;
-        break;
-    case -3:
-        lbl_8040A434 = 0x16;
-        break;
-    case -6:
-        lbl_8040A434 = 0x17;
-        break;
-    case -5:
-        lbl_8040A434 = 0x18;
-        break;
-    case -2:
-        lbl_8040A434 = 0x19;
-        break;
-    case -13:
-        lbl_8040A434 = 0x1A;
-        break;
-    default:
-        break;
-    }
-    return 0;
-
-read_data:
-    cursor = (u8 *)lbl_802935A0;
-    slotPresent = lbl_8034705C;
-    cursor += 0x640;
-    for (i = 0; i < 3; i++) {
-        *slotPresent++ = *(s32 *)cursor;
-        cursor += sizeof(s32);
-    }
-    for (i = 0; i < 3; i++) {
-        if (lbl_8034705C[i] != 0) {
-            lbl_80347068[i] = *(s32 *)cursor;
-        }
-        cursor += 0x1C04;
-    }
-    checksum = 0xDEADBEEF;
-    buffer = (u8 *)lbl_802935A0;
-    offset = 0;
-    size = cursor - buffer;
-    storedChecksum = *(u32 *)cursor;
-    if (offset < size) {
-        do {
-            u8 byte = buffer[offset];
-            offset++;
-            checksum += byte;
-        } while (offset < size);
-    }
-    if (storedChecksum != checksum) {
-        lbl_8040A460 = 1;
-    } else {
-        lbl_8040A460 = 0;
-    }
-    lbl_8040A45C = 1;
-    return 1;
 }
+
+
+void fn_80042E6C(s32 arg0, s32 arg1, s32 arg2) {
+    if (arg2 > 0x1C00) {
+        fn_80009948((s32 *)lbl_80193B1C, 0x73E)((s32 *)"Save data too large\n");
+        return;
+    }
+    if ((s32) lbl_8040A434 == 0xB) {
+        lbl_8040A494 = arg0;
+        lbl_8040A434 = 0xC;
+        lbl_8040A498 = arg1;
+        lbl_8040A49C = arg2;
+        fn_800424F4();
+    }
+}
+
+
+void fn_80042EE0(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
+    if (arg2 > 0x1C00) {
+        fn_80009948((s32 *)lbl_80193B1C, 0x76B)((s32 *)"Save data too large\n");
+        return;
+    }
+    if ((s32) lbl_8040A434 == 0xB) {
+        lbl_8040A494 = arg0;
+        lbl_8040A434 = 0xD;
+        lbl_8040A498 = arg1;
+        lbl_8040A49C = arg2;
+        lbl_8040A4A0 = arg3;
+        fn_800424F4();
+    }
+}
+
+/* Extra TU stripped data: randtab.c and unreferenced header copies/pools (0x80193B90..0x80193D68). */
+static const char unk_80193B90[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+static const char unk_80193BB8[] = "VuMtxInitRot NOT fully implemented!";
+static const char unk_80193BDC[] = "../nu2api.legogc/gamelib/ngc/ngc_obj/../randtab.c";
+static const char unk_80193C10[] = "data\\rand.dat";
+static const char unk_80193C20[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+static const char unk_80193C48[] = "VuMtxInitRot NOT fully implemented!";
+static const char unk_80193C6C[] = "to many sections/n";
+static const u32 unk_80193C80[18] = { 0x3F000000, 0x3F800000, 0, 0, 0x43300000, 0x80000000, 0x3F000000, 0, 0x43300000, 0x80000000, 0, 0x3F800000, 0x40000000, 0xBF800000, 0x40400000, 0x3E800000, 0, 0x3F800000 };
+static const char unk_80193CC8[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+static const char unk_80193CF0[] = "VuMtxInitRot NOT fully implemented!";
+static const u32 unk_80193D14[21] = { 0, 0x40A00000, 0, 0x43300000, 0x80000000, 0, 0x40A00000, 0x43300000, 0x80000000, 0x4B189680, 0xCB189680, 0, 0x40A00000, 0x49F42400, 0x3F000000, 0x3F800000, 0x4B189680, 0xCB189680, 0x49F42400, 0x3F000000, 0x3F800000 };

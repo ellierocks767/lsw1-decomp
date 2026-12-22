@@ -1131,3 +1131,6 @@ void fn_80095B58(void *arg0, void *arg1, void *arg2, void *arg3, void *arg4, f32
 void fn_80095B7C(void *arg0, void *arg1, void *arg2, void *arg3, void *arg4, f32 farg0) {
     fn_80093D84(arg0, arg1, arg2, arg3, arg4, farg0, 1);
 }
+
+/* Unreferenced trailing alignment word at 0x8019DFD4. */
+static const u32 unk_8019DFD4[1] __attribute__((section(".rodata"))) = { 0 };

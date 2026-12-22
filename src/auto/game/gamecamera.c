@@ -14,9 +14,7 @@ extern f32 lbl_80408E9C;
 
 f32 fn_8000ED40(f32);
 
-extern const f32 lbl_801A0054[];
 
-extern const f32 lbl_801A0058[];
 
 typedef struct { char pad[0x130]; f32 f130; f32 f134; char pad2[0x176-0x138]; s8 b176; s8 b177; } AFFD8Obj;
 
@@ -32,9 +30,7 @@ extern void *lbl_804093A8;
 
 extern s32 MenuHeader[];
 
-extern f32 lbl_801A0060[];
 
-extern f32 lbl_801A0064[];
 
 extern s32 lbl_80409088;
 
@@ -76,7 +72,6 @@ struct levels_fade_s {
     u8 b178;
 };
 
-extern f32 lbl_801A005C[];
 
 extern s32 lbl_8040AFB8;
 
@@ -114,9 +109,7 @@ struct levels_water_s {
     s32 fC;
 };
 
-extern f32 lbl_801A0068[];
 
-extern f32 lbl_801A006C[];
 
 extern struct nuvec_s lbl_803E83E4[2];
 
@@ -403,6 +396,9 @@ void fn_800AFF54(void)
 
 }
 
+/* Asm-only pools for fn_800AD4C4, fn_800AFDC0, fn_800AFF58 (0x8019FFA8..0x801A0054). */
+static const u32 unk_8019FFA8[43] = { 0, 0x3F000000, 0x3F800000, 0x3FC00000, 0x40000000, 0, 0x43300000, 0x80000000, 0x46000000, 0x41200000, 0x40A00000, 0x49F42400, 0x43300000, 0, 0x40800000, 0x3DCCCCCD, 0x42C80000, 0x41000000, 0x411522D1, 0x47800000, 0x40B95810, 0x3D4CCCCD, 0x40E5DB23, 0x40400000, 0x44088000, 0x3EAA7EFA, 0x3F000000, 0x3F800000, 0, 0x3E800000, 0x3E800000, 0x3F000000, 0x3F000000, 0x3F000000, 0x3F400000, 0x3F666666, 0x3E800000, 0xBF3504F4, 0x3F000000, 0, 0x3F800000, 0, 0x3F800000 };
+
 void JudderGameCamera(AFFD8Obj *o, s8 arg1, s8 arg2, f32 farg0) {
     f32 temp_f1;
     f32 d;
@@ -412,10 +408,10 @@ void JudderGameCamera(AFFD8Obj *o, s8 arg1, s8 arg2, f32 farg0) {
     if (temp_f1 > o->f130) {
         if (arg2 != 0) {
             d = NuVecDist((s8 *)o + 0xDC, (void *)arg2, 0);
-            if (d < lbl_801A0054[0]) {
-                v = temp_f1 * ((lbl_801A0054[0] - d) / lbl_801A0054[0]);
+            if (d < 1.0e+01f) {
+                v = temp_f1 * ((1.0e+01f - d) / 1.0e+01f);
                 o->f130 = o->f134 = v;
-                if (farg0 < lbl_801A0058[0]) {
+                if (farg0 < 0.0f) {
                     o->b176 = 1;
                 } else {
                     o->b176 = 0;
@@ -423,7 +419,7 @@ void JudderGameCamera(AFFD8Obj *o, s8 arg1, s8 arg2, f32 farg0) {
             }
         } else {
             o->f130 = o->f134 = temp_f1;
-            if (farg0 < lbl_801A0058[0]) {
+            if (farg0 < 0.0f) {
                 o->b176 = 1;
             } else {
                 o->b176 = arg2;
@@ -434,7 +430,7 @@ void JudderGameCamera(AFFD8Obj *o, s8 arg1, s8 arg2, f32 farg0) {
 }
 
 void fn_800B00B8(struct levels_fade_s *o, f32 a, f32 b) {
-    f32 zero = lbl_801A005C[0];
+    f32 zero = 0.0f;
     if (a > zero) {
         s8 *p = (s8 *)MenuHeader;
         o->vE8 = *(struct nuvec_s *)(p + 0xF4);
@@ -455,13 +451,13 @@ void fn_800B0120(s32 arg0, s32 arg1, f32 farg0, f32 farg1, f32 farg2, f32 farg3)
         lbl_8040B078 = farg3;
         lbl_80409088 = 0;
         lbl_8040B07C = farg0;
-        lbl_8040B070 = lbl_801A0060[0];
+        lbl_8040B070 = 0.0f;
         lbl_8040B088 = farg2;
         lbl_8040B08C = arg1;
-        if ((arg1 != 0) && (farg0 == lbl_801A0060[0]) && ((farg2 <= lbl_801A0060[0]))) {
-            lbl_8040993C = lbl_801A0064[0];
+        if ((arg1 != 0) && (farg0 == 0.0f) && ((farg2 <= 0.0f))) {
+            lbl_8040993C = 1.0f;
         }
-        if (((lbl_8040B07C <= lbl_801A0060[0])) && ((lbl_8040B088 <= lbl_801A0060[0]))) {
+        if (((lbl_8040B07C <= 0.0f)) && ((lbl_8040B088 <= 0.0f))) {
             s8 *p = (s8 *)MenuHeader;
             *(s8 *)(p + 0x174) = -1;
             *(f32 *)(p + 0x138) = *(f32 *)(p + 0x13C);
@@ -492,13 +488,13 @@ void fn_800B01C4(void *start, void *end, f32 a, f32 b, f32 c, f32 d,
         lbl_8040B078 = d;
         lbl_80409088 = 0;
         lbl_8040B07C = a;
-        lbl_8040B070 = lbl_801A0068[0];
+        lbl_8040B070 = 0.0f;
         lbl_8040B088 = c;
         lbl_8040B08C = mode;
-        if (mode != 0 && a == lbl_801A0068[0] && c <= lbl_801A0068[0]) {
-            lbl_8040993C = lbl_801A006C[0];
+        if (mode != 0 && a == 0.0f && c <= 0.0f) {
+            lbl_8040993C = 1.0f;
         }
-        if (lbl_8040B07C <= lbl_801A0068[0] && lbl_8040B088 <= lbl_801A0068[0]) {
+        if (lbl_8040B07C <= 0.0f && lbl_8040B088 <= 0.0f) {
             s8 *header = (s8 *)MenuHeader;
             *(s8 *)(header + 0x174) = -1;
             *(f32 *)(header + 0x138) = *(f32 *)(header + 0x13C);

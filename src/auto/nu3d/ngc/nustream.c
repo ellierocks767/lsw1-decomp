@@ -1,4 +1,9 @@
 #include "types.h"
+#include "numath/VuMath.h"
+
+/* Extra TU VuMath.h header copy (0x80191E9C..0x80191EE8; unreferenced). */
+static const char unk_80191E9C[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+static const char unk_80191EC4[] = "VuMtxInitRot NOT fully implemented!";
 
 extern void fn_8002C3A0(s32 a, s32 b, s32 c);
 
@@ -120,7 +125,6 @@ extern u32 lbl_8040AD00; /* write cursor */
 extern u32 lbl_8040AD88; /* buffer end */
 extern char lbl_80191EE8[];
 extern char lbl_80191F18[];
-extern void (*fn_80009948(char* file, s32 line))();
 extern u32 NuMemAlloc(u32 size, char* file, s32 line);
 extern void* memset();
 
@@ -157,7 +161,7 @@ void fn_8002CEF4(void)
         lbl_8040A374 = lbl_8040A370;
     }
     if (lbl_8040A370 > lbl_80407ED4) {
-        fn_80009948(lbl_80191EE8, 0x74)(lbl_80191F18);
+        fn_80009948("../nu2api.legogc/nu3d/ngc/ngc_obj/../nustream.c", 0x74)("Render stream buffer overflow.");
         for (;;) {
         }
     }
@@ -180,8 +184,8 @@ void fn_8002CEF4(void)
 void fn_8002CFF8(u32 size, u32* mem)
 {
     if (mem == NULL) {
-        lbl_8040A368 = NuMemAlloc(size, lbl_80191EE8, 0x88);
-        lbl_8040A36C = NuMemAlloc(size, lbl_80191EE8, 0x89);
+        lbl_8040A368 = NuMemAlloc(size, "../nu2api.legogc/nu3d/ngc/ngc_obj/../nustream.c", 0x88);
+        lbl_8040A36C = NuMemAlloc(size, "../nu2api.legogc/nu3d/ngc/ngc_obj/../nustream.c", 0x89);
     } else {
         u32 p0 = (*mem + 0x1F) & ~0x1F;
         u32 p1;
@@ -210,3 +214,9 @@ void fn_8002CFF8(u32 size, u32* mem)
         lbl_8040AD00 = (lbl_8040AD00 + 0xF) & ~0xF;
     }
 }
+
+/* Extra TU header copies (0x80191F38..0x80191FC8; unreferenced). */
+static const char unk_80191F38[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+static const char unk_80191F60[] = "VuMtxInitRot NOT fully implemented!";
+static const char unk_80191F84[] = "../nu2api.legogc/nu3d/nudlist_gen.h";
+static const char unk_80191FA8[32] = "Display list buffer overflow.";

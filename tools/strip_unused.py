@@ -401,6 +401,8 @@ def main():
             continue
         secname = elf.names[shndx]
         name = sym_name(s)
+        if name == '.rodata_pool_end':
+            continue
         if name in keep.get(secname, ()):
             continue
         if name.startswith('_GLOBAL_.I.') and '_GLOBAL_.I.*' in keep.get(secname, ()):

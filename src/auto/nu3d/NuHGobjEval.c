@@ -806,7 +806,7 @@ void fn_8001BE94(NuPortalAnimData* anim, s32 joint, struct numtx_s* m, f32 time)
 void* fn_8001BFC4(void* data, void* source, f32 time)
 {
     void* buffer = ((void**)lbl_80407C38)[2];
-    NuAnimData2Clone(data, buffer, source, time - lbl_801905E8[0]);
+    NuAnimData2Clone(data, buffer, source, time - 1.0f);
     return buffer;
 }
 #include "sn/include/va-ppc.h"

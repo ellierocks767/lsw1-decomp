@@ -12,6 +12,7 @@ the ninja `prodg` rule:
       ->  powerpc-eabi-as (.s -> .o) ->  drop empty .text/.data
       ->  dtk elf fixup (.o)
       ->  REL24 for calls the assembler resolved (tools/prodg_branch_relocs.py)
+      ->  end marker for anonymous .rodata pools (tools/prodg_rodata_syms.py)
 
 Preprocessor flags (-I/-D/-U/-include) are routed to CPP; codegen flags
 (-O*, -f*, -m*, -g) to cc1. Everything else is ignored so mwcc-style flags can
@@ -28,6 +29,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from prodg_branch_relocs import add_branch_relocs  # noqa: E402
+from prodg_rodata_syms import add_rodata_end_symbol  # noqa: E402
 from strip_unused import Elf  # noqa: E402
 
 # Routing prefixes
@@ -194,9 +196,12 @@ def compile_c(argv: list[str], cwd: Path | None = None) -> None:
     drop_empty_sections(out, args.as_bin, diagnostics, base_dir)
     # 5. dtk fixup (normalize ELF for the dtk link/diff flow)
     run([str(args.dtk), "elf", "fixup", str(out), str(out)], "elf fixup", diagnostics, base_dir)
-    # 6. Relocations for calls GNU as resolved to static functions, as DTK's target has
+    # 6. Relocations for calls GNU as resolved to static functions, as DTK's target has,
+    #    and an end marker for anonymous .rodata constant pools so objdiff compares them.
     elf = Elf(out.read_bytes())
-    if add_branch_relocs(elf):
+    changed = add_branch_relocs(elf)
+    changed += add_rodata_end_symbol(elf)
+    if changed:
         elf.write(out)
 
 
