@@ -243,3 +243,6 @@ void fn_8002043C(s32 a, s32 b, s32 c, s32 d)
 {
     fn_8001FD98(0, a, b, c, d);
 }
+
+/* Unreferenced trailing alignment word at 0x80190B2C. */
+static const u32 unk_80190B2C[1] __attribute__((section(".rodata"))) = { 0 };

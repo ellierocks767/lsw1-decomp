@@ -1400,13 +1400,15 @@ void fn_800A4C78(char *arg0) {
     }
 }
 
-/* Retail .rodata 0x8019FBA0..0x8019FC2C (stripped/unmatched pool). */
-static const u32 unk_8019FBA0[35] = {
+/* Retail .rodata 0x8019FB94..0x8019FC20 (asm-only fn_800A489C, fn_800A4C78 extern zero, and unmatched pools). */
+static const u32 unk_8019FB94[3] = {
+    0x7F7FFFFF, 0, 0,
+};
+static const u32 unk_8019FBA0[32] = {
     0x43300000, 0x80000000, 0, 0, 0x43300000, 0, 0x49F42400, 0x3DCCCCCD,
     0xBF800000, 0x3F800000, 0x496E4163, 0x74697665, 0, 0, 0x43300000, 0,
     0x41646443, 0x72656174, 0x7572653A, 0x20756E61, 0x626C6520, 0x746F2061, 0x6C6C6F63, 0x61746F72,
     0x2067616D, 0x65706164, 0, 0x3F000000, 0, 0, 0x43300000, 0x80000000,
-    0x37800080, 0x40E00000, 0x41000000,
 };
 
 /* Retail .rodata 0x8019FC20..0x8019FC2C (stripped/unmatched pool). */
@@ -2655,9 +2657,9 @@ void fn_800AC85C(void) {
     lbl_80409080 = tmp;
 }
 
-/* Retail .rodata 0x8019FF18..0x8019FF20 (stripped/unmatched pool). */
-static const u32 __attribute__((section(".rodata"))) unk_8019FF18[2] = {
-    0x2D2FEBFF, 0,
+/* Retail .rodata 0x8019FF18..0x8019FF1C (stripped/unmatched pool; 4 trailing alignment padding bytes follow). */
+static const u32 __attribute__((section(".rodata"))) unk_8019FF18[1] = {
+    0x2D2FEBFF,
 };
 
 /* .bss: retail range, address order (tools/bss_promote.py) */

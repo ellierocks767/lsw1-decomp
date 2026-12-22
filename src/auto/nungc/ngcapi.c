@@ -268,3 +268,6 @@ void NuScratchRelease(void)
 {
     lbl_80408120 = (s32*)lbl_80408120[-1];
 }
+
+/* Unreferenced trailing alignment word at 0x80192DBC. */
+static const u32 unk_80192DBC[1] __attribute__((section(".rodata"))) = { 0 };

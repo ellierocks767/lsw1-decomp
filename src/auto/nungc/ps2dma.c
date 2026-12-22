@@ -1,4 +1,5 @@
 #include "types.h"
+#include "numath/VuMath.h"
 
 extern s32* lbl_80408120;
 typedef struct nudma_s {
@@ -36,7 +37,6 @@ extern char lbl_80192E68[];
 
 
 
-extern void (*fn_80009948(char*, s32))();
 extern void (*fn_80009970(char*, s32))();
 
 nudmacursor_s fn_80039DB4(nudmacursor_s in)
@@ -47,14 +47,17 @@ nudmacursor_s fn_80039DB4(nudmacursor_s in)
 
     end = in.address;
     if (lbl_8040AE08[0] == NULL) {
-        fn_80009948(lbl_80192E0C, 0xDB)(lbl_80192E38);
+        fn_80009948("../nu2api.legogc/nungc/ngc_obj/../ps2dma.c", 0xDB)("Attempted to DmaTag_End without Begin or Add");
     }
     size = ((end - (u32)lbl_8040AE08[0]) >> 4) - 1;
     if (size > 0xFFFF) {
-        fn_80009970(lbl_80192E0C, 0xDF)(lbl_80192E68);
+        fn_80009970("../nu2api.legogc/nungc/ngc_obj/../ps2dma.c", 0xDF)("Warning - dma packet exceeds 1MB");
     }
     *(s16*)lbl_8040AE08[0] = size;
     lbl_8040AE08[0] = NULL;
     out.address = end;
     return out;
 }
+
+/* Stripped string (0x80192E8C..0x80192EA4; nothing references it). */
+static const char unk_80192E8C[24] = "Call to invalid memory";

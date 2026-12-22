@@ -7,13 +7,6 @@ struct numem_req_s {
     s32 size;
 };
 
-void NuMemAllocFn(struct numem_req_s* req)
-{
-    s32 size = req->size;
-    req->result = 0;
-    fn_80005764(size);
-}
-
 /* NuMemAlloc/NuMemFree: 0x20-byte debug header, then the user payload. */
 struct numem_block_s {
     struct numem_block_s* next;
@@ -23,13 +16,11 @@ struct numem_block_s {
     s32 size;
     u8 guard[12];
 };
-
 struct numem_arena_s {
     u8 unknown00[4];
     s32 remaining;
     u8* cursor;
 };
-
 extern struct numem_block_s* lbl_80407A98;
 extern s32 lbl_80407A9C;
 extern struct numem_arena_s* lbl_80407AA0;
@@ -38,67 +29,116 @@ extern struct memexternal_s* lbl_80407AA8;
 extern void* lbl_80407AAC;
 extern s32 lbl_80407AB0;
 extern s32 lbl_80407AB4;
-
-extern char lbl_8018D5DC[];
-extern char lbl_8018D610[];
-extern char lbl_8018D630[];
-extern char lbl_8018D658[];
-void (*fn_80009948(char* file, s32 line))();
-void (*fn_80009970(char* file, s32 line))();
-extern char lbl_8018D3E8[];
-
-/* Historical symbol: walk and validate the debug allocation list. */
-void NuTexAnimProgAssembleEnd(s32 minimumSize)
-{
-    struct numem_block_s* block = lbl_80407A98;
-    char* name;
-    while (block) {
-        name = (char*)block + block->size + 0x2c;
-        if (block->size >= minimumSize) {
-            fn_80009970(lbl_8018D3E8, 0x2c6)(lbl_8018D5DC, name, block->line, block->serial, block->size);
-        }
-        if (block->next == (struct numem_block_s*)0xfefefefe) {
-            fn_80009948(lbl_8018D3E8, 0x2c9)(lbl_8018D610);
-        }
-        if (block->next && block->next->next == (struct numem_block_s*)0xfefefefe) {
-            fn_80009948(lbl_8018D3E8, 0x2cd)(lbl_8018D630);
-        }
-        block = block->next;
-    }
-    fn_80009970(lbl_8018D3E8, 0x2d1)(lbl_8018D658, lbl_80407A9C);
-}
-
 void fn_80008CD8(void* heap, void* block);
 void free(void* block);
 s32 memcmp(void* a, void* b, u32 size);
-extern char lbl_8018D4E4[];
-extern char lbl_8018D508[];
-extern char lbl_8018D52C[];
-extern char lbl_8018D554[];
 struct numem_guard_s { s32 a, b, c; };
 extern struct numem_guard_s lbl_801B0640[];
 extern struct numem_guard_s lbl_801B0650[];
-extern char str_NuMem_CannotFreeWhileExternalActive[];
+void* fn_80008E54(void* heap, s32 size, s32 align);
+void* malloc(s32 size);
+u32 strlen(char* s);
+void* memset(void* p, s32 v, u32 size);
+char* strcpy(char* dst, char* src);
+void (*fn_80009948(char* file, s32 line))();
+void (*fn_80009970(char* file, s32 line))();
+/* Retail lbl_8018D3E8 (0x54 bytes: __FILE__ followed by stripped NuMemAlloc message). */
+static const char lbl_8018D3E8[0x54] = "../nu2api.legogc/nucore/ngc_obj/../numem.c\0\0NuMemAlloc : Failed to alloc %d bytes!";
+static const char lbl_8018D43C[] = "Warning - alloc > 32MB %d @ %d";
+void NuMemAllocFn(struct numem_req_s* req)
+{
+    s32 size = req->size;
+    req->result = 0;
+    fn_80005764(size);
+}
+
+
+void* NuMemAlloc(s32 size, char* file, s32 line)
+{
+    struct numem_block_s* block;
+    u8* payload;
+    u8* result;
+    s32 end;
+    if (size <= 0) {
+        fn_80009948((char*)lbl_8018D3E8, 0x1a4)("Alloc failed %d requested at : %s (%d)", size, file, line);
+    }
+    if (lbl_80407AA8) {
+        lbl_80407AA8->ptr->addr = (lbl_80407AA8->ptr->addr + 15) & ~15;
+        if ((u32)(lbl_80407AA8->end.addr - lbl_80407AA8->ptr->addr) >= (u32)size) {
+            result = lbl_80407AA8->ptr->bytes;
+            lbl_80407AA8->ptr->bytes = result + size;
+            return result;
+        }
+        fn_80009948((char*)lbl_8018D3E8, 0x1b9)("External memory alloc of %d bytes failed at: %s (%d).", size, file, line);
+failed:
+        return 0;
+    }
+    if (lbl_80407AA0) {
+        u8* cursor;
+        size = (size + 15) & ~15;
+        if (size >= lbl_80407AA0->remaining) goto failed;
+        cursor = lbl_80407AA0->cursor;
+        lbl_80407AA0->remaining -= size;
+        lbl_80407AA0->cursor = cursor + size;
+        return cursor;
+    }
+    if (lbl_80407AAC) {
+        block = fn_80008E54(lbl_80407AAC, strlen(file) + size + 0x2d, 4);
+    } else {
+        block = malloc(strlen(file) + size + 0x2d);
+    }
+    result = (u8*)block;
+    end = block == 0;
+    if (end) {
+        fn_80009970((char*)lbl_8018D3E8, 0x1d1)("Alloc failed %d requested at : %s (%d)", size, file, line);
+        fn_80009948((char*)lbl_8018D3E8, 0x1d2)("Alloc failed %d requested at : %s (%d)", size, file, line);
+    } else {
+        struct numem_guard_s* tail;
+        payload = (u8*)(block + 1);
+        memset(block, 0, strlen(file) + size + 0x2d);
+        lbl_80407A9C += size;
+        block->size = size;
+        *(struct numem_guard_s*)block->guard = lbl_801B0640[0];
+        tail = (struct numem_guard_s*)(payload + size);
+        *tail = lbl_801B0650[0];
+        strcpy((char*)(tail + 1), file);
+        block->line = line;
+        block->serial = lbl_80407AA4++;
+        block->next = lbl_80407A98;
+        if (lbl_80407A98) lbl_80407A98->prev = block;
+        block->prev = 0;
+        lbl_80407A98 = block;
+        result = payload;
+    }
+    end = (s32)result + size;
+    if (end > lbl_80407AB0) lbl_80407AB0 = end;
+    if (end > lbl_80407AB4) lbl_80407AB4 = end;
+    if (end > 0x2000000) {
+        fn_80009970((char*)lbl_8018D3E8, 0x1fa)(lbl_8018D43C, size, result);
+    }
+    return result;
+}
+
 
 void NuMemFree(void* data, char* file, s32 line)
 {
     struct numem_block_s* block;
     if (lbl_80407AA8) {
-        fn_80009948(lbl_8018D3E8, 0x268)(str_NuMem_CannotFreeWhileExternalActive);
+        fn_80009948((char*)lbl_8018D3E8, 0x268)("cannot free while memexternal active");
     }
     if (!data) {
-        fn_80009970(lbl_8018D3E8, 0x26b)(lbl_8018D4E4, file, line);
+        fn_80009970((char*)lbl_8018D3E8, 0x26b)("Invalid Free attempted at : %s (%d)", file, line);
     } else {
         block = (struct numem_block_s*)((u8*)data - 0x20);
         if (memcmp((u8*)data + block->size, lbl_801B0650, 12)) {
-            fn_80009970(lbl_8018D3E8, 0x273)(lbl_8018D508, file, line);
+            fn_80009970((char*)lbl_8018D3E8, 0x273)("Mem Block tail overwritten %s (%d)", file, line);
         }
         if (memcmp((u8*)data - 12, lbl_801B0640, 12)) {
-            fn_80009970(lbl_8018D3E8, 0x277)(lbl_8018D52C, file, line);
+            fn_80009970((char*)lbl_8018D3E8, 0x277)("Mem Block header overwritten %s (%d)", file, line);
         }
         if (!block->next) {
             if (!block->prev) {
-                fn_80009970(lbl_8018D3E8, 0x27a)(lbl_8018D554, file, line);
+                fn_80009970((char*)lbl_8018D3E8, 0x27a)("Attempted to free already free memory %s (%d)", file, line);
             }
             if (!block->next) goto unlinked;
         }
@@ -123,77 +163,43 @@ unlinked:
     }
 }
 
-extern char lbl_8018D43C[];
-extern char lbl_8018D484[];
-extern char str_NuMem_AllocFailed[];
-void* fn_80008E54(void* heap, s32 size, s32 align);
-void* malloc(s32 size);
-u32 strlen(char* s);
-void* memset(void* p, s32 v, u32 size);
-char* strcpy(char* dst, char* src);
 
-void* NuMemAlloc(s32 size, char* file, s32 line)
+
+
+/* Stripped strings (0x8018D584..0x8018D5DC; unreferenced). */
+static const char unk_8018D584[] = "Mem Block tail overwritten (@%d) [%s(%d)]";
+static const char unk_8018D5B0[] = "Mem Block header overwritten (@%d) [%s(%d)]";
+
+/* Historical symbol: walk and validate the debug allocation list. */
+void NuTexAnimProgAssembleEnd(s32 minimumSize)
 {
-    struct numem_block_s* block;
-    u8* payload;
-    u8* result;
-    s32 end;
-    if (size <= 0) {
-        fn_80009948(lbl_8018D3E8, 0x1a4)(str_NuMem_AllocFailed, size, file, line);
-    }
-    if (lbl_80407AA8) {
-        lbl_80407AA8->ptr->addr = (lbl_80407AA8->ptr->addr + 15) & ~15;
-        if ((u32)(lbl_80407AA8->end.addr - lbl_80407AA8->ptr->addr) >= (u32)size) {
-            result = lbl_80407AA8->ptr->bytes;
-            lbl_80407AA8->ptr->bytes = result + size;
-            return result;
+    struct numem_block_s* block = lbl_80407A98;
+    char* name;
+    while (block) {
+        name = (char*)block + block->size + 0x2c;
+        if (block->size >= minimumSize) {
+            fn_80009970((char*)lbl_8018D3E8, 0x2c6)("Mem block not released %s(%d)[CNT:%d] ->%d bytes", name, block->line, block->serial, block->size);
         }
-        fn_80009948(lbl_8018D3E8, 0x1b9)(lbl_8018D484, size, file, line);
-failed:
-        return 0;
+        if (block->next == (struct numem_block_s*)0xfefefefe) {
+            fn_80009948((char*)lbl_8018D3E8, 0x2c9)("Next memlist pointer is duff");
+        }
+        if (block->next && block->next->next == (struct numem_block_s*)0xfefefefe) {
+            fn_80009948((char*)lbl_8018D3E8, 0x2cd)("Next but one memlist pointer is duff");
+        }
+        block = block->next;
     }
-    if (lbl_80407AA0) {
-        u8* cursor;
-        size = (size + 15) & ~15;
-        if (size >= lbl_80407AA0->remaining) goto failed;
-        cursor = lbl_80407AA0->cursor;
-        lbl_80407AA0->remaining -= size;
-        lbl_80407AA0->cursor = cursor + size;
-        return cursor;
-    }
-    if (lbl_80407AAC) {
-        block = fn_80008E54(lbl_80407AAC, strlen(file) + size + 0x2d, 4);
-    } else {
-        block = malloc(strlen(file) + size + 0x2d);
-    }
-    result = (u8*)block;
-    end = block == 0;
-    if (end) {
-        fn_80009970(lbl_8018D3E8, 0x1d1)(str_NuMem_AllocFailed, size, file, line);
-        fn_80009948(lbl_8018D3E8, 0x1d2)(str_NuMem_AllocFailed, size, file, line);
-    } else {
-        struct numem_guard_s* tail;
-        payload = (u8*)(block + 1);
-        memset(block, 0, strlen(file) + size + 0x2d);
-        lbl_80407A9C += size;
-        block->size = size;
-        *(struct numem_guard_s*)block->guard = lbl_801B0640[0];
-        tail = (struct numem_guard_s*)(payload + size);
-        *tail = lbl_801B0650[0];
-        strcpy((char*)(tail + 1), file);
-        block->line = line;
-        block->serial = lbl_80407AA4++;
-        block->next = lbl_80407A98;
-        if (lbl_80407A98) lbl_80407A98->prev = block;
-        block->prev = 0;
-        lbl_80407A98 = block;
-        result = payload;
-    }
-    end = (s32)result + size;
-    if (end > lbl_80407AB0) lbl_80407AB0 = end;
-    if (end > lbl_80407AB4) lbl_80407AB4 = end;
-    if (end > 0x2000000) {
-        fn_80009970(lbl_8018D3E8, 0x1fa)(lbl_8018D43C, size, result);
-    }
-    return result;
+    fn_80009970((char*)lbl_8018D3E8, 0x2d1)("Total allocated memory %d", lbl_80407A9C);
 }
+
+/* Stripped strings and extra TU data (0x8018D674..0x8018D840; unreferenced). */
+static const char unk_8018D674[] = "numeminit is empty and someone just used it";
+static const char unk_8018D6A0[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+static const char unk_8018D6C8[] = "VuMtxInitRot NOT fully implemented!";
+static const char unk_8018D6EC[] = "../nu2api.legogc/nucore/ngc_obj/../numemblk.c";
+static const char unk_8018D71C[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+static const char unk_8018D744[] = "VuMtxInitRot NOT fully implemented!";
+static const char unk_8018D768[] = "../nu2api.legogc/nucore/ngc_obj/../numemhi.c";
+static const char unk_8018D798[] = "NuAllocHighInit : Already initialised\n";
+static const char unk_8018D7C0[] = "NuAllocHigh : request for 0 bytes of memory denied";
+static const char unk_8018D7F4[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+static const char unk_8018D81C[] = "VuMtxInitRot NOT fully implemented!";

@@ -884,3 +884,14 @@ s32 fn_80033F30(s32 value)
     return -1;
 }
 
+/* Asm-only and stripped pools (0x80192280..0x801923E0). */
+static const u32 unk_80192280[4] = { 0x43300000, 0x80000000, 0, 0xBF000000 };
+static const char unk_80192290[] = "../nu2api.legogc/nu3d/ngc/ngc_obj/../ngc_mtl.c";
+static const char unk_801922C0[] = "Not enough space in material for NGCMTL_MTLPACKET structure\nNeed %u. Have %u\n";
+static const char unk_80192310[] = "Misaligned texture image data";
+static const char unk_80192330[] = "Misaligned texture palette data";
+static const char unk_80192350[] = "Invalid alpha mode";
+static const u32 unk_80192364[20] = { 0, 0x43300000, 0x80000000, 0xBF000000, 0x42FE0000, 0x437F0000, 0x427C0000, 0x3F800000, 0, 0x3D4CCCCD, 0x3D088889, 0x3C888889, 0, 0x3DCCCCCD, 0x3F800000, 0x43300000, 0x80000000, 0, 0xBF000000, 0x437F0000 };
+static const char unk_801923B4[] = "No textures left\n";
+static const u32 unk_801923C8[6] = { 0, 0x42480000, 0x43160000, 0x3F800000, 0x43480000, 0 };
+

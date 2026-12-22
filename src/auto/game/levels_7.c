@@ -5185,5 +5185,23 @@ void fn_800D9AB0(void)
 
 #undef fn_800ABF7C
 
+/* Asm-only pools for fn_800D9AB0, fn_800D9BB8 and fn_800DA478 (0x801A55A4..0x801A56C8). */
+static const u32 unk_801A55A4[10] = { 0, 0x437F0000, 0, 0x43300000, 0x80000000, 0x43300000, 0, 0x42C80000, 0x42C60000, 0 };
+static const char unk_801A55CC[] = "MenuSelect";
+static const char unk_801A55D8[] = "MenuMove";
+static const char unk_801A55E4[] = "PickupCoin";
+static const char unk_801A55F0[] = "MenuNoEntry";
+static const char unk_801A55FC[] = "Shop_BuyCheat";
+static const char unk_801A560C[] = "Kam_DiscoFFieldOff";
+static const char unk_801A5620[] = "Jp_Ana_Jump";
+static const char unk_801A562C[] = "MK-Panel";
+static const char unk_801A5638[] = "Explode1";
+static const char unk_801A5644[] = "Status_GoldBarDec";
+static const char unk_801A5658[] = "Kam_TurretOn";
+static const char unk_801A5668[] = "LegoClicks";
+static const char unk_801A5674[] = "StatusAward";
+static const char unk_801A5680[] = "VaderBreathe5sF";
+static const u32 unk_801A5690[14] = { 0xBDCCCCCD, 0x40A00000, 0, 0x3F800000, 0x43300000, 0x80000000, 0x3F000000, 0x3DCCCCCD, 0x40400000, 0x42C80000, 0x42C60000, 0x41200000, 0x3F19999A, 0x40800000 };
+
 /* .bss: retail range, address order */
 u8 lbl_802E0C80[0x14] __attribute__((section(".bss")));
