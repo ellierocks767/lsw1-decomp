@@ -1,25 +1,32 @@
 #include <dolphin.h>
 #include <dolphin/pad.h>
 
-static const PADClampRegion ClampRegion = {
-    // Triggers
-    30,
-    180,
+static const struct {
+    PADClampRegion region;
+    u8 pad[2];
+} ClampRegionData = {
+    {
+        // Triggers
+        30,
+        180,
 
-    // Left stick
-    15,
-    72,
-    40,
+        // Left stick
+        15,
+        72,
+        40,
 
-    // Right stick
-    15,
-    59,
-    31,
+        // Right stick
+        15,
+        59,
+        31,
 
-    // Stick radii
-    56,
-    44,
+        // Stick radii
+        56,
+        44,
+    },
+    { 0, 0 },
 };
+#define ClampRegion (ClampRegionData.region)
 
 // prototypes
 static void ClampStick(s8* px, s8* py, s8 max, s8 xy, s8 min);

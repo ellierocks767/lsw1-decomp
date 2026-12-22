@@ -196,3 +196,6 @@ _DEFUN_VOID(localeconv)
 }
 
 #endif
+
+/* Retail .rodata 0x801B0483: 5-byte alignment pad after the locale name strings. */
+__asm__(".section \".rodata\"\n.byte 0, 0, 0, 0, 0\n");

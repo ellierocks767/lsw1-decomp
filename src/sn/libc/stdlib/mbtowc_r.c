@@ -204,3 +204,6 @@ _DEFUN (_mbtowc_r, (r, pwc, s, n, state),
   return 1;
 }
 
+/* Retail .rodata 0x801AFFD2: 2-byte alignment pad after the locale name strings. */
+__asm__(".section \".rodata\"\n.byte 0, 0\n");
+
