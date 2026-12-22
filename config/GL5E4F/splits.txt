@@ -1245,6 +1245,9 @@ common/apimenu_common.c:
 common/game_common_1.c:
 	.bss        start:0x803D9020 end:0x803E0298
 
+common/lbl_803E0298.c:
+	.bss        start:0x803E0298 end:0x803E02A8
+
 common/lbl_803E02A8.c:
 	.bss        start:0x803E02A8 end:0x803E03A8
 

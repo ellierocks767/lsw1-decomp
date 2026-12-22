@@ -55,7 +55,7 @@ void fn_800163B0(u8* parser)
 struct nutimebar_copy_s {
     u32 words[16];
 };
-extern char lbl_8018FF7C[];
+const char lbl_8018FF7C[] = "../nu2api.legogc/nu3d/ngc_obj/../nutimebar.c";
 extern struct nutimebar_copy_s lbl_801B1598;
 void* NuMemAlloc(s32, char*, s32);
 void memset();
@@ -79,3 +79,9 @@ void* fn_800163F4(u8** arena, s32 unused, struct nutimebar_copy_s* data)
     }
     return result;
 }
+
+/* Retail .rodata 0x8018FFAC..0x8018FFD0: stripped pool after the __FILE__ path. */
+static const u32 unk_8018FFAC[9] = {
+    0x25640000, 0x3D4CCCCD, 0, 0x43300000, 0x80000000,
+    0x3F800000, 0x3CCCCCCD, 0x40400000, 0x3F000000,
+};
