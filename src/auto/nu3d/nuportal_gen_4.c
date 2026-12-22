@@ -618,3 +618,6 @@ void fn_8001DC4C(NuPortalOwner* owner, u8* scene)
             fn_8001D7EC(owner->set, i, *(NuPortalLodObj**)(scene + 0x1a0), (u8*)owner->unk24);
     }
 }
+
+/* Retail .rodata 0x80190924: stripped trailing zero word. */
+static const u32 unk_80190924[1] __attribute__((section(".rodata"))) = { 0 };

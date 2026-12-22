@@ -65,6 +65,35 @@ class CommonPromoteTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unexplained 1 B gap"):
             render_unit(0x803E0298, 0x803E02A0, syms)
 
+    def test_render_unit_tiles_game_state_head(self):
+        # Retail accesses every byte: word copies at +0x4/+0x8/+0xC, byte stores
+        # at +0x6/+0x7, and sign-extended loads at +0xA/+0xB.
+        syms = {
+            "lbl_803E0298": (0x803E0298, 1),
+            "gDifficulty": (0x803E0299, 1),
+            "gSuperkitTotal": (0x803E029A, 1),
+            "lbl_803E029B": (0x803E029B, 1),
+            "lbl_803E029C": (0x803E029C, 1),
+            "lbl_803E029D": (0x803E029D, 1),
+            "lbl_803E029E": (0x803E029E, 1),
+            "lbl_803E029F": (0x803E029F, 1),
+            "lbl_803E02A0": (0x803E02A0, 1),
+            "lbl_803E02A1": (0x803E02A1, 1),
+            "lbl_803E02A2": (0x803E02A2, 1),
+            "lbl_803E02A3": (0x803E02A3, 1),
+            "lbl_803E02A4": (0x803E02A4, 1),
+            "lbl_803E02A5": (0x803E02A5, 3),
+        }
+        src, count = render_unit(0x803E0298, 0x803E02A8, syms)
+        self.assertEqual(count, 14)
+        self.assertIn('u8 lbl_803E029E __attribute__((section(".bss")));', src)
+        self.assertIn('u8 lbl_803E02A2 __attribute__((section(".bss")));', src)
+        self.assertIn(
+            'struct __attribute__((packed)) { u8 b[0x3]; } lbl_803E02A5 '
+            '__attribute__((section(".bss")));',
+            src,
+        )
+
     def test_insert_common_split_orders_by_address_and_rejects_overlap(self):
         base = (
             "common/lbl_803124D0.c:\n"

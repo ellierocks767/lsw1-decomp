@@ -409,3 +409,6 @@ s32 NuPortalVisibility(NUGSCN* scene)
     }
     return 1;
 }
+
+/* Retail .rodata 0x80190A4C: stripped trailing zero word. */
+static const u32 unk_80190A4C[1] __attribute__((section(".rodata"))) = { 0 };
