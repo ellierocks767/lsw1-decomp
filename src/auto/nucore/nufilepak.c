@@ -2,6 +2,19 @@
 
 extern s32 lbl_80407AD8;
 
+static const char lbl_8018E034[] = "../nu2api.legogc/nucore/ngc_obj/../nufilepak.c";
+static const char lbl_8018E064[] = "alignment granularity exceeds FILEPAK_MAX_ALIGN";
+static const char lbl_8018E094[] = "fpk file Size mismatch - should not be possible";
+static const char lbl_8018E0C4[] = "Checksum failed";
+static const char lbl_8018E0D4[] = "no key supplied but file is encrypted";
+static const char lbl_8018E0FC[] = "Key Mismatch";
+static const char lbl_8018E10C[] = "unsupported fpk file type version %d";
+#include "numath/VuMath.h"
+static const char lbl_8018E180[] = "NuError - %s Line %d : ";
+static const char lbl_8018E198[] __attribute__((section(".rodata"))) = "\n";
+static const char lbl_8018E19C[] = "NuWarning - %s Line %d : ";
+static const char str_NuDebugMsg_Format[] = "NuDebugMsg - %s(%d) :";
+
 s32 fn_80009408(struct nupakhdr_s* hdr, s32 handle, void** addr, s32* size)
 {
     struct nupakitem_s* item;
@@ -113,10 +126,6 @@ extern char lbl_802055AC[];
 extern char lbl_802059AC[];
 extern char* lbl_8040A2C8;
 extern s32 lbl_8040A2CC;
-extern char lbl_8018E180[];
-extern char lbl_8018E19C[];
-extern char lbl_8018E198[];
-extern char str_NuDebugMsg_Format[];
 extern char lbl_801B0660[];
 s32 sprintf(char*, char*, ...);
 s32 vsprintf(char*, char*, va_list);
@@ -205,14 +214,6 @@ void fn_80008CD8(struct nufileheap_s* heap, void* data)
 
 s32 fn_80005894(char*, char**, char**);
 void (*fn_80009970(char*, s32))(char*, ...);
-extern char lbl_8018E034[];
-extern char lbl_8018E064[];
-extern char lbl_8018E094[];
-extern char lbl_8018E0C4[];
-extern char lbl_8018E0D4[];
-extern char lbl_8018E0FC[];
-extern char lbl_8018E10C[];
-
 static inline u32 checksum(void* data, s32 size)
 {
     u8* bytes = data;
@@ -312,6 +313,9 @@ failed:
     lbl_80407AD8 = error;
     return 0;
 }
+
+/* Retail .rodata 0x8018E1CE: 2-byte alignment pad to the 4-aligned TU end. */
+__asm__(".section \".rodata\"\n.align 2\n");
 
 /* .bss: retail range, address order (tools/bss_promote.py) */
 char lbl_802055AC[0x400 / sizeof(char)] __attribute__((section(".bss")));

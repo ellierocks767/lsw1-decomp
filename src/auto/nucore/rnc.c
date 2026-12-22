@@ -13,17 +13,17 @@ void NuPPUnpack(void* packed, s8* output);
 
 void (*fn_80009948(char* file, s32 line))();
 void (*fn_80009970(char* file, s32 line))();
-extern char lbl_8018DD64[];
-extern char lbl_8018DE00[];
-extern char lbl_8018DE40[];
-extern char lbl_8018DE88[];
-extern char lbl_8018DEC0[];
-extern char str_NuPPLoadBuffer1_SeekFailureRetrying[];
-extern char str_NuPPLoadBuffer2_ReadFailureRetrying[];
-extern char str_NuPPLoadBuffer3_SeekFailureRetrying[];
-extern char str_NuPPLoadBuffer4_ReadFailureRetrying[];
-extern char str_NuPPLoadBuffer5_SeekFailureRetrying[];
-extern char str_NuPPLoadBuffer6_ReadFailureRetrying[];
+static const char lbl_8018DD64[] = "../nu2api.legogc/nucore/ngc_obj/../rnc.c";
+static const char str_NuPPLoadBuffer1_SeekFailureRetrying[] = "NuPPLoadBuffer1 - recoverable seek failure, retrying";
+static const char str_NuPPLoadBuffer2_ReadFailureRetrying[] = "NuPPLoadBuffer2 - recoverable read failure, retrying";
+static const char lbl_8018DE00[] __attribute__((section(".rodata"))) = "Seeking";
+static const char str_NuPPLoadBuffer3_SeekFailureRetrying[] = "NuPPLoadBuffer3 - recoverable seek failure, retrying";
+static const char lbl_8018DE40[] __attribute__((section(".rodata"))) = "Reading";
+static const char str_NuPPLoadBuffer4_ReadFailureRetrying[] = "NuPPLoadBuffer4 - recoverable read failure, retrying (err%d)";
+static const char lbl_8018DE88[] = "Loaded %d bytes and unpacked to %d bytes in %d ticks";
+static const char lbl_8018DEC0[] = "given buffer (%d) too small for (%d)";
+static const char str_NuPPLoadBuffer5_SeekFailureRetrying[] = "NuPPLoadBuffer5 - recoverable seek failure, retrying";
+static const char str_NuPPLoadBuffer6_ReadFailureRetrying[] = "NuPPLoadBuffer6 - recoverable read failure, retrying";
 
 static inline u32 RncSwap(u32 word)
 {
@@ -82,3 +82,6 @@ s32 NuPPLoadBuffer(s32 handle, u8* output, s32 capacity)
     }
     return result;
 }
+
+/* Retail .rodata 0x8018DF55: 3-byte alignment pad to the 4-aligned TU end. */
+__asm__(".section \".rodata\"\n.align 2\n");

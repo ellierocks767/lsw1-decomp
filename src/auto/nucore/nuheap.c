@@ -60,8 +60,9 @@ struct nuheap_s* fn_80008A60(u8** cursor, s32 unused, u32 size)
 }
 
 void (*fn_8000995C(char* file, s32 line))();
-extern char lbl_8018DFA4[];
-extern char lbl_8018DFD0[];
+static const char lbl_8018DFA4[] = "../nu2api.legogc/nucore/ngc_obj/../nuheap.c";
+static const char lbl_8018DFD0[] = "NuHeap: Out of memory\n";
+#include "numath/VuMath.h"
 
 void* NuHeap(struct nuheap_s* heap, s32 size, s32 alignment)
 {
