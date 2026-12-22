@@ -594,7 +594,11 @@ that TU's `.text` is early and the COMMON address is late. Count a range from a
 `__attribute__((section(".bss")))`. Tentative definitions become SHN_COMMON: the SN
 linker places objects larger than 8 bytes after `.bss` and objects of 8 bytes or less in
 `.sbss`, which does not match the retail tail. Multi-symbol ranges also need each
-object's alignment; a `u8[]` definition pads a 2-byte object to 4 and moves the DOL.
+object's alignment: ProDG aligns `u8[]` arrays to 4 bytes, so symbols at 1- or 2-byte
+offsets or non-4-byte sizes use scalars (`u8`/`u16`/`u32`), header types, or
+`struct __attribute__((packed))` (with explicit `aligned(N)` for natural alignment gaps).
+`tools/common_promote.py` emits these definitions and refuses unexplained interior gaps
+(such as the 16-byte `0x803E0298..0x803E02A8` block with unreferenced odd-offset bytes).
 GNU as emits empty `.text`/`.data` on a data-only file, and `dtk elf fixup` then fails
 unless those zero-sized sections are dropped first.
 

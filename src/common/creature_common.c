@@ -1,0 +1,37 @@
+#include "types.h"
+
+u32 lbl_803E0498 __attribute__((section(".bss")));
+u8 gTotalStudsBalance[0xC] __attribute__((section(".bss")));
+u8 NuRndrHackWaterLevel[0x8] __attribute__((section(".bss")));
+u32 lbl_803E04B0 __attribute__((section(".bss")));
+u32 lbl_803E04B4 __attribute__((section(".bss")));
+u8 lbl_803E04B8 __attribute__((section(".bss")));
+struct __attribute__((packed)) { u8 b[0x7]; } lbl_803E04B9 __attribute__((section(".bss")));
+u32 lbl_803E04C0 __attribute__((section(".bss")));
+u8 lbl_803E04C4[0xC] __attribute__((section(".bss")));
+u8 lbl_803E04D0[0x20] __attribute__((section(".bss")));
+u8 lbl_803E04F0[0x100] __attribute__((section(".bss")));
+u8 lbl_803E05F0[0x7A9C] __attribute__((section(".bss")));
+u8 lbl_803E808C[0x1F8] __attribute__((section(".bss")));
+u8 lbl_803E8284[0x20] __attribute__((section(".bss")));
+u8 lbl_803E82A4[0x10] __attribute__((section(".bss")));
+u8 lbl_803E82B4 __attribute__((section(".bss")));
+struct __attribute__((packed)) { u8 b[0x42]; } lbl_803E82B6 __attribute__((section(".bss"), aligned(2)));
+u8 lbl_803E82F8[0xC] __attribute__((section(".bss")));
+u8 lbl_803E8304[0xC] __attribute__((section(".bss")));
+u8 lbl_803E8310[0xC] __attribute__((section(".bss")));
+u8 lbl_803E831C[0xC] __attribute__((section(".bss")));
+u8 lbl_803E8328[0xC] __attribute__((section(".bss")));
+u8 lbl_803E8334[0xC] __attribute__((section(".bss")));
+u8 lbl_803E8340[0x18] __attribute__((section(".bss")));
+u8 lbl_803E8358[0x30] __attribute__((section(".bss")));
+u8 lbl_803E8388[0xC] __attribute__((section(".bss")));
+u8 lbl_803E8394[0x8] __attribute__((section(".bss")));
+u8 lbl_803E839C[0x8] __attribute__((section(".bss")));
+u8 lbl_803E83A4[0x40] __attribute__((section(".bss")));
+u8 lbl_803E83E4[0x18] __attribute__((section(".bss")));
+u8 lbl_803E83FC[0xC] __attribute__((section(".bss")));
+u8 lbl_803E8408[0xC] __attribute__((section(".bss")));
+u8 lbl_803E8414[0xC] __attribute__((section(".bss")));
+u8 lbl_803E8420[0x10] __attribute__((section(".bss")));
+u8 lbl_803E8430[0x210] __attribute__((section(".bss")));
