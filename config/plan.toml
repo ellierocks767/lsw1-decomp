@@ -2150,3 +2150,11 @@ reason = "252/299 exact (84%) from a typed m2c draft: 6 params (ctx, ai r4, obj 
 [[parked]]
 function = "NuHGobjEvalAnim"
 reason = "best 152/153: retail copies the scaled area index with mr r10,r9 before add r9,r9,r11; the candidate recomputes it with subf r10,r11,r9 after the add. Frame, both memsets, string tail and the -1 stores match. A 180s permuter did not replace the subf. next: keep the mulli result live in r9 so the following add overwrites it and the copy is emitted first"
+
+[[parked]]
+function = "UpdateMapAI"
+reason = "best 177/220: typed mapai fields and declared s16/s32 stack arrays compile; copy loop still swaps scene/dest registers and sentinel stores use r1 offsets; locator search does not keep the state pointer in r8. next: keep dest pointer live through the -1 stores and copy r31 to r8 after NuRandInt"
+
+[[parked]]
+function = "fn_800C88E0"
+reason = "best 228/257: typed fade ramp and draw calls compile with matching length; first fn_8007B298 still schedules lbl_803DEE64/C8 loads differently; superkit block keeps colour SDA addresses in r26-r24 instead of r28-r26. next: hoist the first draw arguments into locals in retail evaluation order and keep B4/C8 bases in saved registers"
