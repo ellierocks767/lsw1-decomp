@@ -1,6 +1,10 @@
 #include "types.h"
 #include "nu3dx/nu3dx.h"
 
+/* Retail TU opens with the VuMath.h copy; keep the local fn_80009948 prototype. */
+static const char unk_80191274[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+static const char unk_8019129C[] = "VuMtxInitRot NOT fully implemented!";
+
 extern s32 lbl_80407D24;
 extern s32 lbl_80407D1C;
 extern void (*fn_80009948(char* file, s32 line))();
@@ -212,6 +216,11 @@ s32 NuMtlSetCurrentRenderPlane(u32 plane)
     lbl_80407D20 = plane;
     return old;
 }
+
+/* Unreferenced tail before the next TU's VuMath.h copy. */
+static const u32 unk_80191358[5] = {
+    0x3F800000, 0x00000000, 0x3F800000, 0x00000000, 0x00000000,
+};
 
 /* .bss: retail range, address order (tools/bss_promote.py) */
 struct numtl_s lbl_8020E9B4[100] __attribute__((section(".bss")));

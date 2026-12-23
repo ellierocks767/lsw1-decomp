@@ -5,10 +5,17 @@ extern struct nufpar_s* lbl_80407A88;
 extern char* lbl_80407A8C;
 extern struct nufpar_s lbl_802015C8[NUFPAR_COUNT];
 extern char lbl_802025AC[NUFPAR_COUNT * NUFPAR_BUFFER_SIZE];
-extern char lbl_8018D224[];
-extern char lbl_8018D320[];
-extern char lbl_8018D340[];
-extern char lbl_8018D360[];
+
+/* Retail .rodata 0x8018D1D8..0x8018D39C. */
+static const char unk_8018D1D8[] __attribute__((aligned(8))) = "../nu2api.legogc/numath/ngc/VuMath.h";
+static const char unk_8018D200[] = "VuMtxInitRot NOT fully implemented!";
+const char lbl_8018D224[] = "../nu2api.legogc/nucore/ngc_obj/../nufpar.c";
+static const char unk_8018D250[] = "Cannot resume a fileparser that was not created with NuFParCreate - therefore, cannot suspend it";
+static const char unk_8018D2B4[] = "Cannot resume a fileparser that was not created with NuFParCreate";
+static const char unk_8018D2F8[] = "NuFParResume - failed to reopen file!";
+const char lbl_8018D320[] = "Could not allocate fpar array";
+const char lbl_8018D340[] = "Could not allocate fpar buffers";
+const char lbl_8018D360[] = "Too many File Parsers open at once - maximum = %d";
 
 /* Retail clears CR1 before memset calls, requiring the unprototyped declaration. */
 void* memset();
@@ -21,7 +28,7 @@ s32 NuHexStringToI(char* text);
 s32 NuAToI(char* text);
 f32 fn_800077E8(char* text);
 /* The zero literal is shared with the following retail constant pool. */
-extern f32 lbl_8018D394[];
+const f32 lbl_8018D394[] = { 0.0f };
 
 struct nufpar_s* NuAllocFPar(void)
 {
