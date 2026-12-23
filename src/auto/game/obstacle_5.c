@@ -102,7 +102,7 @@ extern f32 lbl_801A9A0C[];
 
 extern f32 lbl_80408E9C;
 
-s32 ApplyGravity(s32, s32, s32, f32, f32);
+void ApplyGravity(u8 *, f32 *, f32, f32, f32 *);
 
 s32 ResetCode(u8 *obj);
 
@@ -126,13 +126,13 @@ s32 fn_800F8414(void *, s32, s32);
 
 extern f32 lbl_801A9AB4[];
 
-s32 ApplyGravity(s32, s32, s32, f32, f32);
+void ApplyGravity(u8 *, f32 *, f32, f32, f32 *);
 
 s32 ResetCode(u8 *obj);
 
 extern f32 lbl_801A9AE4[];
 
-s32 ApplyGravity(s32, s32, s32, f32, f32);
+void ApplyGravity(u8 *, f32 *, f32, f32, f32 *);
 
 s32 ResetCode(u8 *obj);
 
@@ -1637,9 +1637,9 @@ static inline void UpdateMotionTimers(u8 *actor, MotionTimerEntry entry)
     u8 *refreshed1B;
 
     ResetCode(actor);
-    ApplyGravity((s32)actor, 0, 0,
+    ApplyGravity(actor, NULL,
                  MotionTimerZero(entry),
-                 MotionGravityLimit(entry));
+                 MotionGravityLimit(entry), NULL);
 
     motion19 = *(u8 **)(actor + 0xEEC);
     if (motion19[0x7DF] == 0x19) {
@@ -1792,8 +1792,8 @@ static inline void UpdateFlaggedMotionTimer(u8 *actor, s32 variant)
     pressed40 = pressed & 0x40;
     *(s32 *)(actor + 0xF24) |= 0x10000000;
     ResetCode(actor);
-    ApplyGravity((s32)actor, 0, 0, variant ? lbl_801A9968[0] : lbl_801A9960[0],
-                 variant ? lbl_801A9968[0] : lbl_801A9960[0]);
+    ApplyGravity(actor, NULL, variant ? lbl_801A9968[0] : lbl_801A9960[0],
+                 variant ? lbl_801A9968[0] : lbl_801A9960[0], NULL);
 
     timerMotion = *(u8 **)(actor + 0xEEC);
     timer = *(f32 *)(timerMotion + 0x6E0);
@@ -2587,11 +2587,168 @@ s32 fn_800E652C(void *arg0) {
     return 0;
 }
 
-/* Retail .rodata 0x801A8E04..0x801A8E34 (stripped/unmatched pool). */
-static const u32 unk_801A8E04[12] = {
-    0x41000000, 0x7F7FFFFF, 0, 0x49F42400, 0x3F19999A, 0x40400000, 0x3F000000, 0x3EAA7EFA,
-    0x3F800000, 0x40000000, 0xC0000000, 0x3FC00000,
-};
+extern f32 lbl_80409744;
+extern f32 lbl_80409748;
+
+void ApplyGravity(u8 *obj, f32 *gravity, f32 hover_height, f32 seek_rate, f32 *ground_height) {
+    s32 falling_hover;
+    s32 hold_jump;
+    f32 accel;
+    s8 ctx;
+
+    ctx = *(s8 *)(*(u8 **)(obj + 0xEEC) + 0x7DF);
+    falling_hover = 0;
+    if (ctx == 0x23) {
+        hover_height = lbl_80409744;
+        seek_rate = 8.0f;
+    } else if (ctx == 0x28) {
+        hover_height = lbl_80409748;
+        seek_rate = 8.0f;
+    }
+
+    if ((*(s32 *)(obj + 0x20C) & 0x20000000) || (*(s32 *)(obj + 0xF28) & 0x20000000)) {
+        return;
+    }
+
+    if (*(f32 *)(obj + 0x1058) != 3.4028235e38f) {
+        hover_height = *(f32 *)(obj + 0x1058);
+    }
+
+    if (hover_height != 0.0f && *(f32 *)(*(u8 **)(obj + 0xEEC) + 0x750) > 0.0f) {
+        if (*(s32 *)((u8 *)lbl_80409410 + 0x19C) == 0xA) {
+            hover_height = 0.0f;
+        } else if (*(s16 *)(obj + 0x1074) == 7 && (*(s32 *)(obj + 0x20C) & 0x01000000)) {
+            if (*(f32 *)(*(u8 **)(obj + 0xEEC) + 0x780) != 2000000.0f) {
+                falling_hover = 2;
+                if (*(f32 *)(*(u8 **)(obj + 0xEEC) + 0x750) >= 0.6f) {
+                    *(f32 *)(*(u8 **)(obj + 0xEEC) + 0x780) -= lbl_80408E9C * 3.0f;
+                }
+            }
+        } else {
+            hover_height -= *(f32 *)(*(u8 **)(obj + 0xEEC) + 0x750) * 0.5f;
+        }
+    }
+
+    if ((*(s8 *)(obj + 0x285) & 1) && *(u8 *)(obj + 0x107C) == 0 && *(f32 *)(obj + 0x7C) == 0.0f &&
+        *(f32 *)(obj + 0xF4C) > NuCosApprox(0x38E)) {
+        *(s8 *)(obj + 0x285) &= ~1;
+    }
+
+    if (hover_height == 0.0f && !(*(s32 *)(*(u8 **)(obj + 0x64) + 4) & 0x1000) && (*(s8 *)(obj + 0x285) & 1)) {
+        *(f32 *)(obj + 0x7C) = 0.0f;
+        return;
+    }
+
+    if ((*(s32 *)(*(u8 **)((u8 *)lbl_80409410 + 0x1A8) + 4) & 0x20) && gravity == NULL &&
+        *(f32 *)(*(u8 **)(*(u8 **)(obj + 0x64) + 0x20) + 0x20) == 0.0f) {
+        return;
+    }
+
+    if (*(u8 *)(*(u8 **)(obj + 0xEEC) + 0x7E5) == 4) {
+        return;
+    }
+    if (*(u8 *)(*(u8 **)(obj + 0xEEC) + 0x7DF) == 0x14 || *(u8 *)(*(u8 **)(obj + 0xEEC) + 0x7DF) == 0x15) {
+        return;
+    }
+
+    hold_jump = 0;
+    if (gravity != NULL) {
+        accel = *gravity;
+    } else {
+        if (hover_height != 0.0f && *(f32 *)(obj + 0x220) != 2000000.0f) {
+            if (*(u8 *)(*(u8 **)(obj + 0xEEC) + 0x7D5) == 0) {
+                if (falling_hover == 2) {
+                    f32 target_vel;
+                    *(f32 *)(*(u8 **)(obj + 0xEEC) + 0x738) = 0.0f;
+                    target_vel = (*(f32 *)(obj + 0x70) - *(f32 *)(*(u8 **)(obj + 0xEEC) + 0x780)) *
+                                 *(f32 *)(*(u8 **)(*(u8 **)(obj + 0x64) + 0x20) + 0x20) * 0.333f;
+                    *(f32 *)(obj + 0x7C) = fn_801038E8(*(f32 *)(obj + 0x7C), target_vel, seek_rate);
+                    return;
+                } else {
+                    f32 floor;
+                    f32 y;
+                    if (ground_height != NULL && *ground_height != 2000000.0f) {
+                        floor = *ground_height;
+                    } else {
+                        floor = *(f32 *)(obj + 0x220);
+                    }
+                    if (*(f32 *)(obj + 0x224) != 2000000.0f && *(f32 *)(obj + 0x224) > floor && *(u8 *)(obj + 0x287) != 5) {
+                        floor = *(f32 *)(obj + 0x224);
+                    }
+                    y = *(f32 *)(obj + 0x1BC);
+                    if (*(s32 *)((u8 *)lbl_80409410 + 0x19C) == 3
+                            ? !(lbl_803E8420[0] >= 1.0f && y > floor + 2.0f)
+                            : !(lbl_803E8420[0] >= 1.0f && y > hover_height * 3.0f + floor)) {
+                        f32 target_vel;
+                        *(f32 *)(*(u8 **)(obj + 0xEEC) + 0x738) = hover_height;
+                        target_vel = (y - (floor + hover_height)) *
+                                     *(f32 *)(*(u8 **)(*(u8 **)(obj + 0x64) + 0x20) + 0x20) * 0.333f;
+                        *(f32 *)(obj + 0x7C) = fn_801038E8(*(f32 *)(obj + 0x7C), target_vel, seek_rate);
+                        return;
+                    }
+                }
+            }
+        } else if (*(u8 **)(obj + 0xEEC) != NULL && *(u8 *)(*(u8 **)(obj + 0xEEC) + 0x7DF) == 0 &&
+                   *(u8 *)(*(u8 **)(obj + 0xEEC) + 0x7BE) == 3) {
+            accel = *(f32 *)(*(u8 **)(*(u8 **)(obj + 0x64) + 0x20) + 0x28);
+            goto apply_accel;
+        } else if (*(u8 **)(obj + 0xEEC) != NULL && *(u8 *)(*(u8 **)(obj + 0xEEC) + 0x7DF) == 0 &&
+                   *(u8 *)(*(u8 **)(obj + 0xEEC) + 0x7BE) == 4) {
+            accel = *(f32 *)(*(u8 **)(*(u8 **)(obj + 0x64) + 0x20) + 0x2C);
+            goto apply_accel;
+        } else if (*(u8 **)(obj + 0xEEC) != NULL && *(u8 *)(*(u8 **)(obj + 0xEEC) + 0x7DF) == 0 &&
+                   *(u8 *)(*(u8 **)(obj + 0xEEC) + 0x7BE) == 5) {
+            if (*(u8 *)(obj + 0x289) == 0x1A) {
+                *(u8 *)(*(u8 **)(obj + 0xEEC) + 0x7CB) = 3;
+                goto clear_timer;
+            }
+            if (*(s32 *)(*(u8 **)(*(u8 **)(obj + 0xEEC) + 0x61C) + 4) & 0x20) {
+                if (*(u8 *)(*(u8 **)(obj + 0xEEC) + 0x7CB) == 3) {
+                    accel = *(f32 *)(*(u8 **)(*(u8 **)(obj + 0x64) + 0x20) + 0x30);
+                    goto apply_accel;
+                } else if (*(u8 *)(*(u8 **)(obj + 0xEEC) + 0x7CB) == 2) {
+                    *(f32 *)(obj + 0x7C) = 0.0f;
+                    return;
+                } else {
+                    hold_jump = 1;
+                }
+            } else {
+clear_timer:
+                if (*(u8 *)(*(u8 **)(obj + 0xEEC) + 0x7CB) == 2) {
+                    *(u8 *)(*(u8 **)(obj + 0xEEC) + 0x7CB) = 3;
+                }
+                *(f32 *)(*(u8 **)(obj + 0xEEC) + 0x6FC) = 0.0f;
+            }
+        }
+        accel = *(f32 *)(*(u8 **)(*(u8 **)(obj + 0x64) + 0x20) + 0x20);
+        if (*(u8 *)(*(u8 **)(obj + 0xEEC) + 0x7D5) == 3) {
+            accel = -accel;
+        } else if (*(u8 *)(*(u8 **)(obj + 0xEEC) + 0x7D5) == 2) {
+            accel = -2.0f;
+        } else if (fn_800E652C(obj) != 0) {
+            accel *= 2.0f;
+        }
+    }
+apply_accel:
+    {
+        f32 prev_vy = *(f32 *)(obj + 0x7C);
+        if (*(s8 *)(obj + 0x285) == 0 || *(s8 *)(obj + 0x285) == 2) {
+            *(f32 *)(obj + 0x7C) = accel * lbl_80408E9C + prev_vy;
+        }
+        if (hold_jump != 0 && prev_vy > 0.0f && *(f32 *)(obj + 0x7C) <= 0.0f) {
+            if (*(f32 *)(*(u8 **)(*(u8 **)(obj + 0x64) + 0x20) + 0x64) > 0.0f) {
+                *(f32 *)(obj + 0x7C) = 0.0f;
+                *(f32 *)(*(u8 **)(obj + 0xEEC) + 0x6FC) = *(f32 *)(*(u8 **)(*(u8 **)(obj + 0x64) + 0x20) + 0x64);
+                if (!(*(s32 *)(obj + 0x20C) & 0x01000000)) {
+                    *(f32 *)(*(u8 **)(obj + 0xEEC) + 0x6FC) *= 1.5f;
+                }
+                *(u8 *)(*(u8 **)(obj + 0xEEC) + 0x7CB) = 2;
+            } else {
+                *(u8 *)(*(u8 **)(obj + 0xEEC) + 0x7CB) = 3;
+            }
+        }
+    }
+}
 
 s32 ResetCode(u8 *obj)
 {
@@ -5250,7 +5407,7 @@ void Move_JEDI(u8 *arg0) {
     heldSpecial = pad[1] & 0x80;
 
     ResetCode(arg0);
-    ApplyGravity((s32)arg0, 0, 0, 0.0f, 8.0f);
+    ApplyGravity(arg0, NULL, 0.0f, 8.0f, NULL);
 
     if (*(s16 *)(arg0 + 0x1074) == 0x71) {
         (*(u8 **)(arg0 + 0xEEC))[0x7B4] = 1;
@@ -5796,7 +5953,7 @@ void fn_800FEBEC(s32 arg0) {
     void *temp_r9_3;
 
     ResetCode((u8 *)arg0);
-    ApplyGravity(arg0, 0, 0, lbl_801A9744[0], lbl_801A9748[0]);
+    ApplyGravity((u8 *)arg0, NULL, lbl_801A9744[0], lbl_801A9748[0], NULL);
     (*(s8 *)((s8 *)((*(void **)((s8 *)(arg0) + (0xEEC)))) + (0x7B4))) = 1;
     temp_r11 = (*(void **)((s8 *)(arg0) + (0xEEC)));
     (*(s32 *)((s8 *)(arg0) + (0xF24))) = (s32) ((*(s32 *)((s8 *)(arg0) + (0xF24))) | 0x10000000);
@@ -6063,7 +6220,7 @@ void Move_JEDISTARFIGHTER(u8 *actor)
     f32 limit;
 
     ResetCode(actor);
-    ApplyGravity((s32)actor, 0, 0, lbl_801A9794[0], lbl_801A9794[0]);
+    ApplyGravity(actor, NULL, lbl_801A9794[0], lbl_801A9794[0], NULL);
     state_motion = *(u8 **)(actor + 0xEEC);
     if (state_motion[0x7DF] == 0x19) {
         *(f32 *)(state_motion + 0x714) -= lbl_80408E9C;
@@ -6169,9 +6326,9 @@ void fn_800FF9FC(u8 *actor)
     pressedAttack = pressed & 0xC0;
     *(u32 *)(actor + 0xF24) &= ~0x10000000u;
     ResetCode(actor);
-    ApplyGravity((s32)actor, 0, 0,
+    ApplyGravity(actor, NULL,
                  lbl_801A97AC[0],
-                 lbl_801A97B0[0]);
+                 lbl_801A97B0[0], NULL);
 
     motion19 = *(u8 **)(actor + 0xEEC);
     if (motion19[0x7DF] == 0x19) {
@@ -6412,7 +6569,7 @@ void fn_80100218(u8 *actor)
     mask40 = buttons & 0x40;
     mask80 = buttons & 0x80;
     ResetCode(actor);
-    ApplyGravity((s32)actor, 0, 0, lbl_8040988C, lbl_801A97C4[0]);
+    ApplyGravity(actor, NULL, lbl_8040988C, lbl_801A97C4[0], NULL);
     (*(u8 **)(actor + 0xEEC))[0x7B4] = 1;
     ;
     ;
@@ -6587,7 +6744,7 @@ void Move_REPUBLICGUNSHIP(u8 *arg0) {
             }
         }
     }
-    ApplyGravity((s32)arg0, 0, 0, hover, 8.0f);
+    ApplyGravity(arg0, NULL, hover, 8.0f, NULL);
 
     if ((u8)((*(u8 **)(arg0 + 0xEEC))[0x7DF] - 0x29) <= 1U) {
         *(f32 *)(*(u8 **)(arg0 + 0xEEC) + 0x714) -= lbl_80408E9C;
@@ -6689,7 +6846,7 @@ void fn_80101520(void *arg0) {
     } else {
         var_f1 = lbl_801A9924[0];
     }
-    ApplyGravity(arg0, 0, 0, var_f1, lbl_801A9928[0]);
+    ApplyGravity((u8 *)arg0, NULL, var_f1, lbl_801A9928[0], NULL);
     (*(s8 *)((s8 *)((*(void **)((s8 *)(arg0) + (0xEEC)))) + (0x7B4))) = 1;
     temp_r11 = (*(void **)((s8 *)(arg0) + (0xEEC)));
     (*(s32 *)((s8 *)(arg0) + (0xF24))) = (s32) ((*(s32 *)((s8 *)(arg0) + (0xF24))) | 0x10000000);
@@ -6886,7 +7043,7 @@ void Move_GEONOSIAN(u8 *actor)
     } else {
         gravity = 0.0f;
     }
-    ApplyGravity((s32)actor, 0, 0, gravity, 8.0f);
+    ApplyGravity(actor, NULL, gravity, 8.0f, NULL);
 
     motion = *(u8 **)(actor + 0xEEC);
     if (motion[0x7DF] == 0x19) {
@@ -7060,7 +7217,7 @@ void fn_801025A8(void *arg0) {
     void *temp_r9;
 
     ((s32 (*)(void))ResetCode)();
-    ApplyGravity(arg0, 0, 0, lbl_801A9970[0], lbl_801A9970[0]);
+    ApplyGravity((u8 *)arg0, NULL, lbl_801A9970[0], lbl_801A9970[0], NULL);
     (*(s8 *)((s8 *)((*(void **)((s8 *)(arg0) + (0xEEC)))) + (0x7B4))) = 1;
     (*(s8 *)((s8 *)(arg0) + (0x1083))) = 0;
     (*(s32 *)((s8 *)(arg0) + (0xF24))) = (s32) ((*(s32 *)((s8 *)(arg0) + (0xF24))) | 0x10000000);
@@ -7110,7 +7267,7 @@ void fn_801026C4(u8 *actor)
     } else {
         gravity = 0.0f;
     }
-    ApplyGravity((s32)actor, 0, 0, gravity, 8.0f);
+    ApplyGravity(actor, NULL, gravity, 8.0f, NULL);
 
     motion26 = *(u8 **)(actor + 0xEEC);
     if (motion26[0x7DF] == 0x26) {
@@ -7176,7 +7333,7 @@ void fn_8010286C(u8 *actor)
     }
 
     ResetCode(actor);
-    ApplyGravity((s32)actor, 0, 0, lbl_801A998C[0], lbl_801A9990[0]);
+    ApplyGravity(actor, NULL, lbl_801A998C[0], lbl_801A9990[0], NULL);
 
     motion19 = *(u8 **)(actor + 0xEEC);
     if (motion19[0x7DF] == 0x19) {
@@ -7466,7 +7623,7 @@ s32 fn_80103944(u8 *arg0) {
 
 void fn_80103988(s32 arg0) {
     ((s32 (*)(void))ResetCode)();
-    ApplyGravity(arg0, 0, 0, lbl_801A9A14[0], lbl_801A9A14[0]);
+    ApplyGravity((u8 *)arg0, NULL, lbl_801A9A14[0], lbl_801A9A14[0], NULL);
 }
 
 void fn_801039D0(u8* a)
@@ -8032,7 +8189,7 @@ void fn_80104AC4(void *arg0) {
     temp_r29 = temp_r11 & 0x80;
     (*(s32 *)((s8 *)(arg0) + (0xF24))) = (s32) ((*(s32 *)((s8 *)(arg0) + (0xF24))) | 0x10000000);
     ((s32 (*)(void))ResetCode)();
-    ApplyGravity(arg0, 0, 0, lbl_801A9AC8[0], lbl_801A9AC8[0]);
+    ApplyGravity((u8 *)arg0, NULL, lbl_801A9AC8[0], lbl_801A9AC8[0], NULL);
     temp_r9_2 = (*(void **)((s8 *)(arg0) + (0xEEC)));
     if ((s32) (*(u8 *)((s8 *)(temp_r9_2) + (0x7DF))) == 0x19) {
         (*(f32 *)((s8 *)(temp_r9_2) + (0x714))) = (f32) ((*(f32 *)((s8 *)(temp_r9_2) + (0x714))) - lbl_80408E9C);
@@ -8075,7 +8232,7 @@ void fn_80104C20(void *arg0) {
     void *temp_r9_2;
 
     ((s32 (*)(void))ResetCode)();
-    ApplyGravity(arg0, 0, 0, lbl_801A9AD0[0], lbl_801A9AD0[0]);
+    ApplyGravity((u8 *)arg0, NULL, lbl_801A9AD0[0], lbl_801A9AD0[0], NULL);
     temp_r9 = (*(void **)((s8 *)(arg0) + (0xEEC)));
     if ((s32) (*(u8 *)((s8 *)(temp_r9) + (0x7DF))) == 0x19) {
         (*(f32 *)((s8 *)(temp_r9) + (0x714))) = (f32) ((*(f32 *)((s8 *)(temp_r9) + (0x714))) - lbl_80408E9C);
@@ -8191,7 +8348,7 @@ void fn_80104E24(void *arg0) {
 
 void fn_80104EB4(s32 arg0) {
     ((s32 (*)(void))ResetCode)();
-    ApplyGravity(arg0, 0, 0, lbl_801A9AE4[0], lbl_801A9AE4[0]);
+    ApplyGravity((u8 *)arg0, NULL, lbl_801A9AE4[0], lbl_801A9AE4[0], NULL);
 }
 
 void fn_80104EFC(void *arg0) {
@@ -8209,7 +8366,7 @@ void fn_80104EFC(void *arg0) {
 
 void fn_80104F50(s32 arg0) {
     ((s32 (*)(void))ResetCode)();
-    ApplyGravity(arg0, 0, 0, lbl_801A9AEC[0], lbl_801A9AEC[0]);
+    ApplyGravity((u8 *)arg0, NULL, lbl_801A9AEC[0], lbl_801A9AEC[0], NULL);
 }
 
 void fn_80104F98(void *arg0)
@@ -9331,7 +9488,7 @@ void fn_800FC72C(u8 *actor)
     } else {
         gravity = lbl_801A9650[0];
     }
-    ApplyGravity((s32)actor, 0, 0, gravity, lbl_801A9654[0]);
+    ApplyGravity(actor, NULL, gravity, lbl_801A9654[0], NULL);
 
     motion = *(u8 **)(actor + 0xEEC);
     if (motion[0x7DF] == 0x19) {

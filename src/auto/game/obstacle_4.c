@@ -2900,6 +2900,347 @@ static const u32 unk_801A5DE0[652] = {
     0x40400000, 0x3F800000, 0x40A00000, 0x3F800000,
 };
 
+struct LevelSfxEntry { s16 id; u8 pad[0xE]; };
+struct LevelSfxWorld {
+    u8 pad0[0x198];
+    s32 level_id;
+    s32 area_type;
+    u8 pad1A0[8];
+    void *area_info;
+    u8 pad1AC[0x19A4 - 0x1AC];
+    struct LevelSfxEntry sfx[63];
+    u8 pad1D94[4];
+    s32 sfx_count;
+    u8 tail[4];
+};
+void fn_8006DB3C(void *, void *);
+void fn_8006DB8C(void *);
+s32 fn_8006DC1C(s32 *, void *);
+extern s32 fn_8006DA58[];
+extern const char lbl_801A6098[];
+extern const char lbl_801A60A4[];
+extern const char lbl_801A60B8[];
+extern const char lbl_801A60C8[];
+extern const char lbl_801A60DC[];
+extern const char lbl_801A60E8[];
+extern const char lbl_801A60FC[];
+extern const char lbl_801A6110[];
+extern const char lbl_801A611C[];
+extern const char lbl_801A612C[];
+extern const char lbl_801A6138[];
+extern const char lbl_801A6144[];
+extern const char lbl_801A6150[];
+extern const char lbl_801A6160[];
+extern const char lbl_801A6174[];
+extern const char lbl_801A6180[];
+extern const char lbl_801A6194[];
+extern const char lbl_801A61A8[];
+extern const char lbl_801A61BC[];
+extern const char lbl_801A61D0[];
+extern const char lbl_801A61E4[];
+extern const char lbl_801A61F8[];
+extern const char lbl_801A620C[];
+extern const char lbl_801A6218[];
+extern const char lbl_801A6228[];
+extern const char lbl_801A6238[];
+extern const char lbl_801A6248[];
+extern const char lbl_801A6254[];
+extern const char lbl_801A6264[];
+extern const char lbl_801A6278[];
+extern const char lbl_801A6290[];
+extern const char lbl_801A62A4[];
+extern const char lbl_801A62B4[];
+extern const char lbl_801A62C4[];
+extern const char lbl_801A62D8[];
+extern const char lbl_801A62EC[];
+extern const char lbl_801A62F4[];
+extern const char lbl_801A6300[];
+extern const char lbl_801A6310[];
+extern const char lbl_801A6324[];
+extern const char lbl_801A6338[];
+extern const char lbl_801A6348[];
+extern const char lbl_801A6354[];
+extern const char lbl_801A6360[];
+extern const char lbl_801A636C[];
+extern const char lbl_801A637C[];
+extern const char lbl_801A6390[];
+extern const char lbl_801A63A4[];
+extern const char lbl_801A63B4[];
+extern const char lbl_801A63C4[];
+extern const char lbl_801A63DC[];
+extern const char lbl_801A63F0[];
+extern const char lbl_801A6400[];
+extern const char lbl_801A6410[];
+extern const char lbl_801A6420[];
+extern const char lbl_801A6434[];
+extern const char lbl_801A644C[];
+extern const char lbl_801A645C[];
+extern const char lbl_801A6474[];
+extern const char lbl_801A648C[];
+extern const char lbl_801A6498[];
+extern const char lbl_801A64AC[];
+extern const char lbl_801A64C0[];
+extern const char lbl_801A64D4[];
+extern const char lbl_801A64E8[];
+extern const char lbl_801A64F8[];
+extern const char lbl_801A6510[];
+extern const char lbl_801A6520[];
+extern const char lbl_801A6530[];
+extern const char lbl_801A6540[];
+extern const char lbl_801A6554[];
+extern const char lbl_801A656C[];
+extern const char lbl_801A6580[];
+extern const char lbl_801A6594[];
+extern const char lbl_801A65AC[];
+extern const char lbl_801A65C0[];
+extern const char lbl_801A65D4[];
+extern const char lbl_801A65E4[];
+extern const char lbl_801A65F8[];
+extern const char lbl_801A6610[];
+extern const char lbl_801A6628[];
+extern const char lbl_801A6640[];
+extern const char lbl_801A6658[];
+extern const char lbl_801A6670[];
+extern const char lbl_801A6688[];
+extern const char lbl_801A669C[];
+extern const char lbl_801A66B0[];
+extern const char lbl_801A66C8[];
+extern const char lbl_801A66DC[];
+extern const char lbl_801A66F0[];
+extern const char lbl_801A6704[];
+extern const char lbl_801A6718[];
+extern const char lbl_801A672C[];
+extern const char lbl_801A6744[];
+extern const char lbl_801A6758[];
+extern const char lbl_801A676C[];
+extern const char lbl_801A6784[];
+extern const char lbl_801A6798[];
+extern const char lbl_801A67AC[];
+extern const char lbl_801A67BC[];
+extern const char lbl_801A67D0[];
+extern const char lbl_801A67E4[];
+
+void SetLevelSfxBits(struct LevelSfxWorld *arg0) {
+    s32 sp8[1024];
+    s32 sp1008;
+    s32 i;
+    sp1008 = 0;
+    for (i = 0; i < arg0->sfx_count; i++) {
+        sp8[sp1008++] = arg0->sfx[i].id;
+    }
+    if (*(s32 *)((u8 *)arg0->area_info + 4) & 0x4000) {
+        sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6098);
+        sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A60A4);
+        sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A60B8);
+        sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A60C8);
+        sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A60DC);
+        sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A60E8);
+        sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A60FC);
+        sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6110);
+        sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A611C);
+        sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A612C);
+        sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6138);
+        sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6144);
+        if ((s32) arg0->level_id == 0x7A) {
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6150);
+        }
+    } else {
+        switch (arg0->area_type) {                        /* switch 1; irregular */
+        case 3:                                     /* switch 1 */
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6160);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6174);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6180);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6194);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A61A8);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A61BC);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A61D0);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A61E4);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A61F8);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A620C);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6218);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6228);
+            sp8[sp1008++] = PauseMenu_HandleEntry1((const char *)lbl_801A5F1C);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6238);
+            sp8[sp1008++] = PauseMenu_HandleEntry1((const char *)lbl_801A5DB4);
+            sp8[sp1008++] = PauseMenu_HandleEntry1((const char *)lbl_801A5DC8);
+            break;
+        case 8:                                     /* switch 1 */
+            if ((s32) arg0->level_id == 0x42) {
+                sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6248);
+                sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6254);
+                sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6264);
+            break;
+            }
+            break;
+        case 10:                                    /* switch 1 */
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6278);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6290);
+            sp8[sp1008++] = PauseMenu_HandleEntry1((const char *)lbl_801A5F28);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A62A4);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A612C);
+            break;
+        case 16:                                    /* switch 1 */
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A62B4);
+            sp8[sp1008++] = PauseMenu_HandleEntry1((const char *)lbl_801A5ECC);
+            break;
+        }
+        switch (arg0->level_id) {                        /* switch 2; irregular */
+        case 0x2:                                   /* switch 2 */
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A62C4);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A62D8);
+            break;
+        case 0x3:                                   /* switch 2 */
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A62EC);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A62F4);
+            break;
+        case 0x4:                                   /* switch 2 */
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6300);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6310);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6324);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A62EC);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A62F4);
+            break;
+        case 0x8:                                   /* switch 2 */
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6338);
+            sp8[sp1008++] = PauseMenu_HandleEntry1((const char *)lbl_801A5EDC);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6348);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6354);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6360);
+            break;
+        case 0x13:                                  /* switch 2 */
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A636C);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A637C);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6390);
+            break;
+        case 0x25:                                  /* switch 2 */
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A636C);
+            break;
+        case 0x26:                                  /* switch 2 */
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A63A4);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A63B4);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A63C4);
+            break;
+        case 0x27:                                  /* switch 2 */
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A63C4);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A63A4);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A63B4);
+            break;
+        case 0x2D:                                  /* switch 2 */
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A63DC);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A63F0);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6400);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6410);
+            break;
+        case 0x2F:                                  /* switch 2 */
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6420);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A62F4);
+            break;
+        case 0x39:                                  /* switch 2 */
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6434);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A644C);
+            break;
+        case 0x37:                                  /* switch 2 */
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A645C);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6474);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A648C);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A648C);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6498);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A64AC);
+            break;
+        case 0x43:                                  /* switch 2 */
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A64C0);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A64D4);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A64E8);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A64F8);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6510);
+            break;
+        case 0x42:                                  /* switch 2 */
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6520);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6530);
+            break;
+        case 0x45:                                  /* switch 2 */
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6540);
+            break;
+        case 0x46:                                  /* switch 2 */
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6554);
+            break;
+        case 0x4D:                                  /* switch 2 */
+            sp8[sp1008++] = PauseMenu_HandleEntry1((const char *)lbl_801A5DB4);
+            sp8[sp1008++] = PauseMenu_HandleEntry1((const char *)lbl_801A5DC8);
+            break;
+        case 0x51:                                  /* switch 2 */
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A656C);
+            break;
+        case 0x56:                                  /* switch 2 */
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6580);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6594);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A65AC);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A65C0);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A65D4);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A65E4);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A65F8);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6610);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6628);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6640);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6658);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6670);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6688);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A669C);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A66B0);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A66C8);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A66DC);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A66F0);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6704);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6718);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A672C);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6744);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6758);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A676C);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6784);
+            break;
+        case 0x5B:                                  /* switch 2 */
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6798);
+            break;
+        case 0x5E:                                  /* switch 2 */
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A62C4);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A62D8);
+            break;
+        case 0x67:                                  /* switch 2 */
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A67AC);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A67BC);
+            break;
+        case 0x70:                                  /* switch 2 */
+            sp8[sp1008++] = PauseMenu_HandleEntry1((const char *)lbl_801A5DB4);
+            sp8[sp1008++] = PauseMenu_HandleEntry1((const char *)lbl_801A5DC8);
+            break;
+        case 0x7B:                                  /* switch 2 */
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A611C);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A67D0);
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A67E4);
+            break;
+        case 0x7D:                                  /* switch 2 */
+            sp8[sp1008++] = PauseMenu_HandleEntry1(lbl_801A6098);
+            break;
+        }
+    }
+    SetCharacterSfxBits(sp8, &sp1008, 0x3F);
+    SetCharacterSfxBits(sp8, &sp1008, 0x3E);
+    SetCharacterSfxBits(sp8, &sp1008, 0x5E);
+    SetCharacterSfxBits(sp8, &sp1008, 0x4E);
+    SetCharacterSfxBits(sp8, &sp1008, 0x4A);
+    SetCharacterSfxBits(sp8, &sp1008, 0x71);
+    SetCharacterSfxBits(sp8, &sp1008, 0x48);
+    SetCharacterSfxBits(sp8, &sp1008, 0x63);
+    SetCharacterSfxBits(sp8, &sp1008, 0xF);
+    SetCharacterSfxBits(sp8, &sp1008, 0x43);
+    sp8[sp1008] = -1;
+    if (sp1008 > 0) {
+        fn_8006DC1C(sp8, fn_8006DA58);
+    }
+    fn_8006DB8C(lbl_802E1C74);
+    fn_8006DB3C(lbl_802E1C74, arg0->tail);
+}
+
 void fn_800E5714(void)
 {
     struct Fn800E5714Player *player;

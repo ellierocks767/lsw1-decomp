@@ -2158,3 +2158,15 @@ reason = "best 177/220: typed mapai fields and declared s16/s32 stack arrays com
 [[parked]]
 function = "fn_800C88E0"
 reason = "best 228/257: typed fade ramp and draw calls compile with matching length; first fn_8007B298 still schedules lbl_803DEE64/C8 loads differently; superkit block keeps colour SDA addresses in r26-r24 instead of r28-r26. next: hoist the first draw arguments into locals in retail evaluation order and keep B4/C8 bases in saved registers"
+
+[[parked]]
+function = "KillParts"
+reason = "best 277/281: single r12/r29 swap on fn_8013F1B0@ha vs fn_8013F1DC@ha in part setup (exact frame -0x41e8, all 3 xoris and struct copy match; OpenSaga game_obj.cpp 93.1% donor confirmed layout, no vehicle/minikit path in GL5E4F); tried 120 order_search, 80 variant_search, 1,483 permuter iters on part block and outer-loop shapes; next: permute whole function or test callback declaration/field types affecting r29 loop-counter death vs r12 allocation"
+
+[[parked]]
+function = "fn_80146588"
+reason = "best 383/385: NuVecScale(&sx,&dx,...) and NuVecScale(&sz,&dz,...) emit mr r3,r21/r22 instead of addi r3,r1,0x78/0x88, and 0.25f literal needed extern lbl_801AF6C4 to hoist lis r15 (exact -0x110 frame, 9 NuVec locals, empty 4-iter loop match; OpenSaga no-name-hit); tried 60 variant_search, volatile, array/nuvec, asm without volatile/memory; next: check how VuMath.h NuVecAdd/NuVecSub inline asm prevents CSE of &sx/&sz into NuVecScale r3"
+
+[[parked]]
+function = "SetupForceGlobalArray"
+reason = "best 471/474: single r9/r11 register choice on idx in Loop 4 (lwzx r11,r30,r9; cmpwi r11,-1; mulli r11,r11,0xd0 vs lwzx r9,r30,r9; cmpwi r9,-1; mulli r11,r9,0xd0; exact -0x180 frame, block-local _shadow/_decal helpers and prefix-copy loop match; OpenSaga no-name-hit); tried 1,156 permuter iters on idx block, inline GetSpecialName helper, pointer/struct defs; next: permute Loop 4 header/body together or check why idx does not coalesce with idx*0xd0"
