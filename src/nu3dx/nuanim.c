@@ -66,9 +66,6 @@ extern char lbl_80190074[];
 
 extern void (*fn_80009948(char* file, s32 line))();
 
-extern char str_NuAnimCurve2CalcVal_NoneAlreadyEvaluated[];
-
-extern char str_NuAnimCurve2CalcVal_BooleanAlreadyEvaluated[];
 
 struct nuanimkey2float_s {
     f32 time, reciprocal, value, tangent;
@@ -429,19 +426,11 @@ f32 NuAnimCurveCalcVal2(struct nuanimcurve_s* curve, struct nuanimtime_s* time)
     }
 }
 
-/* Retail .rodata 0x80190220..0x801902B0 (stripped/unmatched pool). */
-static const u32 unk_80190220[36] = {
-    0x72766532, 0x43616C63, 0x56616C3A, 0x2073686F, 0x756C6420, 0x68617665, 0x20616C72, 0x65616479,
-    0x20657661, 0x6C756174, 0x6564204E, 0x55414E49, 0x4D4B4559, 0x54595045, 0x5F4E4F4E, 0x45000000,
-    0x4E75416E, 0x696D4375, 0x72766532, 0x43616C63, 0x56616C3A, 0x2073686F, 0x756C6420, 0x68617665,
-    0x20616C72, 0x65616479, 0x20657661, 0x6C756174, 0x6564204E, 0x55414E49, 0x4D4B4559, 0x54595045,
-    0x5F424F4F, 0x4C45414E, 0, 0,
-};
+const char str_NuAnimCurve2CalcVal_NoneAlreadyEvaluated[] =
+    "NuAnimCurve2CalcVal: should have already evaluated NUANIMKEYTYPE_NONE";
 
-/* Retail .rodata 0x801902A8..0x801902BC (stripped/unmatched pool). */
-static const u32 unk_801902A8[5] = {
-    0, 0, 0x43300000, 0, 0xC0400000,
-};
+const char str_NuAnimCurve2CalcVal_BooleanAlreadyEvaluated[] =
+    "NuAnimCurve2CalcVal: should have already evaluated NUANIMKEYTYPE_BOOLEAN";
 
 f32 NuAnimCurve2CalcVal(struct nuanimcurve2_s* curves, struct nuanimtime_s* time, s32 type)
 {
@@ -482,8 +471,7 @@ f32 NuAnimCurve2CalcVal(struct nuanimcurve2_s* curves, struct nuanimtime_s* time
     switch ((u32)type) {
     case 0:
         fn_80009948(lbl_80190074, 0x5C5)(str_NuAnimCurve2CalcVal_NoneAlreadyEvaluated);
-        result = 0.0f;
-        break;
+        goto zero;
     case 1: {
         struct nuanimkey2float_s* first = &((struct nuanimkey2float_s*)data->key_array)[index + key - 1];
         struct nuanimkey2float_s* next = first + 1;
@@ -496,7 +484,7 @@ f32 NuAnimCurve2CalcVal(struct nuanimcurve2_s* curves, struct nuanimtime_s* time
         result = delta + delta;
         result += tangent0;
         result += tangent1;
-        result = t * result - delta * 3.0f;
+        result = t * result + delta * -3.0f;
         result -= tangent0 + tangent0;
         result -= tangent1;
         result = t * result + tangent0;
@@ -577,18 +565,17 @@ f32 NuAnimCurve2CalcVal(struct nuanimcurve2_s* curves, struct nuanimtime_s* time
         break;
     case 4:
         fn_80009948(lbl_80190074, 0x663)(str_NuAnimCurve2CalcVal_BooleanAlreadyEvaluated);
-        result = 0.0f;
-        break;
     default:
+    zero:
         result = 0.0f;
         break;
     }
     return result;
 }
 
-/* Retail .rodata 0x801902E0..0x801902F4 (stripped/unmatched pool). */
-static const u32 unk_801902E0[5] = {
-    0x4622F983, 0x3F800000, 0x40490FDB, 0x40C90FDB, 0,
+/* Retail .rodata 0x801902D0..0x801902E4 (stripped pool). */
+static const u32 unk_801902D0[5] = {
+    0x3F800000, 0x40490FDB, 0x40C90FDB, 0, 0x4622F983,
 };
 
 void NuAnimCurve2SetApplyBlendToJoint2TransLoc(s32 a, s32 b, s32 flagsA, s32 d, s32 e, s32 f, s32 flagsB, s32 h,
@@ -786,6 +773,11 @@ void NuAnimCurve2SetApplyBlendToJoint2TransLoc(s32 a, s32 b, s32 flagsA, s32 d, 
     matrix->_23 = -matrix->_23;
 }
 
+/* Retail .rodata 0x801902F8..0x80190304 (stripped pool). */
+static const u32 unk_801902F8[3] = {
+    0, 0x4622F983, 0x3F800000,
+};
+
 void NuAnimCurve2SetApplyToJointTransLoc(s32 a, s32 b, s32 flags, s32 d, s32 e, s32 f, s32 g, s32 h, s32 i, s32 j, s32 k)
 {
     struct nuvec_s translation;
@@ -919,6 +911,11 @@ void NuAnimCurve2SetApplyToJointTransLoc(s32 a, s32 b, s32 flags, s32 d, s32 e, 
     matrix->_23 = -matrix->_23;
 }
 
+/* Retail .rodata 0x80190310..0x80190314 (stripped pool). */
+static const u32 unk_80190310[1] __attribute__((section(".rodata"))) = {
+    0x4622F983,
+};
+
 void NuAnimCurveSetApplyToMatrix(struct nuanimcurveset_s* cs, struct nuanimtime_s* time, struct numtx_s* mtx)
 {
     struct nuvec_s t;
@@ -1027,6 +1024,11 @@ void NuAnimCurve2SetApplyToMatrix(struct nuanimcurve2_s* curves, char* flags, u3
     mtx->_23 = -mtx->_23;
     mtx->_32 = -mtx->_32;
 }
+
+/* Retail .rodata 0x80190320..0x80190328 (stripped tail). */
+static const u32 unk_80190320[2] __attribute__((section(".rodata"), aligned(8))) = {
+    0x43300000, 0x80000000,
+};
 
 void* NuAnimInit(s32 max, s32* buf, struct nuanimvariptr_s* end)
 {
