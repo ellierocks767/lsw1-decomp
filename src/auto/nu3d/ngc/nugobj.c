@@ -8,7 +8,13 @@ struct nuglassview_s {
 
 extern struct nuglassview_s lbl_8020E934;
 extern struct nuglassview_s lbl_8020E974;
-extern char lbl_80191200[];
+const char lbl_80191200[] = "../nu2api.legogc/nu3d/ngc/ngc_obj/../nugobj.c";
+/* Retail .rodata 0x80191230..0x80191274 after the path string. */
+static const u32 unk_80191230[17] = {
+    0x7F7FFFFF, 0xFF7FFFFF, 0x00000000, 0x3F000000, 0x4E75476F, 0x626A4361, 0x6C634469, 0x6D73203A,
+    0x204C6F63, 0x6B205642, 0x20666169, 0x6C656421, 0x00000000, 0x7F7FFFFF, 0xFF7FFFFF, 0x00000000,
+    0x3F000000,
+};
 extern s32 lbl_80407D08;
 extern struct nugobj_s* lbl_80407D0C;
 

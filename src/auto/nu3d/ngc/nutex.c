@@ -1,5 +1,9 @@
 #include "types.h"
 
+/* Retail TU opens with the VuMath.h copy. */
+static const char unk_8019136C[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+static const char unk_80191394[] = "VuMtxInitRot NOT fully implemented!";
+
 void fn_80024DB8(u8* p, u8 v)
 {
     p[0xa7] = v;

@@ -2,6 +2,11 @@
 #include "nucore/numem.h"
 #include "nucore/nufile.h"
 
+/* Retail pool opens with 4 pad bytes, then the VuMath.h copy. */
+static const u32 unk_8018D398[1] __attribute__((section(".rodata"))) = { 0 };
+static const char unk_8018D39C[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+static const char unk_8018D3C4[] = "VuMtxInitRot NOT fully implemented!";
+
 struct numem_req_s {
     s32 result;
     s32 size;

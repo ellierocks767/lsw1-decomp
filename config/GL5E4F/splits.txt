@@ -29,11 +29,12 @@ auto/nucore/nufpar.c:
 
 nucore/nufpar.c:
 	.text       start:0x80006B14 end:0x80006F44
+	.rodata     start:0x8018D1D8 end:0x8018D398
 	.bss        start:0x802015C8 end:0x802055AC
 
 auto/nucore/numem.c:
 	.text       start:0x80006F44 end:0x80007594
-	.rodata     start:0x8018D3E8 end:0x8018D840
+	.rodata     start:0x8018D398 end:0x8018D840
 
 auto/nucore/nustring.c:
 	.text       start:0x80007594 end:0x800082A4
@@ -174,15 +175,16 @@ auto/nu3d/ngc/nucamera.c:
 
 auto/nu3d/ngc/nugobj.c:
 	.text       start:0x800244A8 end:0x800248CC
+	.rodata     start:0x80191200 end:0x80191274
 
 auto/nu3d/ngc/numtl.c:
 	.text       start:0x800248CC end:0x80024DB8
-	.rodata     start:0x801912C0 end:0x80191358
+	.rodata     start:0x80191274 end:0x8019136C
 	.bss        start:0x8020E9B4 end:0x802158A4
 
 auto/nu3d/ngc/nutex.c:
 	.text       start:0x80024DB8 end:0x80024F0C
-	.rodata     start:0x801913B8 end:0x80191410
+	.rodata     start:0x8019136C end:0x80191410
 
 auto/nu3d/ngc/nurndr.c:
 	.text       start:0x80024F0C end:0x80027DC8
@@ -191,6 +193,7 @@ auto/nu3d/ngc/nurndr.c:
 
 auto/nu3d/ngc/nufont_ngc.c:
 	.text       start:0x80027DC8 end:0x800281EC
+	.rodata     start:0x80191628 end:0x801917F8
 
 auto/nu3d/ngc/nugscn.c:
 	.text       start:0x800281EC end:0x8002A5A0
