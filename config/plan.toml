@@ -2170,3 +2170,11 @@ reason = "best 383/385: NuVecScale(&sx,&dx,...) and NuVecScale(&sz,&dz,...) emit
 [[parked]]
 function = "SetupForceGlobalArray"
 reason = "best 471/474: single r9/r11 register choice on idx in Loop 4 (lwzx r11,r30,r9; cmpwi r11,-1; mulli r11,r11,0xd0 vs lwzx r9,r30,r9; cmpwi r9,-1; mulli r11,r9,0xd0; exact -0x180 frame, block-local _shadow/_decal helpers and prefix-copy loop match; OpenSaga no-name-hit); tried 1,156 permuter iters on idx block, inline GetSpecialName helper, pointer/struct defs; next: permute Loop 4 header/body together or check why idx does not coalesce with idx*0xd0"
+
+[[parked]]
+function = "fn_8012184C"
+reason = "best 298/535: typed NUFORCEOBJECT draft; saves r23-r31 not r22-r31, missing li r29,0, reverse-loop -1.0 reloaded; next: keep s32 one=1 live so GCC saves r22 without extra FPRs"
+
+[[parked]]
+function = "fn_800E2D08"
+reason = "best 315/348: compiling typed draft, struct 4x4 copy matches; index zero in r0 not r30, CR in r31 not r30, matrix ptr r26 not r27; next: keep index in a saved GPR through the store so mfcr reuses r30"
