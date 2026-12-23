@@ -41,6 +41,17 @@ class NextTargetTests(unittest.TestCase):
         found = set(nt.NEWLIB_DEFUN_RE.findall(text)) | set(nt.KR_DEFINITION_RE.findall(text))
         self.assertEqual(found, {"strlen", "vprintf"})
 
+    def test_report_matches_need_every_function_of_that_name(self):
+        def unit(name, **fns):
+            return {"name": name, "functions": [{"name": f, "size": "4", "fuzzy_match_percent": p}
+                                                for f, p in fns.items()]}
+        report = {"units": [unit("main/a", cosf=100.0, dup=100.0, near=99.9), unit("main/b", dup=50.0)]}
+        with mock.patch("plan.load_report", return_value=report):
+            self.assertEqual(nt.matched_in_report(), {"cosf"})
+        import plan
+        with mock.patch("plan.load_report", side_effect=plan.PlanError("stale")):
+            self.assertEqual(nt.matched_in_report(), set())
+
     def test_unit_prefixes_filter_and_empty_means_all(self):
         self.assertTrue(nt.in_units("auto/game/cut", []))
         self.assertTrue(nt.in_units("auto/game/cut", ["auto/ai/", "auto/game/"]))

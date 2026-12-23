@@ -29,7 +29,7 @@ gate, including rollbacks. The original gap numbers below retain earlier replay 
 | Recover strict-only TU and alias evidence | 7,336 | Reopen a [parked unit](strict_only_promotion.md#parked-units) only when its missing evidence arrives. Run the no-regression gate on the unit. |
 | Repair near misses and port sweep wins | 76 | Replay the best draft against current headers and preserve the first successful strict full-unit compile. |
 | Place literal pools and recover read-only objects | 110,160 | Count newly complete sections after proving reference addends, stripped pool order and retail offsets. |
-| Improve m2c type context | 205,340 | Select one [first compiler diagnostic](sweep_blockers.md#compile-error-classes). Test the shared fix, then rescore every affected draft. |
+| Improve m2c type context | 184,056 | Select one [first compiler diagnostic](sweep_blockers.md#compile-error-classes). Test the shared fix, then rescore every affected draft. |
 | Prove remaining SDK-region zero data | 2,636 | Check the donor version for the named unit and prove the gaps and linked addresses, including the SN objects in this address range. |
 | Infer address-taken stack aggregates | 148,516 | Derive extents from retail accesses. Compare full-unit output on the entire smaller-frame class. |
 | Synthesize table bases and types | 69,612 | Prove stride, offset and alias from retail relocations. Recompile all users of that base. |
@@ -80,6 +80,7 @@ fix. Replay against their union and count each resulting function once.
 | 33 | [Table and frame sweep classes are tags, not causes](#33-table-and-frame-sweep-classes-are-tags-not-causes) | new strict matches (sweep) | measured 2026-12-01: 78 + 117 functions, best 88% exact; `frame_gap_buffer` repair +8 drafts, 0 matches; type synthesis not built |
 | 34 | [Short runs took items they could not finish](#34-short-runs-took-items-they-could-not-finish) | matched bytes per child-hour (short runs) | fixed: unfit 15-minute picks on the 2026-12-02 plan 3/3 → 0/3 |
 | 35 | [Agents re-derived function context per question](#35-agents-re-derived-function-context-per-question) | start to first compiling score | fixed 2026-12-08: commands for a function's unit, status, callers, data and park 5 → 1; lookup 108 ms → 3.9 ms in session |
+| 36 | [The plan sent short runs to a lane that had dried up](#36-the-plan-sent-short-runs-to-a-lane-that-had-dried-up) | counted bytes per hour; compile-error bytes | partly fixed 2026-12-23: plan's next item `rodata` → `compile`; compile errors 193,804 → 184,056 B; no new strict match from the repairs |
 
 ## 1. Stale task packs change scores
 
@@ -1486,3 +1487,34 @@ status and evidence. Measured on `74ff9ce4`: commands 5 → 1, `lookup` 108 ms (
 `ls1_lookup_symbol.py`) → 3.9 ms, load 3.1 s. Exact-shape twins found 1 unmatched
 function (104 B) with a matched template, and near twins at a score of 0.5 or more found 4
 (2,236 B). The repeated code is already matched, so twins are not a matching lane.
+
+## 36. The plan sent short runs to a lane that had dried up
+
+The `rodata` and `compile` rates in `config/plan.toml` were pilot estimates. Once the easy
+sections were counted, `plan.py` still ranked `rodata` first, and the last two runs on it
+counted 2,784 B in 0.77 active hours. Three `compile` runs counted 20,116 B in 2.62 hours,
+including the later promotion of their strict-only output. With both measured rates in the
+plan, its next item moves from `rodata` (13,316 B left) to `compile` (192,008 B left).
+
+Three changes give that lane better starting drafts:
+
+- `undeclared_stack_arrays` and `buffer_reads` (`tools/sweep_repairs/`) declare the stack
+  slots m2c uses without declaring, and type reads inside a recovered buffer.
+- `adopt_own_prototype` takes the return type from an unprototyped `s32 f();`. It used to
+  skip these, so a `void f(...)` draft failed with `conflicting types`.
+- `next_target.py` drops functions that every report entry counts at 100%. Each sweep was
+  redrafting 19 finished `sn/` functions (16,992 B).
+
+Full sweep on `54903b0a`, over the 447 functions listed both times:
+
+| Measure | Before | After |
+| --- | --- | --- |
+| Compile errors | 77 / 193,804 B | 67 / 184,056 B |
+| First error `X undeclared` | 14 / 52,924 B | 5 / 16,376 B |
+| Existing drafts with a better / worse score | | 5 / 0 |
+| Strict matches | 0 | 0 |
+
+Some of the `undeclared` drafts now stop at a later error. The ten that compile start at
+22% to 64% exact, so they still need hand matching. Judge this change by the counted bytes
+per hour of the next `compile` runs. If they fall below the `rodata` rate, correct the
+plan's rate again.
