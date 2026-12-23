@@ -1,4 +1,5 @@
 #include "types.h"
+#include "numath/VuMath.h"
 
 /* Three-word headers plus a four-byte footer give 16 bytes of overhead.
  * The high size bit marks allocation; the footer follows the payload. */
@@ -61,8 +62,7 @@ struct nuheap_s* fn_80008A60(u8** cursor, s32 unused, u32 size)
 
 void (*fn_8000995C(char* file, s32 line))();
 static const char lbl_8018DFA4[] = "../nu2api.legogc/nucore/ngc_obj/../nuheap.c";
-static const char lbl_8018DFD0[] = "NuHeap: Out of memory\n";
-#include "numath/VuMath.h"
+static const char lbl_8018DFD0[0x18] = "NuHeap: Out of memory\n";
 
 void* NuHeap(struct nuheap_s* heap, s32 size, s32 alignment)
 {

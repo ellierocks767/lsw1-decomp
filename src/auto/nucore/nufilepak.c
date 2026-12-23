@@ -1,4 +1,5 @@
 #include "nucore/nufilepak.h"
+#include "numath/VuMath.h"
 
 extern s32 lbl_80407AD8;
 
@@ -9,7 +10,9 @@ static const char lbl_8018E0C4[] = "Checksum failed";
 static const char lbl_8018E0D4[] = "no key supplied but file is encrypted";
 static const char lbl_8018E0FC[] = "Key Mismatch";
 static const char lbl_8018E10C[] = "unsupported fpk file type version %d";
-#include "numath/VuMath.h"
+/* Second TU in this unit: VuMath.h copy at 0x8018E134. */
+static const char str_SourceFile_VuMathH_nufilepak_2[] = "../nu2api.legogc/numath/ngc/VuMath.h";
+static const char str_VuMtxInitRot_NotFullyImplemented_nufilepak_2[] = "VuMtxInitRot NOT fully implemented!";
 static const char lbl_8018E180[] = "NuError - %s Line %d : ";
 static const char lbl_8018E198[] __attribute__((section(".rodata"))) = "\n";
 static const char lbl_8018E19C[] = "NuWarning - %s Line %d : ";

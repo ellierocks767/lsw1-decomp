@@ -45,11 +45,11 @@ auto/nucore/rnc.c:
 
 auto/nucore/nuheap.c:
 	.text       start:0x80008A60 end:0x80008CD8
-	.rodata     start:0x8018DFA4 end:0x8018E034
+	.rodata     start:0x8018DF58 end:0x8018DFE8
 
 auto/nucore/nufilepak.c:
 	.text       start:0x80008CD8 end:0x80009948
-	.rodata     start:0x8018E034 end:0x8018E1D0
+	.rodata     start:0x8018DFE8 end:0x8018E1D0
 	.bss        start:0x802055AC end:0x80205AC0
 
 nucore/ngc/nuerror_ngc.c:
