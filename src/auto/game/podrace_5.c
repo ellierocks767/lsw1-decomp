@@ -1585,11 +1585,13 @@ void fn_8014FE74(void) {
     lbl_804093B8 = var_r9;
 }
 
+extern const f32 lbl_801AFF70[];
+
 inline s32 PodraceLoadLapSettings(s32 pad0, s32 pad1, s32 arg2, s32 *arg3, s32 arg4, s32 arg5) {
     s32 p;
     s32 i;
 
-    if ((arg5 != 0) && ((*(f32 *)((s8 *)(lbl_80409C94) + (0xB00C))) == 0.0f)) {
+    if ((arg5 != 0) && ((*(f32 *)((s8 *)(lbl_80409C94) + (0xB00C))) == lbl_801AFF70[0])) {
         for (i = 0; i < arg4; i++) {
             if ((p = NuStrIStr(arg3[i], (s32 *)"maxlaptime=")) != 0) {
                 (*(f32 *)((s8 *)(lbl_80409C94) + (0xB010))) = AIParamToFloat(arg2, p + 0xB);
@@ -1601,7 +1603,7 @@ inline s32 PodraceLoadLapSettings(s32 pad0, s32 pad1, s32 arg2, s32 *arg3, s32 a
                 (*(f32 *)((s8 *)(lbl_80409C94) + (0xB014))) = AIParamToFloat(arg2, p + 0xA);
             }
         }
-        if ((*(f32 *)((s8 *)(lbl_80409C94) + (0xB010))) == 0.0f) {
+        if ((*(f32 *)((s8 *)(lbl_80409C94) + (0xB010))) == lbl_801AFF70[0]) {
             (*(f32 *)((s8 *)(lbl_80409C94) + (0xB010))) = (*(f32 *)((s8 *)(lbl_80409C94) + (0xB00C)));
         }
     }
@@ -1709,8 +1711,8 @@ void fn_801501C8(s32 arg0) {
     }
 }
 
-/* Retail .rodata 0x801AFF6C: an unreferenced word before the deferred PodraceLoadLapSettings pool. */
-static const u32 __attribute__((section(".rodata"))) unk_801AFF6C[1] = { 0 };
+/* Retail .rodata 0x801AFF6C..0x801AFF78: unreferenced word, PodraceLoadLapSettings 0.0f, and 8-alignment tail pad. */
+static const u32 __attribute__((section(".rodata"))) unk_801AFF6C[3] = { 0, 0, 0 };
 
 /* .bss: retail range, address order (tools/bss_promote.py) */
 static u8 lbl_802E9C28[0xC] __attribute__((section(".bss")));

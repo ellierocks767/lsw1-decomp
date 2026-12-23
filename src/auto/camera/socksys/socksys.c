@@ -541,13 +541,6 @@ struct socksys_model_full_s {
     void **anim_data;
 };
 
-/* Pool of asm-only fn_80095BA0, fn_80096824, fn_800962B4 (retail .rodata 0x8019E0A0..0x8019E168). */
-static const char unk_8019E0A0[] = "../gameapi.legogc/camera/socksys/ngc_obj/../socksys.c";
-static const char unk_8019E0D8[] = "Not enough memory to create SOCK system. Eejit.";
-static const u32 unk_8019E108[9] = { 0x252E3269, 0, 0x2573252E, 0x32690000, 0x3F800000, 0x40A00000, 0x3F000000, 0x3E800000, 0x3F000000 };
-static const char unk_8019E12C[] = "Buffer too small to generate SOCK information.";
-static const u32 unk_8019E15C[3] = { 0, 0x3E800000, 0x3F000000 };
-
 /* Retail .rodata 0x8019E024..0x8019E0A0 (stripped/unmatched pool). */
 static const u32 unk_8019E024[31] = {
     0x736F636B, 0x5F63616D, 0x5F000000, 0x736F636B, 0x5F615F00, 0x736F636B, 0x5F625F00, 0x736F636B,
@@ -555,6 +548,13 @@ static const u32 unk_8019E024[31] = {
     0x745F0000, 0x736F636B, 0x5F726967, 0x68745F00, 0x736F636B, 0x5F6C6F6F, 0x6B5F0000, 0x736F636B,
     0x5F6C6174, 0x6572616C, 0x5F000000, 0x736F636B, 0x5F747261, 0x636B696E, 0x5F000000,
 };
+
+/* Pool of asm-only fn_80095BA0, fn_80096824, fn_800962B4 (retail .rodata 0x8019E0A0..0x8019E168). */
+static const char unk_8019E0A0[] = "../gameapi.legogc/camera/socksys/ngc_obj/../socksys.c";
+static const char unk_8019E0D8[] = "Not enough memory to create SOCK system. Eejit.";
+static const u32 unk_8019E108[9] = { 0x252E3269, 0, 0x2573252E, 0x32690000, 0x3F800000, 0x40A00000, 0x3F000000, 0x3E800000, 0x3F000000 };
+static const char unk_8019E12C[] = "Buffer too small to generate SOCK information.";
+static const u32 unk_8019E15C[3] = { 0, 0x3E800000, 0x3F000000 };
 
 void fn_8009758C(struct socksys_rails_s *system, struct socksys_position_s *position)
 {
@@ -683,7 +683,7 @@ retry:
 }
 
 /* Pool of asm-only fn_80098190 (retail .rodata 0x8019E17C..0x8019E180). */
-static const u32 unk_8019E17C[1] __attribute__((section(".rodata"))) = { 0 };
+static struct socksys_position_s *const unk_8019E17C[1] __attribute__((section(".rodata"))) = { lbl_803D996C };
 
 void MoveSockPosition(struct socksys_rails_s *system, const struct socksys_position_s *source,
                       f32 distance, struct socksys_position_s *position)

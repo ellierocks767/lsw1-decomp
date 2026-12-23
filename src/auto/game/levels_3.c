@@ -6843,18 +6843,30 @@ done:
 #undef p
 }
 
-/* Retail .rodata 0x801A2734..0x801A2860 (stripped/unmatched pool). */
-static const u32 unk_801A2734[75] = {
-    0, 0x3F800000, 0x40A00000, 0x49F42400, 0x70686173, 0x655F6472, 0x6F696473, 0,
-    0x636F6C75, 0x6D6E5F30, 0x31000000, 0x636F6C75, 0x6D6E5F30, 0x32000000, 0x636F6C75, 0x6D6E5F30,
-    0x33000000, 0x636F6C75, 0x6D6E5F30, 0x34000000, 0, 0x40A00000, 0x49F42400, 0x70696C6C,
-    0x61722564, 0x5F303161, 0, 0x70696C6C, 0x61722564, 0x5F303162, 0, 0x70696C6C,
-    0x61722564, 0x5F303163, 0, 0x70696C6C, 0x61722564, 0x5F303162, 0x61000000, 0x50686173,
-    0x65000000, 0x50686173, 0x65436F6D, 0x706C6574, 0x65000000, 0x4F626A65, 0x63746976, 0x65734C65,
-    0x66740000, 0x52657374, 0x7261696E, 0x5061646D, 0x65000000, 0x52657374, 0x7261696E, 0x416E616B,
-    0x696E0000, 0x52657374, 0x7261696E, 0x4F626957, 0x616E0000, 0, 0, 0x3F000000,
-    0, 0, 0, 0x70686173, 0x6525645F, 0x25640000, 0x40400000, 0,
-    0, 0x43300000, 0x80000000,
+/* Retail .rodata 0x801A2734..0x801A2860 (stripped/unmatched pool + pointer table at 0x801A2834). */
+extern u8 lbl_801D6544[];
+extern u8 lbl_801D6584[];
+extern u8 lbl_801D65C4[];
+static const struct {
+    u32 head[64];
+    const void *ptrs[3];
+    u32 tail[8];
+} unk_801A2734 = {
+    {
+        0, 0x3F800000, 0x40A00000, 0x49F42400, 0x70686173, 0x655F6472, 0x6F696473, 0,
+        0x636F6C75, 0x6D6E5F30, 0x31000000, 0x636F6C75, 0x6D6E5F30, 0x32000000, 0x636F6C75, 0x6D6E5F30,
+        0x33000000, 0x636F6C75, 0x6D6E5F30, 0x34000000, 0, 0x40A00000, 0x49F42400, 0x70696C6C,
+        0x61722564, 0x5F303161, 0, 0x70696C6C, 0x61722564, 0x5F303162, 0, 0x70696C6C,
+        0x61722564, 0x5F303163, 0, 0x70696C6C, 0x61722564, 0x5F303162, 0x61000000, 0x50686173,
+        0x65000000, 0x50686173, 0x65436F6D, 0x706C6574, 0x65000000, 0x4F626A65, 0x63746976, 0x65734C65,
+        0x66740000, 0x52657374, 0x7261696E, 0x5061646D, 0x65000000, 0x52657374, 0x7261696E, 0x416E616B,
+        0x696E0000, 0x52657374, 0x7261696E, 0x4F626957, 0x616E0000, 0, 0, 0x3F000000,
+    },
+    { lbl_801D6544, lbl_801D6584, lbl_801D65C4 },
+    {
+        0x70686173, 0x6525645F, 0x25640000, 0x40400000, 0,
+        0, 0x43300000, 0x80000000,
+    },
 };
 
 void fn_800C2D14(void) {
@@ -8026,8 +8038,8 @@ void BonusBInit(void)
   NuSpecialFind(*((s32 *) (((s8 *) lbl_80409410) + 0x1C0)), lbl_803ED350, lbl_801A2EF4, 1);
 }
 
-/* Retail .rodata 0x801A2BE8..0x801A4F6C (stripped/unmatched pool). */
-static const u32 unk_801A2BE8[2254] = {
+/* Retail .rodata 0x801A2BE8..0x801A2DF8 (stripped/unmatched pool). */
+static const u32 unk_801A2BE8[132] = {
     0, 0x6D696E65, 0x5F302564, 0, 0x63617272, 0x6F745F70, 0x6F6F7000, 0x3F800000,
     0x72616674, 0x31000000, 0, 0x706F645F, 0x61310000, 0x62697431, 0, 0x62616C6C,
     0x25690000, 0x62616C6C, 0x5F73746F, 0x70000000, 0x706F645F, 0x63757431, 0, 0x706F645F,
@@ -8044,11 +8056,28 @@ static const u32 unk_801A2BE8[2254] = {
     0x61707365, 0x31000000, 0x70726F70, 0x5F320000, 0x70726F70, 0x5F340000, 0x70726F70, 0x5F360000,
     0x70726F70, 0x5F380000, 0x776F6262, 0x6C650000, 0x3F800000, 0x726F6F66, 0x5F636F6C, 0x61707365,
     0x32000000, 0x726F6F66, 0x5F636F6C, 0x61707365, 0x33000000, 0x40000000, 0, 0x3F000000,
-    0x56616465, 0x7242436F, 0x6D706C65, 0x74650000, 0x726F636B, 0x31000000, 0x726F636B, 0x32000000,
-    0x726F636B, 0x33000000, 0x726F636B, 0x34000000, 0x726F636B, 0x35000000, 0x726F636B, 0x36000000,
-    0x726F636B, 0x37000000, 0x726F636B, 0x38000000, 0x726F636B, 0x31300000, 0x726F636B, 0x31310000,
-    0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0x46696E61, 0x6C466967, 0x68740000, 0x646F6F72, 0x5F666967, 0x68740000,
+    0x56616465, 0x7242436F, 0x6D706C65, 0x74650000,
+};
+
+/* Retail .rodata 0x801A2DF8..0x801A2E70 (rock1..rock11 strings and pointer table). */
+static const char unk_801A2DF8[8] __attribute__((section(".rodata"))) = "rock1";
+static const char unk_801A2E00[8] __attribute__((section(".rodata"))) = "rock2";
+static const char unk_801A2E08[8] __attribute__((section(".rodata"))) = "rock3";
+static const char unk_801A2E10[8] __attribute__((section(".rodata"))) = "rock4";
+static const char unk_801A2E18[8] __attribute__((section(".rodata"))) = "rock5";
+static const char unk_801A2E20[8] __attribute__((section(".rodata"))) = "rock6";
+static const char unk_801A2E28[8] __attribute__((section(".rodata"))) = "rock7";
+static const char unk_801A2E30[8] __attribute__((section(".rodata"))) = "rock8";
+static const char unk_801A2E38[8] __attribute__((section(".rodata"))) = "rock10";
+static const char unk_801A2E40[8] __attribute__((section(".rodata"))) = "rock11";
+static const char * const unk_801A2E48[10] = {
+    unk_801A2DF8, unk_801A2E00, unk_801A2E08, unk_801A2E10, unk_801A2E18,
+    unk_801A2E20, unk_801A2E28, unk_801A2E30, unk_801A2E38, unk_801A2E40,
+};
+
+/* Retail .rodata 0x801A2E70..0x801A4F20 (stripped/unmatched pool). */
+static const u32 unk_801A2E70[2092] = {
+    0x46696E61, 0x6C466967, 0x68740000, 0x646F6F72, 0x5F666967, 0x68740000,
     0, 0x3F800000, 0x426F6E75, 0x734C6576, 0x656C436F, 0x6D706C65, 0x74650000, 0x4C5F3100,
     0x4C5F3200, 0x4C5F3300, 0x4C5F3400, 0x4C5F3500, 0x455F3100, 0x455F3200, 0x455F3300, 0x455F3400,
     0x455F3500, 0x475F3100, 0x475F3200, 0x475F3300, 0x475F3400, 0x475F3500, 0x4F5F3100, 0x4F5F3200,

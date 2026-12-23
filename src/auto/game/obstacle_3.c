@@ -2728,33 +2728,148 @@ void fn_800E33CC(char *source, char *dest)
     dest[write] = '\0';
 }
 
-static const u32 unk_801A5A30[206] = {
-    0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61,
-    0x74682E68, 0, 0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069,
-    0x6D706C65, 0x6D656E74, 0x65642100, 0x3F000000, 0x456E676C, 0x69736800, 0x44657574, 0x73636800,
-    0x4974616C, 0x69616E6F, 0, 0x44616E73, 0x6B000000, 0x4E656465, 0x726C616E, 0x64730000,
-    0x73747566, 0x665C656E, 0x676C6973, 0x682E7478, 0x74000000, 0x73747566, 0x665C6672, 0x656E6368,
-    0x2E747874, 0, 0x73747566, 0x665C6765, 0x726D616E, 0x2E747874, 0, 0x73747566,
-    0x665C6974, 0x616C6961, 0x6E2E7478, 0x74000000, 0x73747566, 0x665C7370, 0x616E6973, 0x682E7478,
-    0x74000000, 0x73747566, 0x665C6461, 0x6E697368, 0x2E747874, 0, 0x73747566, 0x665C6475,
-    0x7463682E, 0x74787400, 0x73747566, 0x665C6A61, 0x70616E65, 0x73652E74, 0x78740000, 0,
-    0x00000033, 0, 0x000002CD, 0, 0x000002D1, 0, 0x0000030E, 0,
-    0x000002F9, 0, 0x0000031A, 0, 0x00000307, 0, 0x0000030A, 0,
-    0x00000343, 0, 0x00000304, 0, 0x00000306, 0, 0x00000309, 0,
-    0x00000344, 0, 0x00000311, 0, 0x00000345, 0, 0x000002D8, 0,
-    0x00000356, 0, 0x00000357, 0, 0x0000030C, 0, 0x00000313, 0,
-    0x000002F6, 0, 0x00000305, 0, 0x00000314, 0, 0x00000315, 0,
-    0x000002F0, 0, 0x0000030D, 0, 0x00000300, 0, 0x000002FE, 0,
-    0x00000301, 0, 0x000002F5, 0, 0x000002F7, 0, 0x000002FD, 0,
-    0x00000346, 0, 0x00000347, 0, 0x000002F1, 0, 0x0000034F, 0,
-    0x00000348, 0, 0x00000349, 0, 0x0000034A, 0, 0x0000034B, 0,
-    0x0000034C, 0, 0x0000034D, 0, 0x00000358, 0, 0x00000368, 0,
-    0x000002CB, 0, 0x0000035A, 0, 0x0000035B, 0, 0x0000035C, 0,
-    0x0000035D, 0, 0x0000035E, 0, 0x0000035F, 0, 0x00000360, 0,
-    0x00000361, 0, 0x00000362, 0, 0x00000363, 0, 0x00000364, 0,
-    0x00000365, 0, 0x00000366, 0, 0x00000367, 0, 0, 0x25732025,
-    0x69000000, 0, 0x41F00000, 0x43000000, 0x41E00000, 0x3F000000, 0x3F800000, 0,
-    0x43300000, 0, 0x3F400000, 0x40A00000, 0x3FE00000, 0,
+extern char *lbl_80408A68;
+extern char *lbl_80408AA0;
+extern char *lbl_80408AA4;
+extern char *lbl_80408B40;
+extern char *lbl_80408B1C;
+extern char *lbl_80408B20;
+extern char *lbl_80408AD4;
+extern char *lbl_80408B28;
+extern char *lbl_80408B24;
+extern char *lbl_80408AE4;
+extern char *lbl_80408AD8;
+extern char *lbl_80408AF4;
+extern char *lbl_80408AF0;
+extern char *lbl_80408AE0;
+extern char *lbl_80408AA8;
+extern char *lbl_80408AAC;
+extern char *lbl_80408AEC;
+extern char *lbl_80408AF8;
+extern char *lbl_80408AFC;
+extern char *lbl_80408B30;
+extern char *lbl_80408AC8;
+extern char *lbl_80408AE8;
+extern char *lbl_80408B34;
+extern char *lbl_80408B48;
+extern char *lbl_80408B44;
+extern char *lbl_80408B38;
+extern char *lbl_80408B3C;
+extern char *lbl_80408B04;
+extern char *lbl_80408B08;
+extern char *lbl_80408ACC;
+extern char *lbl_80408AD0;
+extern char *lbl_80408B00;
+extern char *lbl_80408AB4;
+extern char *lbl_80408AB8;
+extern char *lbl_80408ABC;
+extern char *lbl_80408AC0;
+extern char *lbl_80408B4C;
+extern char *lbl_80408B50;
+extern char *lbl_80408B54;
+extern char *lbl_80408B58;
+extern char *lbl_80408B5C;
+extern char *lbl_80408B0C;
+extern char *lbl_80408B10;
+extern char *lbl_80408B14;
+extern char *lbl_80408AB0;
+extern char *lbl_80408ADC;
+extern char *lbl_80408B60;
+extern char *lbl_80408B64;
+extern char *lbl_80408B68;
+extern char *lbl_80408B6C;
+extern char *lbl_80408B70;
+extern char *lbl_80408B74;
+extern char *lbl_80408B78;
+extern char *lbl_80408B2C;
+extern char *lbl_80408B7C;
+extern char *lbl_80408B18;
+extern char *lbl_80408B80;
+extern char *lbl_80408B84;
+extern char *lbl_80408B88;
+
+static const struct {
+    u32 head[71];
+    struct NULOCALIZEDSTRINGS_s table;
+    u32 tail[15];
+} unk_801A5A30 = {
+    {
+        0x2E2E2F6E, 0x75326170, 0x692E6C65, 0x676F6763, 0x2F6E756D, 0x6174682F, 0x6E67632F, 0x56754D61,
+        0x74682E68, 0, 0x56754D74, 0x78496E69, 0x74526F74, 0x204E4F54, 0x2066756C, 0x6C792069,
+        0x6D706C65, 0x6D656E74, 0x65642100, 0x3F000000, 0x456E676C, 0x69736800, 0x44657574, 0x73636800,
+        0x4974616C, 0x69616E6F, 0, 0x44616E73, 0x6B000000, 0x4E656465, 0x726C616E, 0x64730000,
+        0x73747566, 0x665C656E, 0x676C6973, 0x682E7478, 0x74000000, 0x73747566, 0x665C6672, 0x656E6368,
+        0x2E747874, 0, 0x73747566, 0x665C6765, 0x726D616E, 0x2E747874, 0, 0x73747566,
+        0x665C6974, 0x616C6961, 0x6E2E7478, 0x74000000, 0x73747566, 0x665C7370, 0x616E6973, 0x682E7478,
+        0x74000000, 0x73747566, 0x665C6461, 0x6E697368, 0x2E747874, 0, 0x73747566, 0x665C6475,
+        0x7463682E, 0x74787400, 0x73747566, 0x665C6A61, 0x70616E65, 0x73652E74, 0x78740000,
+    },
+    { {
+        { &lbl_80408A68, 51 },
+        { &lbl_80408AA0, 717 },
+        { &lbl_80408AA4, 721 },
+        { &lbl_80408B40, 782 },
+        { &lbl_80408B1C, 761 },
+        { &lbl_80408B20, 794 },
+        { &lbl_80408AD4, 775 },
+        { &lbl_80408B28, 778 },
+        { &lbl_80408B24, 835 },
+        { &lbl_80408AE4, 772 },
+        { &lbl_80408AD8, 774 },
+        { &lbl_80408AF4, 777 },
+        { &lbl_80408AF0, 836 },
+        { &lbl_80408AE0, 785 },
+        { &lbl_80408AA8, 837 },
+        { &lbl_80408AAC, 728 },
+        { &lbl_80408AEC, 854 },
+        { &lbl_80408AF8, 855 },
+        { &lbl_80408AFC, 780 },
+        { &lbl_80408B30, 787 },
+        { &lbl_80408AC8, 758 },
+        { &lbl_80408AE8, 773 },
+        { &lbl_80408B34, 788 },
+        { &lbl_80408B48, 789 },
+        { &lbl_80408B44, 752 },
+        { &lbl_80408B38, 781 },
+        { &lbl_80408B3C, 768 },
+        { &lbl_80408B04, 766 },
+        { &lbl_80408B08, 769 },
+        { &lbl_80408ACC, 757 },
+        { &lbl_80408AD0, 759 },
+        { &lbl_80408B00, 765 },
+        { &lbl_80408AB4, 838 },
+        { &lbl_80408AB8, 839 },
+        { &lbl_80408ABC, 753 },
+        { &lbl_80408AC0, 847 },
+        { &lbl_80408B4C, 840 },
+        { &lbl_80408B50, 841 },
+        { &lbl_80408B54, 842 },
+        { &lbl_80408B58, 843 },
+        { &lbl_80408B5C, 844 },
+        { &lbl_80408B0C, 845 },
+        { &lbl_80408B10, 856 },
+        { &lbl_80408B14, 872 },
+        { &lbl_80408AB0, 715 },
+        { &lbl_80408ADC, 858 },
+        { &lbl_80408B60, 859 },
+        { &lbl_80408B64, 860 },
+        { &lbl_80408B68, 861 },
+        { &lbl_80408B6C, 862 },
+        { &lbl_80408B70, 863 },
+        { &lbl_80408B74, 864 },
+        { &lbl_80408B78, 865 },
+        { &lbl_80408B2C, 866 },
+        { &lbl_80408B7C, 867 },
+        { &lbl_80408B18, 868 },
+        { &lbl_80408B80, 869 },
+        { &lbl_80408B84, 870 },
+        { &lbl_80408B88, 871 },
+        { NULL, 0 },
+    } },
+    {
+        0x25732025, 0x69000000, 0, 0x41F00000, 0x43000000, 0x41E00000, 0x3F000000, 0x3F800000,
+        0, 0x43300000, 0, 0x3F400000, 0x40A00000, 0x3FE00000, 0,
+    },
 };
 
 /* .bss: retail range, address order (tools/bss_promote.py) */
