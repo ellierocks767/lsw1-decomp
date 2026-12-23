@@ -250,10 +250,23 @@ class TargetError(Exception):
     """A required input (retail DOL, JP anchor table) is missing."""
 
 
+def matched_in_report() -> set[str]:
+    """Functions the built retail report already has at 100%, by name. Catches the donor sources
+    a unit `#include`s (newlib's fdlibm), which `defined_in_src` cannot see. Empty when the
+    report is missing or stale."""
+    import plan
+    try:
+        by_name = plan.index_report(plan.load_report())["by_name"]
+    except plan.PlanError:
+        return set()
+    return {name for name, fns in by_name.items() if all(f["matched"] for f in fns)}
+
+
 def collect(max_size: int = 0x200, min_size: int = 0, prefixes=(), jp_paired: bool = False, names=None):
     """(ranked ready rows, count of in-range unmatched functions outside any split unit). NAMES
     (a plan target set) keeps only those functions and includes ones already drafted in src/ or
-    recorded verified by hillclimb, marked `defined`/`ledger_verified`."""
+    recorded verified by hillclimb, marked `defined`/`ledger_verified`; without NAMES, those and
+    functions at 100% in the built report are left out."""
     dol = vf.load_dol(vf.DOL_PATH, [])
     if dol is None:
         raise TargetError(f"retail DOL missing at {vf.DOL_PATH.relative_to(ROOT)}; see README.md")
@@ -266,6 +279,7 @@ def collect(max_size: int = 0x200, min_size: int = 0, prefixes=(), jp_paired: bo
     symbols = read_symbols()
     done = defined_in_src()
     verified, attempts = ledger_state()
+    finished = done | verified | matched_in_report()
     claimed = {p.name for p in WORK.iterdir() if p.is_dir()} if WORK.is_dir() else set()
     names_at = {addr: name for name, addr, _ in symbols}
 
@@ -273,7 +287,7 @@ def collect(max_size: int = 0x200, min_size: int = 0, prefixes=(), jp_paired: bo
     unit_of: dict[str, str | None] = {}
     text_splits = tuple(vf.text_split_ranges())
     for name, addr, size in symbols:
-        if size and name not in done and name not in verified:
+        if size and name not in finished:
             u = vf.lookup_unit(addr, text_splits)
             unit_of[name] = u
             if u is not None:
@@ -286,7 +300,7 @@ def collect(max_size: int = 0x200, min_size: int = 0, prefixes=(), jp_paired: bo
         if names is not None:
             if name not in names:
                 continue
-        elif name in done or name in verified:
+        elif name in finished:
             continue
         unit = unit_of[name] if name in unit_of else vf.lookup_unit(addr, text_splits)
         if unit is None:

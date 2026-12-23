@@ -108,6 +108,7 @@ class SweepRewriteTest(unittest.TestCase):
     def test_type_derefs(self):
         out = sweep.type_derefs("x = *(a + 4); y = (*(s32 *)(b)); z = a * (b);")
         self.assertEqual(out, "x = *(s32 *)(a + 4); y = (*(s32 *)(b)); z = a * (b);")
+        self.assertEqual(sweep.type_derefs("f((s32 *(*)[]) p);"), "f((s32 *(*)[]) p);")
 
     def test_drop_decl(self):
         body = "void g(s32);\nextern s32 lbl_X;\nvoid f(void) {\n    g(lbl_X);\n}\n"

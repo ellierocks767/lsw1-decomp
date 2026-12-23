@@ -68,8 +68,8 @@ functions = [
 [[stage]]
 id = "rodata"
 title = "Literal pools and read-only objects"
-bytes_per_hour = 8000
-basis = "Pilot estimate: 8 KB of whole sections per hour using the existing pool placement tool."
+bytes_per_hour = 3600
+basis = "Measured: 2,784 B in 0.77 active hours over the last two runs (#451, #452); the easy sections are counted."
 gate = "Prove pool order, addends and stripped words at retail TU boundaries."
 exit = "All assigned retail sections are fully counted."
 reorder = "Move up when several complete sections pass in the same placement run."
@@ -82,8 +82,8 @@ note = "Prove pool order, addends and stripped words at retail TU boundaries."
 [[stage]]
 id = "compile"
 title = "m2c type context and compile errors"
-bytes_per_hour = 6000
-basis = "Pilot estimate: two 3 KB functions in one hour after fixing one shared error."
+bytes_per_hour = 7700
+basis = "Measured: 20,116 B in 2.62 active hours over three runs, including the #441 promotion of their strict-only output."
 gate = "Recover the first real type/prototype error, replay the error class, then strictly verify the outputs."
 exit = "All assigned functions reach 100% in the retail report."
 reorder = "Use the bytes of promoted outputs per engineering hour after restoring compilation."

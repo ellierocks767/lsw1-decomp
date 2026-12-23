@@ -353,7 +353,11 @@ def adopt_own_prototype(body: str, name: str, unit_text: str) -> str:
         return body
     ptypes = [p.strip() for p in proto[2].split(",")] if proto[2].strip() not in ("", "void") else []
     if proto[2].strip() == "":
-        return body  # `f()` says nothing about the arguments
+        # `f()` says nothing about the arguments, but still fixes the return type.
+        if head[1].split() == proto[1].split():
+            return body
+        return (body[:head.start()] + f"{decl(proto[1].strip(), name)}({head[2]}) {{"
+                + body[head.end():])
     heads = [p.strip() for p in head[2].split(",") if p.strip() not in ("", "void")]
     # PowerPC passes each register class in its own sequence (r3.. and f1..), so the kth
     # integer (float) type takes m2c's kth integer (float) name, not the kth name overall.

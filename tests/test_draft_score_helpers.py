@@ -119,6 +119,11 @@ class SweepRepairTest(unittest.TestCase):
         body = "s32 f(void *arg0) {\n}\n"
         self.assertEqual(self.sweep.adopt_own_prototype(body, "f", "s32 f();\n"), body)
 
+    def test_adopt_own_prototype_takes_the_return_type_of_an_unspecified_list(self):
+        body = "void f(void *arg0, s32 arg1) {\n}\n"
+        self.assertEqual(self.sweep.adopt_own_prototype(body, "f", "extern s32 f();\n"),
+                         "s32 f(void *arg0, s32 arg1) {\n}\n")
+
     def test_declare_unset_names_saved_registers(self):
         out = self.sweep.declare_unset("void f(void) {\n    g(saved_reg_r28);\n}\n", "f")
         self.assertIn("    s32 saved_reg_r28;\n", out)
