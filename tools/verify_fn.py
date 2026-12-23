@@ -1152,6 +1152,26 @@ VERIFY_ERRORS = (ToolError, struct.error, ValueError, IndexError, OSError)
 
 # --------------------------------------------------------------------- main
 
+def _prove_unit_or_bss(prove_unit, telf, melf, ranges, symbols, dol):
+    """Prove the whole unit, or fall back to per-section BSS/SBSS layout proof.
+
+    A NonMatching unit whose `.bss`/`.sbss` already matches retail defines its
+    uninitialised globals in-TU, so address-taken references into `.bss` carry a
+    section location instead of an extern name. Proving `.bss`/`.sbss` through
+    `prove_unit(..., only=[sec])` still requires the full `bss_layout_refusal`
+    check (exact section size and every symbol name, offset and size)."""
+    unit_proof = prove_unit(telf, melf, ranges, symbols, dol)
+    if unit_proof is not None or not ranges:
+        return unit_proof
+    proved = {}
+    for sec_name in (".bss", ".sbss"):
+        if sec_name in ranges:
+            sec_proof = prove_unit(telf, melf, ranges, symbols, dol, only=[sec_name])
+            if sec_proof:
+                proved.update(sec_proof)
+    return proved or None
+
+
 def verify(args, *, load_symbols=None) -> tuple[Report, Func, Func, Optional[list], Optional[list], Path, Path, bool]:
     symbols = (load_symbols or SymbolTable)()
     entry = symbols.function(args.name)
@@ -1214,7 +1234,7 @@ def verify(args, *, load_symbols=None) -> tuple[Report, Func, Func, Optional[lis
         except ModuleNotFoundError:
             from verify_unit import prove_unit, split_ranges
         ranges = split_ranges(SPLITS.read_text(), actual_unit)
-        unit_proof = prove_unit(telf, melf, ranges, symbols, dol)
+        unit_proof = _prove_unit_or_bss(prove_unit, telf, melf, ranges, symbols, dol)
     rep = compare_functions(target, mine, symbols, dol, unit_proof, ranges)
     rep.notes = notes
     tdis = disassemble(tpath, target, rep.notes, "target") if not args.quiet else None

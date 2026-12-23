@@ -501,6 +501,26 @@ class UnitProofCoverageTests(unittest.TestCase):
         self.assertFalse(comparer.unit_proof_covers((".sdata", 0), section, 4, 0x1000))
         self.assertFalse(self.comparer(None).unit_proof_covers((".sdata2", 0), section, 4, 0x1000))
 
+    def test_bss_fallback_proves_only_bss_and_sbss_when_whole_unit_fails(self):
+        calls = []
+
+        def fake_prove(t, m, ranges, syms, dol, only=None):
+            calls.append(only)
+            if only == [".bss"]:
+                return {".bss": 0x802E18F4}
+            return None
+
+        ranges = {".text": (0x800E346C, 0x800E652C), ".rodata": (0x801A5A88, 0x801A8AC8),
+                  ".bss": (0x802E18F4, 0x802E1CDC)}
+        got = vf._prove_unit_or_bss(fake_prove, None, None, ranges, None, None)
+        self.assertEqual(got, {".bss": 0x802E18F4})
+        self.assertEqual(calls, [None, [".bss"]])
+
+    def test_bss_fallback_stays_none_when_bss_proof_fails(self):
+        ranges = {".text": (0x1000, 0x2000), ".bss": (0x3000, 0x3100)}
+        got = vf._prove_unit_or_bss(lambda *a, **k: None, None, None, ranges, None, None)
+        self.assertIsNone(got)
+
 
 class LinkerSymbolTests(unittest.TestCase):
     def table(self, ld_text, rows=(), duplicates=()):
