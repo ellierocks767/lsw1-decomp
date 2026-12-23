@@ -423,7 +423,7 @@ static const char unk_80199D84[] = "Particle Life";
 static const char unk_80199D94[] = "Max Instance Life";
 static const u32 unk_80199DA8[14] = {
     0x3F800000, 0x3DCCCCCD, 0x43360B61, 0, 0x43300000, 0x80000000, 0x3F000000, 0,
-    0x800000C0, 0x80FF0000, 0x80808080, 0, 0x4D657373, 0x61676500,
+    0x800000C0, 0x80FF0000, 0x80808080, 0x80404040, 0x4D657373, 0x61676500,
 };
 static const char unk_80199DE0[] = "Switch Type";
 static const u32 unk_80199DEC[2] __attribute__((section(".rodata"))) = { 0x4E6F6E65, 0 };
@@ -436,7 +436,7 @@ static const char unk_80199E38[] = "Before Fog";
 static const char unk_80199E44[] = "After Fog";
 static const char unk_80199E50[] = "Super Early";
 static const char unk_80199E5C[] = "Panel Mode";
-static const u32 unk_80199E68[4] = { 0x80000000, 0x80FF0000, 0x80808080, 0 };
+static const u32 unk_80199E68[4] = { 0x80000000, 0x80FF0000, 0x80808080, 0x80404040 };
 static const char unk_80199E78[] = "Render Settings";
 static const char unk_80199E88[] = "Draw Flag...";
 static const char unk_80199E98[] = "Group ID";
@@ -905,3 +905,6 @@ static const u32 unk_8019AFB8[12] = {
     0x2E62616B, 0, 0x3F000000, 0x3F000000,
 };
 static const char unk_8019AFE8[] = "INVALID INDEX";
+
+/* Retail .rodata 0x8019AFF6: 2-byte alignment pad to the 4-aligned TU end. */
+__asm__(".section \".rodata\"\n.align 2\n");
