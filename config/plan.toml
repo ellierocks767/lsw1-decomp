@@ -2178,3 +2178,27 @@ reason = "best 298/535: typed NUFORCEOBJECT draft; saves r23-r31 not r22-r31, mi
 [[parked]]
 function = "fn_800E2D08"
 reason = "best 315/348: compiling typed draft, struct 4x4 copy matches; index zero in r0 not r30, CR in r31 not r30, matrix ptr r26 not r27; next: keep index in a saved GPR through the store so mfcr reuses r30"
+
+[[parked]]
+function = "fn_800BF2CC"
+reason = "best 402/716: typed kaminoc_s draft matches 0x98 frame and stmw r16; ability checks still miss retail __ashldi3/crclr order and pick-loop reloads; next: write the unk31D switch with inlined ability tests that load unk0 before the shift call"
+
+[[parked]]
+function = "Menu_ResetAndReturn"
+reason = "best 288/557: compiling draft after sizing sp8[2]; frame 0x60 vs retail 0x68 and stmw r16 vs r14; next: keep input-flag, menu-stack and menu-state bases live across the player loop so r14-r17 are saved"
+
+[[parked]]
+function = "fn_800A39A8"
+reason = "best 372/524: compiling typed draft with integer vec copies; first mismatch is arg3 in r26 not r29; next: keep arg3 live so GCC reuses r29 for the later -1 halfword stores"
+
+[[parked]]
+function = "fn_8011FCCC"
+reason = "best 213/568: compiling after declaring sp20C/sp210; saves f25-f31 vs retail f27-f31 and frame 0x290 vs 0x288; next: drop unused float temps so only five FPRs stay live"
+
+[[parked]]
+function = "fn_8011C4B8"
+reason = "best 510/917: compiling after fixing instNuGCutSceneUpdate args and sizing stack buffers; frame 0x4690 vs 0x46c8 and missing mfcr; next: recover the CR save and remaining 0x38 of stack from retail offsets"
+
+[[parked]]
+function = "fn_800F13BC"
+reason = "best 390/708: compiling after typing spA8 as the s32 fn_800F10B4 writes; saves f21-f31 vs retail f26-f31, frame 0x108 vs 0x138, arg1==0 uses addze not mfcr; next: drop unused float temps so only six FPRs stay live and keep the arg1 compare as mfcr"
