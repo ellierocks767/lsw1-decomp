@@ -141,8 +141,11 @@ or extra symbol; `build.sh` enforces 4. Work through it like this:
 OSResetSW 32, OSRtc 84, OSThread 2,564, OSFatal 728, EXIBios 196, SIBios 512, vi 428, Pad 128,
 dvdfs 32, dvd 244, dvdqueue 32, dvdlow 208, AXAlloc 260, AXAux 11,572, AXCL 1,556, AXOut 19,124,
 AXVPB 71,692, CARDBios 580, GXInit 1,584 (`.bss` only, after splitting `gxData`),
-SISamplingRate 4 (`SamplingRate`, folded back from the old `SISamplingRateBSS` unit)
-and AXSPB 104 (`.bss` `0x802FCAE0..0x802FCB20` plus `.sbss` `0x8040ABC8..0x8040ABF0`).
+SISamplingRate 4 (`SamplingRate`, folded back from the old `SISamplingRateBSS` unit),
+AXSPB 104 (`.bss` `0x802FCAE0..0x802FCB20` plus `.sbss` `0x8040ABC8..0x8040ABF0`),
+and GXDisplayList 1,496 (`.bss` `0x8030EB90..0x8030F164` for `DisplayListFifo` + `__savedGXdata`,
+plus `.sbss` `0x8040ACA8..0x8040ACAC` for `OldCPUFifo`; `0x8030F164..0x8030F168` is the 4-byte
+8-byte-alignment pad before `hvqm4dec`, covered by `dolphin/sdk_bss_8030F164.c`).
 AXSPB keeps a 10-byte `aligned(2)` tail after the `0x36`-byte studio so the compiled
 `.bss` fills the retail `0x40` range, and a 4-byte `.sbss` tail after `__AXSpbABS`.
 
@@ -150,7 +153,6 @@ AXSPB keeps a 10-byte `aligned(2)` tail after the `0x36`-byte studio so the comp
 
 | Unit | Why it stays on the fallback |
 |---|---|
-| `gx/GXDisplayList` | Defines `DisplayListFifo`, `OldCPUFifo` and `__savedGXdata`, but retail has no symbols or xrefs for them: they sit unnamed in dtk's `lbl_8030EB90` (0x5D8). With the retail SDK flags MWCC places `OldCPUFifo` in `.sbss`, so compiled `.bss` is `0x5D4`. `-sdata 0` tiles `0x5D8` and changes `GXCallDisplayList`. Requirement (b) still needs per-symbol offsets. |
 | `OdemuExi2/DebuggerDriver` | Its 21-byte `.sbss` ends at `8040ACE5`; DTK rejects the following odd-address gap. All six statics are located by relocations, but their storage remains on the fallback. |
 | `os/OSReset` | Carries the flag but defines no BSS statics; harmless, left alone. |
 

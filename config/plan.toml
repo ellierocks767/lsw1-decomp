@@ -126,7 +126,7 @@ reorder = "Time donor identification and the linked section proof together."
 [[stage.item]]
 id = "sdk-bss"
 sections = [".bss/sdk"]
-note = "1,496 B left at lbl_8030EB90: GXDisplayList BSS has no retail xrefs, and MWCC keeps OldCPUFifo in .sbss under the retail flags."
+note = "Closed: GXDisplayList owns .bss 0x8030EB90..0x8030F164 (DisplayListFifo + __savedGXdata) and .sbss 0x8040ACA8..0x8040ACAC (OldCPUFifo); dolphin/sdk_bss_8030F164.c owns the 4-byte alignment pad before hvqm4dec."
 
 [[stage]]
 id = "frames"
