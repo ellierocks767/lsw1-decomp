@@ -84,8 +84,9 @@ alias, double-alignment or TU boundary has fresh evidence. COMMON has 618,186 B 
 referencing unit, 328,395 B with several and 68,125 B with none. Those figures describe
 symbol references. The remaining 10 B are the difference between symbol sizes and reported
 section sizes. Prove the allocating object and the pinned linker's order on a pilot before
-budgeting a rollout. The 1,496 B of SDK `.bss` left is `lbl_8030EB90`, the
-GXDisplayList tail with no retail xrefs.
+budgeting a rollout. SDK `.bss` is closed after promoting `GXDisplayList`
+(`0x8030EB90..0x8030F164` plus the 4-byte alignment pad before `hvqm4dec` and
+`OldCPUFifo` at `.sbss:0x8040ACA8`).
 
 At 3,000 B/h, a 40-hour week of hand-matching yields 120,000 B. Put a fix with a demonstrated
 unlock above that threshold ahead of individual code edits. For unproven fixes, a cheap
