@@ -14,24 +14,9 @@ A work-in-progress decompilation of **LEGO Star Wars: The Video Game** for the N
 
 ## Progress
 
-<!-- progress:start -->
-**Matched code** (objdiff report with strict relocation comparison):
+[![Matched code and symbol naming figures](https://raw.githubusercontent.com/ellierocks767/lsw1-decomp/progress-data/progress.svg)](https://github.com/ellierocks767/lsw1-decomp/tree/progress-data)
 
-| Measure | Matched | Total | Progress |
-|---------|---------|-------|----------|
-| Code bytes | 914,104 | 1,612,280 | 56.70% |
-| Functions | 3,811 | 4,318 | 88.26% |
-
-**Symbol naming** (`config/GL5E4F/symbols.txt`):
-
-| Section | Named | Total | Progress |
-|---------|-------|-------|----------|
-| `.text` (functions) | 1,973 | 4,329 | 45.6% |
-| `.rodata` | 789 | 8,442 | 9.3% |
-| `.bss` | 107 | 748 | 14.3% |
-<!-- progress:end -->
-
-CI refreshes these figures after successful GitHub builds on `main`.
+CI redraws these figures after each successful build on `main`.
 
 ```sh
 python3 tools/matching_progress.py    # matched code from the local objdiff report

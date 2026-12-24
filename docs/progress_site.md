@@ -8,9 +8,10 @@ This repository owns the public statistics export and the build evidence behind 
 The `retail` job exports the `dashboard-progress` artifact after `bash build.sh` and the
 verifier regression tests succeed. The `progress` job runs only for main pushes or main
 workflow dispatches, after `tooling` and `retail` succeed. It combines the exported
-snapshot with the existing history and pushes `progress.json` to the `progress-data` branch.
+snapshot with the existing history and pushes `progress.json` to the `progress-data` branch,
+with the [README image](development_workflow.md#automatic-readme-progress) beside it.
 
-That branch contains only the JSON dataset. Publication does not switch branches, stage
+That branch contains only those two files. Publication does not switch branches, stage
 files or alter the source checkout. It uses the workflow's repository-scoped token with
 `contents: write` and never force-pushes. Concurrent publishers are serialized, and older
 reports are rejected. No Vercel secret or cross-repository token is needed.

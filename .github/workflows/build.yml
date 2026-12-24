@@ -23,15 +23,15 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2 # The pull request's merge commit and the main commit it merges into.
-      # A pull request that only edits guides can't change the comparison or the report. README.md
-      # is generated from the results, so it still builds. Main always builds: a push can cancel
-      # the run before it, and this one then publishes that run's results.
+      # A pull request that only edits guides can't change the comparison or the report. Main
+      # always builds: a push can cancel the run before it, and this one then publishes that
+      # run's results.
       - name: Only docs changed
         id: docs
         if: github.event_name == 'pull_request'
         run: |
           changed=$(git diff --name-only --no-renames HEAD^1 HEAD)
-          if [ -n "$changed" ] && ! grep -qvE '\.md$' <<< "$changed" && ! grep -qx 'README.md' <<< "$changed"; then
+          if [ -n "$changed" ] && ! grep -qvE '\.md$' <<< "$changed"; then
             echo "docs_only=1" >> "$GITHUB_OUTPUT"
             echo "Only docs changed. Skipping the retail comparison and report." | tee -a "$GITHUB_STEP_SUMMARY"
           fi
@@ -54,8 +54,6 @@ jobs:
       (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    outputs:
-      readme: ${{ steps.readme.outputs.content }}
     steps:
       - uses: actions/checkout@v7
       - name: Install Ninja
@@ -85,42 +83,16 @@ jobs:
           --revision "$REPORT_REVISION"
           --build-url "$REPORT_BUILD_URL"
           --sweep progress/sweep.json
+      - name: Draw the README progress image
+        run: python3 tools/progress_svg.py artifacts/progress.json --output artifacts/progress.svg
       - name: Upload public dashboard statistics
         uses: actions/upload-artifact@v7
         with:
           name: dashboard-progress
-          path: artifacts/progress.json
+          path: |
+            artifacts/progress.json
+            artifacts/progress.svg
           if-no-files-found: error
-      - name: Render current README progress
-        id: readme
-        run: |
-          python3 tools/update_readme.py
-          echo "content=$(base64 -w0 README.md)" >> "$GITHUB_OUTPUT"
-
-  readme:
-    name: Update README progress
-    needs: [tooling, retail]
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: write
-      actions: write
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
-      - name: Publish or fast-forward checked README progress
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          README_CONTENT: ${{ needs.retail.outputs.readme }}
-        run: |
-          python3 - <<'PYCODE'
-          import base64, os, sys
-          sys.path.insert(0, 'tools')
-          from update_readme import publish
-          publish(base64.b64decode(os.environ['README_CONTENT']).decode())
-          PYCODE
 
   build:
     name: Build and report progress
@@ -239,4 +211,4 @@ jobs:
           GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
           GIT_COMMITTER_NAME: github-actions[bot]
           GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
-        run: python3 tools/publish_progress.py artifacts/progress.json
+        run: python3 tools/publish_progress.py artifacts/progress.json artifacts/progress.svg
