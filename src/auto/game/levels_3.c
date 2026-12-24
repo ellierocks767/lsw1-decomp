@@ -10140,3 +10140,113 @@ void fn_800CF214(void) {
     Shop_DrawSubMenuAndTopShelf();
     fn_800E1D0C();
 }
+
+extern s32 lbl_801A4D44[];
+extern s32 lbl_801A4D4C[];
+extern s32 lbl_801A4D50[];
+extern struct levelblob_s lbl_803DB158;
+void fn_800E64DC(void *);
+
+struct levelblob_s {
+    u8 pad0[0x180];
+    void *p180;
+    void *p184;
+    void *p188;
+    s32 f18C;
+    s32 f190;
+    u8 pad194[4];
+    s32 f198;
+    s32 f19C;
+    s32 f1A0;
+    s32 f1A4;
+    struct fn_800CCA80_area *f1A8;
+    u8 *f1AC;
+    void *f1B0;
+    struct gameaiscript_level_s *f1B4;
+    u8 pad1B8[0x5E0 - 0x1B8];
+    s32 f5E0;
+    u8 pad5E4[4];
+    s32 f5E8;
+};
+
+s32 NuHGobjEvalAnim(struct levelblob_s *arg0, s32 arg1) {
+    s32 active;
+    struct levelblob_s *other;
+    void *lo;
+    void *hi;
+    s32 span;
+    struct fn_800CCA80_area *area;
+    s32 key;
+    s32 off;
+    s32 chapter;
+    u8 *ep;
+
+    active = arg0->f190 != 0;
+    if (active != 0) {
+        if (arg0->f198 == arg1) {
+            struct fn_800CCA80_area *row = &lbl_801D68E0[arg1];
+            if ((row->key != -1) && (lbl_804090E0 == 0)) {
+                return 0;
+            }
+        }
+        if (active != 0) {
+            fn_800CBF60((struct levels_cbf60_s *)arg0);
+        }
+    }
+    if (lbl_804090E0 != 0) {
+        other = &lbl_803DB158;
+        if (arg0 == other) {
+            other = (struct levelblob_s *)((u8 *)arg0 + 0x1E18);
+        }
+        if ((other->f190 != 0) && (other->f198 == arg1)) {
+            fn_800CBF60((struct levels_cbf60_s *)other);
+        }
+    }
+    lo = arg0->p180;
+    hi = arg0->p188;
+    memset(arg0, 0, 0x1E18);
+    span = (s32)((u8 *)hi - (u8 *)lo);
+    arg0->p180 = lo;
+    arg0->p188 = hi;
+    arg0->p184 = lo;
+    if (span > 0) {
+        __builtin_memset(lo, 0, span);
+    }
+    arg0->f198 = arg1;
+    if (arg1 != -1) {
+        area = &lbl_801D68E0[arg1];
+        off = arg1 * 0xA8;
+        arg0->f1A8 = area;
+        key = area->key;
+        arg0->f19C = key;
+        if (key != -1) {
+            ep = (u8 *)lbl_801DC074 + key * 0x68;
+            arg0->f1AC = ep;
+            arg0->f1A0 = (s8)ep[0x3B];
+            arg0->f1A4 = (s8)ep[0x3C];
+        } else {
+            arg0->f1A4 = key;
+            arg0->f1A0 = key;
+        }
+        if (arg0->f1A0 != -1) {
+            arg0->f1B0 = &lbl_801DC9C4[arg0->f1A0];
+        }
+        arg0->f5E0 = -1;
+        arg0->f5E8 = -1;
+        chapter = ((struct fn_800CCA80_area *)((u8 *)lbl_801D68E0 + arg1 * 0xA8))->chapter;
+        if ((chapter == -1) || (chapter > 0x11)) {
+            arg0->f1B4 = NULL;
+        } else {
+            arg0->f1B4 = &lbl_803EB190[chapter];
+        }
+        NuStrCpy((s32 *)arg0, (s32)lbl_801A4D44);
+        NuStrCat((s32 *)arg0, *(s32 **)((u8 *)arg0->f1A8 + 8));
+        NuStrCpy((s32 *)((u8 *)arg0 + 0x80), (s32)arg0);
+        NuStrCat((s32 *)((u8 *)arg0 + 0x80), lbl_801A4D4C);
+        NuStrCat((s32 *)((u8 *)arg0 + 0x80), *(s32 **)((u8 *)arg0->f1A8 + 0xC));
+        NuStrCpy((s32 *)((u8 *)arg0 + 0x100), (s32)((u8 *)arg0 + 0x80));
+        NuStrCat((s32 *)((u8 *)arg0 + 0x100), lbl_801A4D50);
+        fn_800E64DC(arg0);
+    }
+    return 1;
+}
