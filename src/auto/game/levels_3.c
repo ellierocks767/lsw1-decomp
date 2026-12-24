@@ -6148,7 +6148,7 @@ void fn_800BE8E8(void) {
 }
 
 /* Retail .rodata 0x801A1AF8..0x801A2250 (stripped/unmatched pool). */
-static const u32 unk_801A1AF8[470] = {
+static const u32 unk_801A1AF8[460] = {
     0x68616E64, 0x6C655F6C, 0x6F643239, 0, 0x68616E64, 0x6C655F6C, 0x6F643131, 0,
     0x68616E64, 0x6C655F6C, 0x6F643331, 0, 0x68616E64, 0x6C655F6C, 0x6F643137, 0,
     0x68616E64, 0x6C655F6C, 0x6F643333, 0, 0x68616E64, 0x6C655F6C, 0x6F643336, 0,
@@ -6206,9 +6206,80 @@ static const u32 unk_801A1AF8[470] = {
     0x73686F74, 0x38000000, 0x706F745F, 0x73686F74, 0x31000000, 0x706F745F, 0x73686F74, 0x39000000,
     0x706F745F, 0x73686F74, 0x32000000, 0x706F745F, 0x73686F74, 0x31300000, 0x706F745F, 0x73686F74,
     0x33000000, 0x706F745F, 0x73686F74, 0x31310000, 0x4570315F, 0x375F5265, 0x644C6173, 0x65724761,
-    0x74654C70, 0, 0x62727573, 0x68340000, 0x3F000000, 0, 0x43300000, 0x80000000,
-    0x477FFF00, 0, 0x40A00000, 0x49F42400, 0x3DCCCCCD, 0,
+    0x74654C70, 0, 0x62727573, 0x68340000,
 };
+
+extern f32 lbl_80409248;
+extern f32 lbl_8040924C;
+extern f32 lbl_80409250;
+extern s32 lbl_804098D8;
+extern u8 lbl_8040B1A1[];
+
+void fn_8010B940(struct numtx_s *, void *, struct nuvec_s *, s32, s32);
+void fn_80141158(s32, struct numtx_s *, s32 *, s32 *, u16, f32, f32, f32, s32, void *, f32);
+
+struct be9b0_entry_s {
+    s32 unk0;
+    s32 unk4;
+    f32 unk8;
+    f32 unkC;
+    f32 unk10;
+    u8 pad14[0x28 - 0x14];
+    s32 unk28;
+};
+
+s32 fn_800BE9B0(void) {
+    struct numtx_s mtx;
+    struct nuvec_s pos;
+    struct nuvec_s base;
+    struct nuvec_s dir;
+    s32 id0;
+    s32 id1;
+    f32 y;
+    f32 half;
+
+    half = -lbl_80409248 * 0.5f;
+    pos.x = ((f32)(s32)fn_800B9ED4() * (lbl_80409248 / 65535.0f)) + half;
+    pos.y = ((f32)(s32)fn_800B9ED4() * (lbl_80409248 / 65535.0f)) + half;
+    pos.z = ((f32)(s32)fn_800B9ED4() * (lbl_80409248 / 65535.0f)) + half;
+    NuVecRotateY(&pos, &pos, MenuHeader[0x160 / 4]);
+    if (lbl_8040AFAC != 0) {
+        base = *(struct nuvec_s *)&MenuHeader[0x70 / 4];
+        dir = *(struct nuvec_s *)&MenuHeader[0x60 / 4];
+        NuVecScale(&dir, &dir, lbl_80409250);
+        base.x += dir.x;
+        base.y += dir.y;
+        base.z += dir.z;
+    } else {
+        fn_800AAC04(&base, NULL);
+        pos.y += base.y;
+    }
+    pos.x += base.x;
+    pos.z += base.z;
+    y = fn_8005A470(&pos, -1, 0.0f, 5.0f);
+    if (y != 2000000.0f) {
+        u32 mat = (u32)(fn_8005A5B0() - 0x18);
+        if (mat <= 1U) {
+            fn_8005A5E0();
+            if (lbl_8040AE64 == 2000000.0f) {
+                s32 idx;
+                pos.y = y + lbl_8040924C;
+                fn_8010B940(&mtx, &lbl_80348074, &pos, 0, 0);
+                idx = lbl_8040B1A1[0];
+                id0 = ((struct be9b0_entry_s *)(*(u8 **)((s8 *)lbl_80409410 + 0x758)))[idx].unk0;
+                id1 = ((struct be9b0_entry_s *)(*(u8 **)((s8 *)lbl_80409410 + 0x758)))[idx].unk4;
+                fn_80141158(lbl_804098D8, &mtx, &id0, &id1, 0xF,
+                            ((struct be9b0_entry_s *)(*(u8 **)((s8 *)lbl_80409410 + 0x758)))[idx].unkC,
+                            ((struct be9b0_entry_s *)(*(u8 **)((s8 *)lbl_80409410 + 0x758)))[idx].unk10,
+                            ((struct be9b0_entry_s *)(*(u8 **)((s8 *)lbl_80409410 + 0x758)))[idx].unk8,
+                            ((struct be9b0_entry_s *)(*(u8 **)((s8 *)lbl_80409410 + 0x758)))[idx].unk28,
+                            &lbl_801D5964, 0.0f);
+            }
+        }
+    }
+}
+
+static const u32 unk_801A2248[2] __attribute__((section(".rodata"))) = { 0x3DCCCCCD, 0 };
 
 void fn_800BEC64(void)
 {
@@ -8076,7 +8147,7 @@ static const char * const unk_801A2E48[10] = {
 };
 
 /* Retail .rodata 0x801A2E70..0x801A4F20 (stripped/unmatched pool). */
-static const u32 unk_801A2E70[2092] = {
+static const u32 unk_801A2E70[1463] = {
     0x46696E61, 0x6C466967, 0x68740000, 0x646F6F72, 0x5F666967, 0x68740000,
     0, 0x3F800000, 0x426F6E75, 0x734C6576, 0x656C436F, 0x6D706C65, 0x74650000, 0x4C5F3100,
     0x4C5F3200, 0x4C5F3300, 0x4C5F3400, 0x4C5F3500, 0x455F3100, 0x455F3200, 0x455F3300, 0x455F3400,
@@ -8260,7 +8331,121 @@ static const u32 unk_801A2E70[2092] = {
     0x6F746961, 0x74696F6E, 0x735F4100, 0x4570315F, 0x4661696C, 0x65644E65, 0x675F496E, 0x74726F32,
     0, 0x4570315F, 0x4661696C, 0x65644E65, 0x675F496E, 0x74726F31, 0, 0x65706973,
     0x6F64655F, 0x695C6368, 0x61707465, 0x725F3031, 0x5C4E6567, 0x6F746961, 0x74696F6E, 0x735F496E,
-    0x74726F00, 0x646F6F72, 0x5F6F7065, 0x6E5F6532, 0x5F653300, 0, 0x6D617000, 0x6C6F636B,
+    0x74726F00,
+};
+
+extern s32 lbl_80409090;
+extern s32 lbl_80409094;
+extern u8 lbl_801DC9A4[];
+extern struct nuvec_s lbl_803E83FC;
+extern struct nuvec_s lbl_803E8408;
+extern s32 lbl_803ED40C[];
+extern u8 lbl_803E029B[];
+
+s32 fn_800CC31C(void *);
+s32 fn_80098190(s32, s32, s32, s32, struct sockposition_s *);
+
+struct c8e38_spline_s {
+    s16 len;
+    s16 ptsize;
+    u8 pad4[4];
+    u8 *pts;
+};
+
+struct c8e38_pos_s {
+    u8 pad0[0x68];
+    struct nuvec_s pos;
+};
+
+struct c8e38_save_s {
+    u8 pad0[3];
+    u8 f3;
+    u8 pad4[0x111 - 4];
+    u8 f111;
+};
+
+struct c8e38_pair_s {
+    s32 a;
+    s32 b;
+};
+
+s32 fn_800C8E38(s32 arg0) {
+    struct sockposition_s sp8;
+    struct nuvec_s sp40;
+    s32 i;
+    s32 j;
+    void *door;
+    struct c8e38_spline_s *spl;
+    struct c8e38_pair_s *dst;
+
+    for (i = 0; i < 8; i++) {
+        lbl_803E8284[i] = (s32)&((struct c8e38_pos_s *)(*(void **)((s8 *)arg0 + 0x1A8)))->pos;
+        lbl_803E82A4[i] = 0;
+    }
+
+    if (*(struct c8e38_spline_s **)((s8 *)arg0 + 0x195C) != NULL) {
+        struct c8e38_pos_s *p = *(struct c8e38_pos_s **)((s8 *)arg0 + 0x1A8);
+        if (p->pos.x == 0.0f && p->pos.y == 0.0f && p->pos.z == 0.0f) {
+            j = 0;
+            for (i = 0; i < 8; i++) {
+                struct c8e38_spline_s *s = *(struct c8e38_spline_s **)((s8 *)arg0 + 0x195C);
+                struct nuvec_s *pt0 = (struct nuvec_s *)(s->pts + j * (s->ptsize + s->ptsize));
+                struct c8e38_spline_s *s2;
+                lbl_803E8284[i] = (s32)pt0;
+                s2 = *(struct c8e38_spline_s **)((s8 *)arg0 + 0x195C);
+                NuVecSub(&sp40, (struct nuvec_s *)(s2->pts + (j * 2 + 1) * s2->ptsize), pt0);
+                lbl_803E82A4[i] = fn_8000ABDC(sp40.x, sp40.z);
+                j++;
+                if (j * 2 + 2 > (*(struct c8e38_spline_s **)((s8 *)arg0 + 0x195C))->len) {
+                    j = 0;
+                }
+            }
+        }
+    }
+
+    if (*(s32 *)((s8 *)arg0 + 0x19C) == 0x15 && lbl_8040AF98 != 0x15) {
+        struct c8e38_save_s *sv = (struct c8e38_save_s *)lbl_803E0298;
+        if (sv->f3 == 0 && sv->f111 != 0) {
+            door = fn_800CCA04((struct lbl_80409410_s *)arg0, "door_open_e2_e3");
+            if (door != NULL) {
+                NuStrCpy((s32 *)lbl_801DC964, (s32)door);
+                fn_800CC31C(door);
+                if (lbl_80409094 != 0) {
+                    lbl_80409094 = 2;
+                }
+            }
+            lbl_803E029B[0] = 1;
+        } else if (lbl_8040AF98 != -1) {
+            door = fn_800CCA80((struct lbl_80409410_s *)arg0, lbl_8040AF98);
+            if (door != NULL) {
+                NuStrCpy((s32 *)lbl_801DC964, (s32)door);
+            }
+        }
+    }
+
+    fn_800C8CE4();
+    lbl_80409090 = 0;
+    if (lbl_801DC9A4[0] != 0) {
+        spl = (struct c8e38_spline_s *)NuSplineFind(*(s32 *)((s8 *)arg0 + 0x1C0), (s32)lbl_801DC9A4);
+        lbl_80409090 = (s32)spl;
+        if (spl != NULL) {
+            lbl_803E83FC = *(struct nuvec_s *)spl->pts;
+            lbl_803E8408 = *(struct nuvec_s *)(spl->pts + spl->ptsize);
+        } else {
+            lbl_80409094 = 0;
+        }
+    }
+    lbl_801DC9A4[0] = 0;
+
+    dst = (struct c8e38_pair_s *)lbl_803ED40C;
+    for (i = 0; i < 8; i++) {
+        fn_80098190(*(s32 *)((s8 *)arg0 + 0x2DC), lbl_803E8284[i], -1, -1, &sp8);
+        dst[i] = *(struct c8e38_pair_s *)&sp8;
+    }
+}
+
+static const u32 unk_801A4560[624] = {
+    0x6D617000, 0x6C6F636B,
     0x5F340000, 0x6D696E69, 0x5F63616D, 0x5F345F31, 0, 0x636F6E74, 0x726F6C5F, 0x65345F30,
     0x31000000, 0x65345F30, 0x31000000, 0x626F6E75, 0x73000000, 0x65706973, 0x6F64655F, 0x6969695C,
     0x656E6469, 0x6E670000, 0x6C6F636B, 0x5F335F36, 0, 0x6D696E69, 0x5F63616D, 0x5F335F36,

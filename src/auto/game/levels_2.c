@@ -5797,7 +5797,7 @@ void PartKill_ForceThrow(s32 arg0) {
 }
 
 /* Retail .rodata 0x801A1780..0x801A19B4 (stripped/unmatched pool). */
-static const u32 unk_801A1780[141] = {
+static const u32 unk_801A1780[103] = {
     0x37800080, 0x41800000, 0x41200000, 0x469C4000, 0x3A83126F, 0x3F800000, 0x3F000000, 0,
     0x43300000, 0x80000000, 0x41A00000, 0x426C6173, 0x74486974, 0, 0x3F333333, 0x53616244,
     0x6566426C, 0x61730000, 0x426C6173, 0x74526963, 0, 0x506F645F, 0x5475736B, 0x48697400,
@@ -5810,8 +5810,127 @@ static const u32 unk_801A1780[141] = {
     0x6970426C, 0x61737465, 0x72466972, 0x65000000, 0x4B61735F, 0x57616C6B, 0x65725F46, 0x69726500,
     0x54726169, 0x6E44726F, 0x6964426C, 0x61737400, 0, 0x3F800000, 0x3EAAAAAB, 0x40000000,
     0x3E800000, 0x3F000000, 0x40400000, 0x3C23D70A, 0x3ECCCCCD, 0x3F333333, 0, 0x3E4CCCCD,
-    0x3ECCCCCD, 0x3F333333, 0x42700000, 0x40400000, 0x40600000, 0x3DCCCCCD, 0x3F800000, 0x3F800000,
-    0, 0x3F000000, 0x3DCCCCCD, 0, 0x43300000, 0x80000000, 0x37800080, 0x3F000000,
+    0x3ECCCCCD, 0x3F333333, 0x42700000, 0x40400000, 0x40600000, 0x3DCCCCCD, 0x3F800000,
+};
+
+extern f32 lbl_804091E4;
+extern s32 lbl_804091E8;
+extern f32 lbl_804091EC;
+
+s32 ObjHitObj(void *, void *, s32);
+s32 fn_800957E0(f32, f32);
+s32 fn_800959D4(s32, s8, struct nuvec_s *, s32, s32, s32);
+s32 fn_80125EA8(void *, struct nuvec_s *, s32, struct nuvec_s *, struct nuvec_s *, s32, s32, s32, f32);
+
+struct b836c_pulse_s {
+    u64 hitMask;
+    void *owner;
+    u8 padC[4];
+    struct nuvec_s pos;
+    f32 radius;
+    f32 time;
+    f32 duration;
+    u16 angle;
+    s8 effectId;
+};
+
+struct b836c_bolt_s {
+    void *owner;
+    u8 pad4[0x84 - 4];
+    struct nuvec_s pos;
+    u8 pad90[0xE3 - 0x90];
+    s8 unkE3;
+    u8 padE4;
+    s8 unkE5;
+    u8 padE6[0x110 - 0xE6];
+};
+
+void fn_800B836C(struct b836c_pulse_s *arg0) {
+    struct nuvec_s v;
+    struct nuvec_s boxMin;
+    struct nuvec_s boxMax;
+    struct nuvec_s pts[3];
+    struct b836c_bolt_s bolt;
+    f32 t;
+    f32 rad;
+    s32 step;
+    u16 ang;
+    s32 i;
+    u8 *o;
+
+    if (arg0->owner != NULL) {
+        t = arg0->time / arg0->duration;
+        rad = arg0->radius * t;
+        step = 0x10000 / lbl_804091E8;
+        ang = arg0->angle;
+        for (i = 0; i < lbl_804091E8; i++) {
+            v.x = NuSinApprox(ang) * rad + arg0->pos.x;
+            v.y = lbl_804091EC * t + arg0->pos.y;
+            v.z = NuCosApprox(ang) * rad + arg0->pos.z;
+            fn_800959D4(lbl_80409410->unk1B8, arg0->effectId, &v, fn_800957E0(lbl_804091E4, lbl_80408E9C), 0, 0);
+            ang += step;
+        }
+
+        boxMin.x = arg0->pos.x - rad;
+        boxMin.y = arg0->pos.y - rad;
+        boxMin.z = arg0->pos.z - rad;
+        boxMax.x = arg0->pos.x + rad;
+        boxMax.y = arg0->pos.y + rad;
+        boxMax.z = arg0->pos.z + rad;
+
+        o = lbl_80409430;
+        for (i = 0; i < lbl_8040B058; i++, o += 0x1098) {
+            u64 bit = 1ULL << i;
+            if ((arg0->hitMask & bit) == 0 &&
+                (*(u32 *)(o + 0x20C) & 0x80080000U) == 0x80080000U &&
+                *(u8 *)(o + 0x28F) == 0 &&
+                (lbl_804093AC == 0x72 ||
+                 (*(s8 *)(o + 0x284) == -1
+                      ? *(s8 *)((u8 *)arg0->owner + 0x284) != -1
+                      : (*(s8 *)((u8 *)arg0->owner + 0x284) == -1 || *(f32 *)(*(u8 **)(o + 0xEEC) + 0x6AC) == 1.0f))) &&
+                *(f32 *)(o + 0x1044) <= 0.0f &&
+                !(*(f32 *)(o + 0x102C) > 0.0f) &&
+                !(*(s32 *)(o + 0xF28) & 0x10) &&
+                (!(*(s32 *)(o + 0x208) & 4) || *(s16 *)(o + 0x1074) == 0x2B) &&
+                !(*(f32 *)(o + 0x188) > boxMax.x) &&
+                !(*(f32 *)(o + 0x194) < boxMin.x) &&
+                !(*(f32 *)(o + 0x18C) > boxMax.y) &&
+                !(*(f32 *)(o + 0x198) < boxMin.y) &&
+                !(*(f32 *)(o + 0x190) > boxMax.z) &&
+                !(*(f32 *)(o + 0x19C) < boxMin.z) &&
+                fn_800CFEE8((f32 *)(o + 0x90), (f32 *)&arg0->pos, *(f32 *)(o + 0x1EC), *(f32 *)(o + 0x1F0), rad, rad) != 0) {
+                arg0->hitMask |= bit;
+                if (*(f32 *)(*(u8 **)(o + 0xEEC) + 0x6AC) == 1.0f) {
+                    ObjHitShield(arg0->owner, o, *(u8 *)(*(u8 **)(o + 0xEEC) + 0x7D6));
+                } else if (fn_800D5408(o) == 0 && ObjHitObj(arg0->owner, o, 1) == 2) {
+                    if (arg0->owner != NULL) {
+                        NewRumble(**(s32 **)(*(u8 **)((u8 *)arg0->owner + 0xEEC) + 0x61C), 0.5f);
+                    } else {
+                        return;
+                    }
+                }
+                if (arg0->owner != NULL) {
+                    fn_800AC020(**(s32 **)(*(u8 **)((u8 *)arg0->owner + 0xEEC) + 0x61C), 0.1f);
+                }
+                return;
+            }
+        }
+
+        if (fn_80125EA8(arg0->owner, &arg0->pos, 1, &boxMin, &boxMax, 0, 0, 2, rad) != 0) {
+            if (arg0->owner != NULL) {
+                fn_800AC020(**(s32 **)(*(u8 **)((u8 *)arg0->owner + 0xEEC) + 0x61C), 0.1f);
+            }
+        }
+        bolt.owner = arg0->owner;
+        bolt.unkE3 = 0;
+        bolt.unkE5 = 1;
+        bolt.pos = pts[1] = arg0->pos;
+        fn_800B6BBC((u8 *)&bolt, &arg0->pos, &boxMin, &boxMax, arg0->radius);
+    }
+}
+
+static const u32 unk_801A192C[34] = {
+    0, 0x43300000, 0x80000000, 0x37800080, 0x3F000000,
     0x3F800000, 0, 0x43300000, 0x80000000, 0x37800080, 0x3F800000, 0, 0x40000000,
     0x43300000, 0x80000000, 0x37800080, 0xC5AAA800, 0x462AA800, 0x3F400000, 0xBE4CCCCD, 0x3E4CCCCD,
     0x3F800000, 0x3F000000, 0x3E800000, 0, 0x43300000, 0x80000000, 0x3D4CCCCD, 0x3F400000,

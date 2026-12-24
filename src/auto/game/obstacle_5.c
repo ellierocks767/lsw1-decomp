@@ -3108,9 +3108,168 @@ found:
     return *(u8 **)(scene + 0x220) + bestIndex * 0x1C;
 }
 
-/* Retail .rodata 0x801A8F84..0x801A9010 (stripped/unmatched pool). */
-static const u32 unk_801A8F84[35] = {
-    0x46800000, 0x40400000, 0x47000000, 0x41000000, 0x46000000, 0, 0x41200000, 0x3F800000,
+/* Retail .rodata 0x801A8F84..0x801A8FA4 (pool of MovePlayer_ROTATIONAL). */
+struct rot_player_s {
+    u8 pad0[0x601];
+    s8 unk601;
+    u8 pad602[0x624 - 0x602];
+    u16 unk624;
+    u16 unk626;
+};
+
+struct rot_eec_s {
+    u8 pad0[0x61C];
+    struct rot_ctrl_s {
+        u8 pad0[0x2C];
+        f32 unk2C;
+        f32 unk30;
+    } *ctrl;
+    u8 pad620[0x730 - 0x620];
+    f32 unk730;
+    u8 pad734[0x7AA - 0x734];
+    u16 unk7AA;
+};
+
+struct rot_sub20_s {
+    u8 pad0[0xC];
+    f32 unkC;
+};
+
+struct rot_sub64_s {
+    u8 pad0[0x20];
+    struct rot_sub20_s *unk20;
+};
+
+struct rot_obj_s {
+    u8 pad0[0x64];
+    struct rot_sub64_s *unk64;
+    u8 pad68[4];
+    struct nuvec_s pos;
+    struct nuvec_s vel;
+    u8 pad84[0x27C - 0x84];
+    u16 rotX;
+    u16 rotY;
+    u8 pad280[0x440 - 0x280];
+    s32 flags440;
+    u8 pad444[0x45C - 0x444];
+    f32 unk45C;
+    u8 pad460[0xEEC - 0x460];
+    struct rot_eec_s *eec;
+    u8 padEF0[0xF04 - 0xEF0];
+    f32 unkF04;
+    u8 padF08[0xF24 - 0xF08];
+    s32 flagsF24;
+    u8 padF28[0xF3C - 0xF28];
+    struct nuvec_s targetVel;
+    u8 padF48[0x1066 - 0xF48];
+    u16 unk1066;
+    u16 unk1068;
+    u8 pad106A[0x107E - 0x106A];
+    u8 unk107E;
+};
+
+struct rot_sock_entry_s {
+    u8 pad0[0x6C];
+    f32 unk6C;
+    u8 pad70[0x104 - 0x70];
+};
+
+struct rot_sock_s {
+    struct rot_sock_entry_s *entries;
+};
+
+extern struct rot_player_s *lbl_80409004;
+extern s32 lbl_80409780;
+
+static inline void MovePlayer_ApplyDamping(struct nuvec_s *vel, struct nuvec_s *target, struct nuvec_s *rate) {
+    struct nuvec_s s;
+    s.x = rate->x * lbl_80408E9C;
+    if (s.x > 1.0f) {
+        s.x = 1.0f;
+    }
+    s.y = rate->y * lbl_80408E9C;
+    if (s.y > 1.0f) {
+        s.y = 1.0f;
+    }
+    s.z = rate->z * lbl_80408E9C;
+    if (s.z > 1.0f) {
+        s.z = 1.0f;
+    }
+    if (target != NULL) {
+        vel->x += (target->x - vel->x) * s.x;
+        vel->y += (target->y - vel->y) * s.y;
+        vel->z += (target->z - vel->z) * s.z;
+    } else {
+        vel->x -= vel->x * s.x;
+        vel->y -= vel->y * s.y;
+        vel->z -= vel->z * s.z;
+    }
+}
+
+static inline f32 MovePlayer_GetSockSpeed(struct rot_player_s *pl) {
+    struct rot_sock_s *sock = *(struct rot_sock_s **)((s8 *)lbl_80409410 + 0x2DC);
+    if (sock == NULL) {
+        return sock->entries[pl->unk601].unk6C * lbl_80408E9C;
+    }
+    return 0.0f;
+}
+
+void MovePlayer_ROTATIONAL(void *arg0) {
+    struct rot_obj_s *o = arg0;
+    struct rot_ctrl_s *ctrl;
+    struct nuvec_s rate;
+    struct nuvec_s v2;
+    f32 spd;
+
+    ctrl = o->eec->ctrl;
+    o->unk107E = 3;
+    o->rotX = SeekRot(o->rotX, (u16)(s32)(ctrl->unk30 * 16384.0f), 3.0f);
+    o->unk1068 += (s32)(ctrl->unk2C * 32768.0f * lbl_80408E9C);
+    o->unk1066 = o->rotY = SeekRot(o->rotY, o->unk1068, 8.0f);
+    o->eec->unk7AA = SeekRot(o->eec->unk7AA, (u16)(s32)(ctrl->unk2C * 8192.0f), 8.0f);
+
+    o->targetVel.y = 0.0f;
+    o->targetVel.x = 0.0f;
+    if (lbl_80409780 != 0 && lbl_80409004 != NULL) {
+        o->targetVel.z = o->unk64->unk20->unkC;
+    } else if (o->flags440 & 0x1000) {
+        o->targetVel.z = 0.0f;
+    } else if (o->flagsF24 & 0x400) {
+        spd = o->eec->unk730 * o->unkF04;
+        o->targetVel.z = spd;
+        if (spd < 0.0f) {
+            o->targetVel.z = -spd;
+        }
+    } else if (o->unk45C > 0.0f) {
+        spd = o->unk45C;
+        o->targetVel.z = spd;
+        if (spd < 0.0f) {
+            o->targetVel.z = -spd;
+        }
+    } else {
+        o->targetVel.z = o->unk64->unk20->unkC;
+    }
+
+    NuVecRotateX(&o->targetVel, &o->targetVel, o->rotX);
+    NuVecRotateY(&o->targetVel, &o->targetVel, o->rotY);
+
+    rate.z = 10.0f;
+    rate.y = 10.0f;
+    rate.x = 10.0f;
+    MovePlayer_ApplyDamping(&o->vel, &o->targetVel, &rate);
+
+    if (lbl_80409780 != 0 && lbl_80409004 != NULL) {
+        v2.x = 0.0f;
+        v2.y = 0.0f;
+        v2.z = MovePlayer_GetSockSpeed(lbl_80409004);
+        NuVecRotateX(&v2, &v2, lbl_80409004->unk624);
+        NuVecRotateY(&v2, &v2, lbl_80409004->unk626);
+        NuVecAdd(&o->pos, &o->pos, &v2);
+    }
+}
+
+/* Retail .rodata 0x801A8FA4..0x801A9010 (stripped/unmatched pool). */
+static const u32 unk_801A8FA4[27] = {
     0x41000000, 0x43300000, 0x80000000, 0, 0x3F800000, 0x3FC00000, 0x3ECCCCCD, 0x3F000000,
     0x41000000, 0, 0x40400000, 0x43300000, 0x80000000, 0x3F800000, 0x4CBEBC20, 0x3F800000,
     0x416E616B, 0x696E4F56, 0x656E7400, 0x4D656E75, 0x4E6F456E, 0x74727900, 0, 0x3F000000,
@@ -4191,13 +4350,142 @@ s32 fn_800F10B4(u8 *arg0, s32 *arg1, s32 arg2, s32 *arg3) {
 }
 
 /* Retail .rodata 0x801A91DC..0x801A93C0 (stripped/unmatched pool). */
-static const u32 unk_801A91DC[121] = {
+static const u32 unk_801A91DC[29] = {
     0x3E99999A, 0x3F800000, 0x47000000, 0x3E99999A, 0x3DCCCCCD, 0, 0x3F800000, 0x3E4CCCCD,
     0x3E99999A, 0x3F400000, 0x3F800000, 0x3F000000, 0x53616265, 0x72537061, 0x726B7300, 0x3F800000,
     0x49F42400, 0x3F000000, 0x3E800000, 0x3FC00000, 0x49742400, 0, 0, 0x43300000,
-    0x80000000, 0x37800080, 0x41200000, 0x3E99999A, 0x3F400000, 0, 0x40000000, 0x3F800000,
-    0x3FA00000, 0x43300000, 0, 0x437F0000, 0x3DF0F0F1, 0x3F3FBFC0, 0x3D70F0F1, 0x3F000000,
-    0x47800000, 0x436F6D62, 0x6F536162, 0x65723200, 0x436F6D62, 0x6F536162, 0x65723100, 0x3F800000,
+    0x80000000, 0x37800080, 0x41200000, 0x3E99999A, 0x3F400000,
+};
+
+extern void fn_80071AEC(s32, struct nuvec_s *);
+extern void fn_80071B78(s32, f32, f32);
+extern void fn_80071C04(s32, struct nuvec_s *, s32);
+extern struct nuvec_s lbl_801D5964;
+extern u8 lbl_803E05F0[];
+
+struct ls_mtx_s {
+    f32 m[12];
+    struct nuvec_s pos;
+    f32 w;
+};
+
+struct ls_eec_s {
+    u8 pad0[0x194];
+    struct ls_mtx_s mtx[20];
+    u8 pad694[0x6BC - 0x694];
+    f32 unk6BC;
+    u8 pad6C0[0x7D0 - 0x6C0];
+    u8 unk7D0;
+    u8 pad7D1[0x820 - 0x7D1];
+    s32 lightId;
+};
+
+struct ls_sub20_s {
+    u8 pad0[0xC5];
+    u8 r;
+    u8 g;
+    u8 b;
+};
+
+struct ls_sub64_s {
+    u8 pad0[0x20];
+    struct ls_sub20_s *unk20;
+};
+
+struct ls_obj_s {
+    u8 pad0[0x64];
+    struct ls_sub64_s *unk64;
+    u8 pad68[0xB8 - 0x68];
+    f32 scale;
+    u8 padBC[0xEEC - 0xBC];
+    struct ls_eec_s *eec;
+    u8 padEF0[0x1074 - 0xEF0];
+    s16 charId;
+};
+
+void LightSabreLightCode(u8 *arg0) {
+    struct nuvec_s avgPos;
+    struct nuvec_s midPos;
+    struct nuvec_s col1;
+    struct nuvec_s col2;
+    s32 pair[2];
+    struct ls_obj_s *o = (struct ls_obj_s *)arg0;
+    s32 lightId;
+    f32 range;
+    s32 i;
+    f32 count;
+
+    lightId = o->eec->lightId;
+    if (lightId != -1) {
+        if (o->eec->unk6BC <= 0.0f || o->charId == 0x71) {
+            fn_80071D08(lightId, 0);
+            return;
+        }
+        if (o->charId == 8 || o->charId == 0x4A) {
+            range = 2.0f;
+        } else {
+            range = 1.0f;
+        }
+        range *= o->scale;
+        fn_80071B78(o->eec->lightId, range * 0.0f, o->eec->unk6BC * 1.25f * range);
+
+        if (lbl_801D59B6[0] != 0) {
+            col1.x = (f32)(u32)lbl_803E05F0[0x2109] / 255.0f;
+            col1.y = (f32)(u32)lbl_803E05F0[0x210A] / 255.0f;
+            col1.z = (f32)(u32)lbl_803E05F0[0x210B] / 255.0f;
+        } else if (o->charId == 0x4A) {
+            f32 t;
+            col1.x = 30.0f / 255.0f;
+            col1.y = 191.0f / 255.0f;
+            col1.z = 15.0f / 255.0f;
+            col2.x = 0.0f;
+            col2.y = 191.0f / 255.0f;
+            col2.z = 1.0f;
+            t = (NuSinApprox((s32)(NuFmod(NuRndrHackWaterLevel[0], 2.0f) * 0.5f * 65536.0f)) + 1.0f) * 0.5f;
+            col1.x += (col2.x - col1.x) * t;
+            col1.y += (col2.y - col1.y) * t;
+            col1.z += (col2.z - col1.z) * t;
+        } else {
+            col1.x = (f32)(u32)o->unk64->unk20->r / 255.0f;
+            col1.y = (f32)(u32)o->unk64->unk20->g / 255.0f;
+            col1.z = (f32)(u32)o->unk64->unk20->b / 255.0f;
+        }
+
+        fn_80071C04(o->eec->lightId, &col1, 0);
+
+        if (o->eec->unk7D0 != 0) {
+            avgPos = lbl_801D5964;
+            count = 0.0f;
+            for (i = 0; i < 4; i++) {
+                if (i > 0) {
+                    if (o->charId == 0x4A) {
+                        if (i == 1 || i == 2) {
+                            continue;
+                        }
+                    } else if (o->charId != 8 || i > 1) {
+                        continue;
+                    }
+                }
+                if (fn_800F10B4(arg0, pair, i, NULL) != 0) {
+                    count += 1.0f;
+                    NuVecAdd(&midPos,
+                             &o->eec->mtx[pair[0]].pos,
+                             &o->eec->mtx[pair[1]].pos);
+                    NuVecScale(&midPos, &midPos, 0.5f);
+                    NuVecAdd(&avgPos, &avgPos, &midPos);
+                }
+            }
+            if (count > 0.0f) {
+                NuVecScale(&avgPos, &avgPos, 1.0f / count);
+                fn_80071D08(o->eec->lightId, 1);
+                fn_80071AEC(o->eec->lightId, &avgPos);
+            }
+        }
+    }
+}
+
+static const u32 unk_801A9280[80] = {
+    0x436F6D62, 0x6F536162, 0x65723200, 0x436F6D62, 0x6F536162, 0x65723100, 0x3F800000,
     0x3F000000, 0x3EB33333, 0x3F19999A, 0, 0x3E99999A, 0x3F333333, 0x3E4CCCCD, 0x3DCCCCCD,
     0x3F800000, 0, 0x3E99999A, 0x3F19999A, 0x3F4F5C28, 0x3EFAE147, 0x3ECCCCCD, 0x4A466F72,
     0x63655573, 0x65000000, 0, 0x3F800000, 0x3E4CCCCD, 0xBF59999A, 0x3F59999A, 0x43300000,
