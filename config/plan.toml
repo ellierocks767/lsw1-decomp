@@ -126,7 +126,7 @@ reorder = "Time donor identification and the linked section proof together."
 [[stage.item]]
 id = "sdk-bss"
 sections = [".bss/sdk"]
-note = "Confirm SDK version, owner and MWCC layout at the retail addresses."
+note = "1,496 B left at lbl_8030EB90: GXDisplayList BSS has no retail xrefs, and MWCC keeps OldCPUFifo in .sbss under the retail flags."
 
 [[stage]]
 id = "frames"

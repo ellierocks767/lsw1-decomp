@@ -215,9 +215,9 @@ Matching notes:
   4 bytes down. RE4 has the same unnamed word.
 - `DSIHandler` is parked at 146/157: ours swaps `ctx` and `offset` between `r28`
   and `r29`, and retail sends a nonzero `CheckSeekOffset` result straight to
-  `ForceDvdDeIrq` where ours reloads `g_nDvdError` first. sndvd's compiled
-  `.bss` is `0x52` bytes against the `0x60` split: `0x802F3552..0x802F3560`
-  aligns the next object, and dtk rejects a split end that is not 4-aligned.
+  `ForceDvdDeIrq` where ours reloads `g_nDvdError` first. sndvd's `.bss` is
+  counted: `g_nDvdAudioCfg` is 4 bytes, a 28-byte pad reaches the 32-aligned
+  `g_aBuffer`, and a packed 14-byte tail fills `0x802F3552..0x802F3560`.
 
 `score_fn.py` reports BSS references as "unverified", so a source that swaps
 two `.bss` globals used to score as a match. `verify_fn.py` now fails a

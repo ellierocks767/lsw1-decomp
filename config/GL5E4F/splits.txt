@@ -619,6 +619,7 @@ sn/libc/string/strstr.c:
 sn/libc/stdio/sn_vfprintf.c:
 	.text       start:0x801562B8 end:0x8015927C
 	.rodata     start:0x801B01F0 end:0x801B032C
+	.bss        start:0x802F3560 end:0x802F3704
 
 sn/libc/stdlib/strtol.c:
 	.text       start:0x8015927C end:0x80159464
@@ -699,6 +700,9 @@ sn/libgcc/__main.c:
 	.text       start:0x8015A938 end:0x8015AA00
 	.bss        start:0x802F3AD0 end:0x802F3AD4
 
+dolphin/sdk_bss_802F3AD4.c:
+	.bss        start:0x802F3AD4 end:0x802F3AE0
+
 sn/libgcc/_ashldi3.c:
 	.text       start:0x8015AA00 end:0x8015AA40
 
@@ -766,6 +770,9 @@ dolphin/os/OSError.c:
 	.data       start:0x801E2F48 end:0x801E3264
 	.bss        start:0x802F3B50 end:0x802F3B94
 	.sdata      start:0x80409FE8 end:0x80409FF0
+
+dolphin/sdk_bss_802F3B94.c:
+	.bss        start:0x802F3B94 end:0x802F3BA0
 
 dolphin/os/OSExec.c:
 	.text       start:0x8015EC44 end:0x8015F5A4
@@ -848,6 +855,9 @@ dolphin/si/SIBios.c:
 	.bss        start:0x802F46B0 end:0x802F48B0
 	.sdata      start:0x8040A040 end:0x8040A054
 
+dolphin/sdk_bss_802F48B0.c:
+	.bss        start:0x802F48B0 end:0x802F48C0
+
 dolphin/si/SISamplingRate.c:
 	.text       start:0x80167178 end:0x80167280
 	.data       start:0x801F5B40 end:0x801F5BD8
@@ -885,6 +895,9 @@ dolphin/dvd/dvd.c:
 dolphin/dvd/dvdqueue.c:
 	.text       start:0x8016A850 end:0x8016AA48
 	.bss        start:0x802F4958 end:0x802F4978
+
+dolphin/dvd/fstload_bss.c:
+	.bss        start:0x802F4978 end:0x802F49E8
 
 dolphin/dvd/dvderror.c:
 	.text       start:0x8016AA48 end:0x8016ABE0
@@ -956,6 +969,9 @@ dolphin/ax/AXAlloc.c:
 	.bss        start:0x802F4C50 end:0x802F4D50
 	.sbss       start:0x8040AB38 end:0x8040AB3C
 
+dolphin/sdk_bss_802F4D50.c:
+	.bss        start:0x802F4D50 end:0x802F4D60
+
 dolphin/ax/AXAux.c:
 	.text       start:0x80172844 end:0x80172CCC
 	.bss        start:0x802F4D60 end:0x802F7A60
@@ -973,6 +989,8 @@ dolphin/ax/AXOut.c:
 
 dolphin/ax/AXSPB.c:
 	.text       start:0x80173C10 end:0x801740D8
+	.bss        start:0x802FCAE0 end:0x802FCB20
+	.sbss       start:0x8040ABC8 end:0x8040ABF0
 
 dolphin/ax/AXVPB.c:
 	.text       start:0x801740D8 end:0x801753CC

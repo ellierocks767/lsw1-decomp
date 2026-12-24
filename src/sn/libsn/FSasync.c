@@ -61,6 +61,7 @@ volatile int g_nRemainderCnt;
 volatile u32 g_nTotalBytesRemaining;
 volatile int g_bDoFSACK;
 int g_nFSLastError;
+static int g_nFSLastErrorPad;
 FSAck g_FsResult __attribute__((aligned(32)));
 
 int CompleteAsync(void);
