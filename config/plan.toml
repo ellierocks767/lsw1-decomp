@@ -2198,3 +2198,23 @@ reason = "best 510/917: compiling after fixing instNuGCutSceneUpdate args and si
 [[parked]]
 function = "fn_800F13BC"
 reason = "best 390/708: compiling after typing spA8 as the s32 fn_800F10B4 writes; saves f21-f31 vs retail f26-f31, frame 0x108 vs 0x138, arg1==0 uses addze not mfcr; next: drop unused float temps so only six FPRs stay live and keep the arg1 compare as mfcr"
+
+[[parked]]
+function = "fn_800F22E4"
+reason = "best 741/1225: compiling typed draft after fixing AnimDuration/fn_800ECE68 GPR/FPR args and sizing sp8[0x10]; stwu -0x40 vs -0x38 and stmw r25 vs r26 because 0x7d2 stays in an extra saved GPR; next: stop caching 0x7df/0x7d2 across calls so only r26-r31 stay live"
+
+[[parked]]
+function = "fn_800DA478"
+reason = "compile failed: m2c closes switch 1 before case 6 (levels_7.c case label not within switch) and drops nodes 274-293; next: rebuild the outer switch from the retail jump table and restore the missing tail loop"
+
+[[parked]]
+function = "fn_800E8B1C"
+reason = "compile failed: m2c nested overlapping switches so case 26/31/32 appear twice; next: split those switches from the retail compare chains"
+
+[[parked]]
+function = "fn_80114AE8"
+reason = "compile failed: m2c treated the 0x8950 frame as extra args and left sp undeclared; next: restore the 8-arg prototype and declare stack buffers from retail offsets"
+
+[[parked]]
+function = "ConfigureLevelAfterLoad"
+reason = "compile failed: m2c left stack slots such as sp35B8 undeclared and passed extra memset args; next: declare the 0x3798 frame buffers from retail offsets and fix memset arity"
