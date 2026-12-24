@@ -1,4 +1,7 @@
 #include <stddef.h>
+char cvtBuffer[164] __asm__("lbl_802F3560");
+char lbl_802F3604[128];
+char lbl_802F3684[128];
 extern char lbl_801AFFD4[];
 extern int integerOutputCount __asm__("lbl_80409D34+0x280");
 extern char *integerOutputPtr __asm__("lbl_80409D34+0x284");
@@ -39,7 +42,6 @@ int fn_801562B8(char *buf, int len)
 }
 
 extern int _write(int, const void *, unsigned int);
-extern char lbl_802F3604[];
 extern int outputCount __asm__("lbl_80409D34+0x278");
 extern char *outputPtr __asm__("lbl_80409D34+0x27c");
 int fn_801568C4(int fd, const char *data, unsigned int len, int flush)
@@ -113,10 +115,8 @@ int vfprintf(FILE *fp, const char *fmt, va_list args)
     return _vfiprintf_r(fp->_data, fp, fmt, args);
 }
 
-extern char lbl_802F3684[];
 #include <string.h>
 #include <math.h>
-extern char cvtBuffer[] __asm__("lbl_802F3480+0xe0");
 char *fn_801563DC(int requested, signed char format, int trim, char *sign, double value)
 {
     union { double d; unsigned int word[2]; } bits;

@@ -140,15 +140,17 @@ or extra symbol; `build.sh` enforces 4. Work through it like this:
 **Units promoted so far** (bytes of `.bss` + `.sbss`): OS 164, OSExec 8, OSFont 16, OSError 68,
 OSResetSW 32, OSRtc 84, OSThread 2,564, OSFatal 728, EXIBios 196, SIBios 512, vi 428, Pad 128,
 dvdfs 32, dvd 244, dvdqueue 32, dvdlow 208, AXAlloc 260, AXAux 11,572, AXCL 1,556, AXOut 19,124,
-AXVPB 71,692, CARDBios 580, GXInit 1,584 (`.bss` only, after splitting `gxData`) and
-SISamplingRate 4 (`SamplingRate`, folded back from the old `SISamplingRateBSS` unit).
+AXVPB 71,692, CARDBios 580, GXInit 1,584 (`.bss` only, after splitting `gxData`),
+SISamplingRate 4 (`SamplingRate`, folded back from the old `SISamplingRateBSS` unit)
+and AXSPB 104 (`.bss` `0x802FCAE0..0x802FCB20` plus `.sbss` `0x8040ABC8..0x8040ABF0`).
+AXSPB keeps a 10-byte `aligned(2)` tail after the `0x36`-byte studio so the compiled
+`.bss` fills the retail `0x40` range, and a 4-byte `.sbss` tail after `__AXSpbABS`.
 
 **Remaining exceptions** (still `--external-bss`, reason recorded):
 
 | Unit | Why it stays on the fallback |
 |---|---|
-| `ax/AXSPB` | The compiled `.bss` is `0x36` bytes; the gap unit dtk would need starts at the odd address `0x802FCB16`, and dtk aborts (`Invalid alignment for split`). The donor size is a MWCC-vs-retail rounding problem, not a layout mismatch. |
-| `gx/GXDisplayList` | Defines `DisplayListFifo`, `OldCPUFifo` and `__savedGXdata`, but retail has no symbols for them: they sit unnamed in dtk's `lbl_8030EB90` (0x5D8, the tail of the old 0xb88 `gxData`). Requirement (b) cannot be proved without per-symbol offsets, and no xref evidence has been gathered to split the label. Without a retail range the compiled BSS would grow the image. |
+| `gx/GXDisplayList` | Defines `DisplayListFifo`, `OldCPUFifo` and `__savedGXdata`, but retail has no symbols or xrefs for them: they sit unnamed in dtk's `lbl_8030EB90` (0x5D8). With the retail SDK flags MWCC places `OldCPUFifo` in `.sbss`, so compiled `.bss` is `0x5D4`. `-sdata 0` tiles `0x5D8` and changes `GXCallDisplayList`. Requirement (b) still needs per-symbol offsets. |
 | `OdemuExi2/DebuggerDriver` | Its 21-byte `.sbss` ends at `8040ACE5`; DTK rejects the following odd-address gap. All six statics are located by relocations, but their storage remains on the fallback. |
 | `os/OSReset` | Carries the flag but defines no BSS statics; harmless, left alone. |
 
@@ -1905,8 +1907,9 @@ functions; the earlier si/SISteeringAuto anchors on them were false.
 `.bss` and `.sbss` stay fallback. `symbols.txt` follows the donor layout so
 `--external-bss` can bind the compiled statics:
 
-- VI's `lbl_802F4AB8` (`0xF0`) is two `u16[59]` arrays, `regs` and `shdwRegs`, 8-byte
-  aligned (`0x78` each). Every retail access uses `802F4AB8` as the base register.
+- VI's `lbl_802F4AB8` (`0xF0`) is two `u16[59]` arrays, `regs` and `shdwRegs`,
+  `0x76` bytes each plus 2-byte alignment gaps. The unit now owns
+  `.bss 802F4AB8..802F4C00`. Every retail access uses `802F4AB8` as the base register.
   `message$360` is the function-local static in `VIGetTvFormat`, named as the compiler does.
 - A donor static needs a global symbol for `strip_unused.py` (a `scope:local` entry is looked
   up as `NAME_<address>`), so VI's `CurrTvMode`, EXI's `Ecb` and `IDSerialPort1` and Pad's

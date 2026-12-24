@@ -40,7 +40,7 @@ full size to the remainder. The three `.bss` regions follow the retail link scri
 | Sweep ports and near misses | 1 | 76 | 13,000 | Measured near-miss repair at 13,121 B/h. Apply the same prior to a sweep port until timed. Recompile the best draft in its full unit, then pass strict and report gates. |
 | Literal pools and read-only objects | — | 110,160 | 3,600 | Measured: 2,784 B in 0.77 active hours over the last two runs (#451, #452); the easy sections are counted. Prove pool order, addends and stripped words at retail TU boundaries. |
 | m2c type context and compile errors | 83 | 205,340 | 7,700 | Measured: 20,116 B in 2.62 active hours over three runs, including the #441 promotion of their strict-only output. Recover the first real type/prototype error, replay the error class, then strictly verify the outputs. |
-| SDK zero-data residue | — | 2,636 | 5,272 | Pilot estimate: 2,636 B with a matching licensed donor in half an hour. Confirm SDK version, owner and MWCC layout at the retail addresses. |
+| SDK zero-data residue | — | 1,496 | 5,272 | Pilot estimate: 2,636 B with a matching licensed donor in half an hour. Confirm SDK version, owner and MWCC layout at the retail addresses. |
 | Stack frames with unchanged saved registers | 90 | 148,516 | 5,000 | Pilot estimate: one 5 KB counted function per hour if a typed-local rewrite recurs. Disambiguate missing aggregates and arrays from spill and scheduling changes using retail stack accesses. |
 | Base symbol and displacement | 54 | 69,612 | 4,000 | Pilot estimate: one 4 KB counted function per hour using a shared base type. Recover table extent, stride and relocation target from retail operands and callers. |
 | Remaining code shapes and unswept targets | 292 | 292,292 | 3,000 | Measured hand-matching baseline, used until a repeatable repair beats it. Compare the first divergence with target assembly, the best saved body and the donor evidence. Ask Ellie if gameplay semantics decide the next hypothesis. |
@@ -84,8 +84,8 @@ alias, double-alignment or TU boundary has fresh evidence. COMMON has 618,186 B 
 referencing unit, 328,395 B with several and 68,125 B with none. Those figures describe
 symbol references. The remaining 10 B are the difference between symbol sizes and reported
 section sizes. Prove the allocating object and the pinned linker's order on a pilot before
-budgeting a rollout. The 2,636 B of SDK `.bss` left after counting matched sections is
-small enough for a single donor-backed pass.
+budgeting a rollout. The 1,496 B of SDK `.bss` left is `lbl_8030EB90`, the
+GXDisplayList tail with no retail xrefs.
 
 At 3,000 B/h, a 40-hour week of hand-matching yields 120,000 B. Put a fix with a demonstrated
 unlock above that threshold ahead of individual code edits. For unproven fixes, a cheap

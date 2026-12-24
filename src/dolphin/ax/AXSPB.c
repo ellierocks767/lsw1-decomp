@@ -4,6 +4,8 @@
 #include "__ax.h"
 
 static AXSPB __AXStudio ATTRIBUTE_ALIGN(32);
+/* Retail rounds the 0x36-byte studio up to the 0x40-byte range before AXVPB. */
+static u8 __AXStudioPad[10] __attribute__((aligned(2)));
 
 static s32 __AXSpbAL;
 static s32 __AXSpbAR;
@@ -14,6 +16,7 @@ static s32 __AXSpbAAS;
 static s32 __AXSpbABL;
 static s32 __AXSpbABR;
 static s32 __AXSpbABS;
+static s32 __AXSpbABSPad;
 
 u32 __AXGetStudio(void) {
     return (u32)&__AXStudio;

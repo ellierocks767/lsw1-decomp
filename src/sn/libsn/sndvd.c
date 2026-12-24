@@ -36,6 +36,7 @@ int g_hDVD = 0;
 int lbl_801E1C84 = 0;
 
 int g_nDvdAudioCfg;
+static u8 g_nDvdAudioCfgPad[28];
 u32 g_aBuffer[8] __attribute__((aligned(32)));
 static int g_nDvdError;
 static int g_nDvdCurrOffset;
@@ -43,6 +44,9 @@ int g_nDvdReadLength;
 int g_nBaseOffset;
 static u8 g_nEmuState;
 u8 g_nLidState;
+static struct {
+    u8 bytes[14];
+} g_nSndvdBssPad __attribute__((packed, aligned(1)));
 
 void DSIHandler(int exception, DVDContext *ctx, u32 dsisr, u32 dar);
 
