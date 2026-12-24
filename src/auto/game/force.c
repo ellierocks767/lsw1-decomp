@@ -313,6 +313,75 @@ inline void LoadForceFile(void *arg0) {
     }
 }
 
+struct force_nuanimdatachunk_s {
+    s32 numnodes;
+    s32 num_valid_animcurvesets;
+    void **animcurvesets;
+};
+
+struct force_nuanimdata_s {
+    f32 time;
+    char *node_name;
+    s32 nchunks;
+    struct force_nuanimdatachunk_s **chunks;
+};
+
+struct force_nuanimtime_s {
+    f32 time;
+    f32 time_offset;
+    s32 chunk;
+    u32 time_mask;
+    u32 time_byte;
+    u32 unk14;
+};
+
+extern void fn_80016944(struct force_nuanimdata_s *, f32, struct force_nuanimtime_s *);
+extern void NuAnimCurveSetApplyToMatrix(void *, struct force_nuanimtime_s *, struct numtx_s *);
+
+static inline void ForceEvalSpecialAnimEnd(struct nuhspecial_s *special, struct numtx_s *mtx,
+                                           struct force_nuanimtime_s *atime) {
+    struct nuinstanim_s *inst = fn_8001384C(special);
+    struct force_nuanimdata_s *animdata = NULL;
+
+    if (inst != NULL) {
+        animdata = (struct force_nuanimdata_s *)special->scene->instanim_data[inst->anim_ix];
+    }
+    if (animdata != NULL) {
+        fn_80016944(animdata, *special->scene->instanim_data[inst->anim_ix], atime);
+        NuAnimCurveSetApplyToMatrix(animdata->chunks[atime->chunk]->animcurvesets[0], atime, mtx);
+    }
+}
+
+void fn_8011F8E4(NUFORCEOBJECT *object) {
+    struct numtx_s mtx;
+    struct force_nuanimtime_s atime;
+    struct nuinstanim_s *inst;
+    struct numtx_s *orig;
+
+    NuMtxSetIdentity(&mtx);
+    inst = fn_8001384C(&object->special);
+    if (fn_800130F4(&object->special) != 0 && inst != NULL) {
+        ForceEvalSpecialAnimEnd(&object->special, &mtx, &atime);
+        *(struct numtx_s *)inst = mtx;
+        orig = (struct numtx_s *)fn_80013550((s32)&object->special);
+        ((struct numtx_s *)inst)->_30 = orig->_30;
+        ((struct numtx_s *)inst)->_31 = orig->_31;
+        ((struct numtx_s *)inst)->_32 = orig->_32;
+        inst->ltime = *object->special.scene->instanim_data[inst->anim_ix];
+    }
+
+    NuMtxSetIdentity(&mtx);
+    inst = fn_8001384C((struct nuhspecial_s *)&object->unk34[0]);
+    if (fn_800130F4((struct nuhspecial_s *)&object->unk34[0]) != 0 && inst != NULL) {
+        ForceEvalSpecialAnimEnd((struct nuhspecial_s *)&object->unk34[0], &mtx, &atime);
+        orig = (struct numtx_s *)fn_80013550((s32)&object->unk34[0]);
+        ((struct numtx_s *)inst)->_30 = orig->_30;
+        ((struct numtx_s *)inst)->_31 = orig->_31;
+        ((struct numtx_s *)inst)->_32 = orig->_32;
+        inst->ltime = *object->special.scene->instanim_data[inst->anim_ix];
+    }
+}
+
 /* Pool of asm-only SetupForceGlobalArray (retail .rodata 0x801ACB6C..0x801ACB9C). */
 static const u32 unk_801ACB6C[12] = { 0x5F736861, 0x646F7700, 0x5F646563, 0x616C0000, 0x62000000, 0x3F800000, 0, 0x3F000000, 0x3E800000, 0x3D800000, 0x42C80000, 0x461C4000 };
 
