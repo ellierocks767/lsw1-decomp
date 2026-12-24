@@ -1557,7 +1557,7 @@ reason = "best 27/84 (~20 cands + 170s permuter, no zero): target needs 7 saved 
 
 [[parked]]
 function = "fn_800CC0F8"
-reason = "best 91/99 (~30 cands + 175s permuter, no zero): target has extra mr r11,r10 copy before lbl_80409410==lbl_803DB158 compare; next: source form creating that pointer copy"
+reason = "retried: best 86/99 this run (prior park 91/99 seed not recovered): early lbl_80409410 reloads match the first compares; gate-pointer copy is emitted after the alt-blob select instead of mr r11,r10 before cmpw; later block swaps r10/r11; next: recover the 91/99 seed, then keep the loaded gate pointer in r10 and a copy in r11 across the compare without coalescing"
 
 [[parked]]
 function = "fn_800D6968"
@@ -2148,10 +2148,6 @@ function = "PodraceUpdateMine"
 reason = "252/299 exact (84%) from a typed m2c draft: 6 params (ctx, ai r4, obj r5, -, -, init r8); locals sock{s32,s32,vec,pad 0x24} @0x8, target vec @0x40, d0 @0x50, d1 @0x60, hit @0x70, dir @0x80, from @0x90, mtx[16] @0xA0, 0xA4-byte particle def copied from lbl_801BB478 @0xE0 (fields +0x0 mtx,+0x8 pos,+0x14/+0x18 lbl_801AFF44,+0x1C lbl_80409CD8,+0x24 lbl_802E9C28,+0x28 0,+0x30 0x29B,+0x44 PartCollide,+0x8C lbl_80408E9C) passed to fn_80072410; closest-pod pick computes z delta before x. Remaining: after the timer test (ai+0x40 += lbl_80408E9C > lbl_80409D30, store after fcmpu) retail emits li r0,1; cmpwi r0,0 (a constant-true guard, likely an inlined helper or flag); stb ordering in the init block; particle-field store scheduling. Next: try an inlined static returning 1 or a do/while flag for the guard, then permuter run."
 
 [[parked]]
-function = "NuHGobjEvalAnim"
-reason = "best 152/153: retail copies the scaled area index with mr r10,r9 before add r9,r9,r11; the candidate recomputes it with subf r10,r11,r9 after the add. Frame, both memsets, string tail and the -1 stores match. A 180s permuter did not replace the subf. next: keep the mulli result live in r9 so the following add overwrites it and the copy is emitted first"
-
-[[parked]]
 function = "UpdateMapAI"
 reason = "best 177/220: typed mapai fields and declared s16/s32 stack arrays compile; copy loop still swaps scene/dest registers and sentinel stores use r1 offsets; locator search does not keep the state pointer in r8. next: keep dest pointer live through the -1 stores and copy r31 to r8 after NuRandInt"
 
@@ -2178,3 +2174,27 @@ reason = "best 298/535: typed NUFORCEOBJECT draft; saves r23-r31 not r22-r31, mi
 [[parked]]
 function = "fn_800E2D08"
 reason = "best 315/348: compiling typed draft, struct 4x4 copy matches; index zero in r0 not r30, CR in r31 not r30, matrix ptr r26 not r27; next: keep index in a saved GPR through the store so mfcr reuses r30"
+
+[[parked]]
+function = "fn_800BF2CC"
+reason = "best 402/716: typed kaminoc_s draft matches 0x98 frame and stmw r16; ability checks still miss retail __ashldi3/crclr order and pick-loop reloads; next: write the unk31D switch with inlined ability tests that load unk0 before the shift call"
+
+[[parked]]
+function = "Menu_ResetAndReturn"
+reason = "best 288/557: compiling draft after sizing sp8[2]; frame 0x60 vs retail 0x68 and stmw r16 vs r14; next: keep input-flag, menu-stack and menu-state bases live across the player loop so r14-r17 are saved"
+
+[[parked]]
+function = "fn_800A39A8"
+reason = "best 372/524: compiling typed draft with integer vec copies; first mismatch is arg3 in r26 not r29; next: keep arg3 live so GCC reuses r29 for the later -1 halfword stores"
+
+[[parked]]
+function = "fn_8011FCCC"
+reason = "best 213/568: compiling after declaring sp20C/sp210; saves f25-f31 vs retail f27-f31 and frame 0x290 vs 0x288; next: drop unused float temps so only five FPRs stay live"
+
+[[parked]]
+function = "fn_8011C4B8"
+reason = "best 510/917: compiling after fixing instNuGCutSceneUpdate args and sizing stack buffers; frame 0x4690 vs 0x46c8 and missing mfcr; next: recover the CR save and remaining 0x38 of stack from retail offsets"
+
+[[parked]]
+function = "fn_800F13BC"
+reason = "best 390/708: compiling after typing spA8 as the s32 fn_800F10B4 writes; saves f21-f31 vs retail f26-f31, frame 0x108 vs 0x138, arg1==0 uses addze not mfcr; next: drop unused float temps so only six FPRs stay live and keep the arg1 compare as mfcr"
