@@ -62,8 +62,7 @@ into the build until it matches.
 |-----|---------------|---------|---------|
 | `tooling` | `.github/workflows/build.yml` | push to `main`, PRs | Portable checks above |
 | `retail` | `.github/workflows/build.yml` | push to `main`, same-repo PRs, dispatch | Decrypts the DOL with `ORIG_KEY`, then runs `bash build.sh` and the verifier tests against genuine ProDG objects (`VERIFY_FN_REQUIRE_RETAIL=1`) |
-| `progress` | `.github/workflows/build.yml` | successful main push or main dispatch | Publishes allowlisted [website statistics](progress_site.md) and history to `progress-data` |
-| `readme` | `.github/workflows/build.yml` | successful main push or dispatched update branch | Publishes README progress to a check branch and fast-forwards `main` after it passes |
+| `progress` | `.github/workflows/build.yml` | successful main push or main dispatch | Publishes allowlisted [website statistics](progress_site.md), history and the README image to `progress-data` |
 | `build` | `.github/workflows/build.yml` | push to `main`, PRs | Builds the report and uploads `GL5E4F_report` for decomp.dev |
 | `build-map` | `.github/workflows/generate-map.yml` | changes to symbols or map tooling | Uploads the Dolphin map |
 
@@ -156,30 +155,16 @@ decrypting. Keep plaintext retail input and passphrases out of commits and logs.
 
 ## Automatic README progress
 
-After the GitHub `tooling` and `retail` checks succeed on `main`, the `readme`
-job publishes the README rendered by `python3 tools/update_readme.py` in the
-retail job. It renders the marked README status block from that build's
-`report.json` and `symbols.txt`, without changing surrounding prose. Missing reports fail rather than publishing zeros.
-Identical figures produce no commit, branch or date-only churn.
+The README shows `progress.svg` from the `progress-data` branch. The `retail` job draws it with
+`tools/progress_svg.py` from the exported snapshot and `symbols.txt`, on pull requests too, and the
+`progress` job publishes it beside [the website's `progress.json`](progress_site.md#publication)
+after a successful `main` build. Missing or impossible counts fail rather than publishing zeros.
 
-Changed figures push one README commit on the source SHA to a
-`ci/readme-progress-<source SHA>` branch, then explicitly dispatch `build.yml`
-on that branch to run tooling and retail checks again. Explicit dispatch is needed
-because a push made with the automatic `GITHUB_TOKEN` does not trigger another
-workflow run. The dispatched `readme` job fast-forwards `main` to the checked
-commit and deletes the branch only when the commit's parent is still `main`, it
-changes README alone, and its entire contents reproduce the generated block
-applied to the parent README.
+CI never writes to `main`: its ruleset requires checks that a workflow's own commit cannot satisfy.
 
-The flow uses no pull requests. `tools/update_readme.py` reads the branch head and
-dispatches the workflow through the GitHub API; all ref updates go through git.
-`tests/test_update_readme.py` runs the whole cycle against a real git origin. Older
-main runs skip publication after main advances. A dispatched run whose source SHA
-is no longer `main` can never fast-forward, so it deletes its own progress branch
-(tolerating one already gone) and leaves publication to the newer run; it never
-touches other branches. Failed checks leave the progress branch unmerged. Git failures print their captured remote diagnostics before
-raising, so Actions logs retain the actual rejection reason.
+To draw it locally after `bash build.sh`:
 
-To refresh locally after `bash build.sh`, run `python3 tools/update_readme.py`.
-Only the CI publication step needs repository contents and actions write
-permissions; it uses the workflow token, with no additional stored secret.
+```sh
+python3 tools/export_progress.py --output work/progress.json
+python3 tools/progress_svg.py work/progress.json --output work/progress.svg
+```

@@ -48,11 +48,12 @@ class PublishProgressTests(unittest.TestCase):
                 kwargs['cwd'] = checkout
                 return original_run(*args, **kwargs)
             with patch('tools.publish_progress.subprocess.check_output', side_effect=output), patch('tools.publish_progress.subprocess.run', side_effect=run):
-                publish(self.snapshot())
-                publish(self.snapshot('b', '2026-11-11T00:00:00+00:00'))
+                publish(self.snapshot(), '<svg>a</svg>')
+                publish(self.snapshot('b', '2026-11-11T00:00:00+00:00'), '<svg>b</svg>')
             self.assertEqual(git('branch', '--show-current'), 'main')
             self.assertEqual(git('status', '--porcelain'), before)
             git('fetch', 'origin', 'progress-data')
-            self.assertEqual(git('ls-tree', '--name-only', 'FETCH_HEAD'), 'progress.json')
+            self.assertEqual(git('ls-tree', '--name-only', 'FETCH_HEAD').split(), ['progress.json', 'progress.svg'])
+            self.assertEqual(git('show', 'FETCH_HEAD:progress.svg'), '<svg>b</svg>')
             import json
             self.assertEqual(len(json.loads(git('show', 'FETCH_HEAD:progress.json'))['history']), 2)

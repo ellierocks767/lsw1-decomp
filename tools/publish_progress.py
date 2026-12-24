@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Publish an exported snapshot on progress-data without changing the checkout."""
+"""Publish an exported snapshot and its README image on progress-data without changing the checkout."""
 from __future__ import annotations
 
 import argparse
@@ -24,7 +24,7 @@ def merge(snapshot: dict, previous: dict | None) -> dict:
     return {**snapshot, 'history': history}
 
 
-def publish(snapshot: dict):
+def publish(snapshot: dict, image: str):
     def git(*args, content=None):
         return subprocess.check_output(['git', *args], input=content, text=True).strip()
     branch = 'refs/heads/progress-data'
@@ -36,8 +36,11 @@ def publish(snapshot: dict):
         parent = git('rev-parse', 'FETCH_HEAD')
         previous = json.loads(git('show', f'{parent}:progress.json'))
     payload = json.dumps(merge(snapshot, previous), separators=(',', ':')) + '\n'
-    blob = git('hash-object', '-w', '--stdin', content=payload)
-    tree = git('mktree', content=f'100644 blob {blob}\tprogress.json\n')
+    entries = ''
+    for name, content in [('progress.json', payload), ('progress.svg', image)]:
+        blob = git('hash-object', '-w', '--stdin', content=content)
+        entries += f'100644 blob {blob}\t{name}\n'
+    tree = git('mktree', content=entries)
     if parent and tree == git('rev-parse', f'{parent}^{{tree}}'):
         print('Progress data unchanged')
         return
@@ -52,8 +55,9 @@ def publish(snapshot: dict):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('snapshot', type=Path)
+    parser.add_argument('image', type=Path, help='output of tools/progress_svg.py')
     args = parser.parse_args()
-    publish(json.loads(args.snapshot.read_text()))
+    publish(json.loads(args.snapshot.read_text()), args.image.read_text())
 
 
 if __name__ == '__main__':
