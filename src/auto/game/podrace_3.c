@@ -310,17 +310,6 @@ s32 fn_8002A4B0(s32 *, s32 *, s8 *);
 extern s32 lbl_80408F8C;
 extern s32 lbl_80408FE0;
 extern s32 lbl_80409C70;
-extern s8 str_Extension_Gsc2[];
-extern s8 str_Path_Legal[];
-extern s8 str_Path_LegalCubeDanish[];
-extern s8 str_Path_LegalCubeDutch[];
-extern s8 str_Path_LegalCubeEnglish[];
-extern s8 str_Path_LegalCubeFrench[];
-extern s8 str_Path_LegalCubeItalian[];
-extern s8 str_Path_LegalCubeJap[];
-extern s8 str_Path_LegalCubeSpanish[];
-extern s8 str_Path_LegalCubeUS[];
-extern s8 str_Path_StuffDir[];
 typedef struct { s32 w[16]; } PodStruct40;
 typedef struct PodStartState {
     u8 pad[0xB000];
@@ -1016,63 +1005,55 @@ void fn_8014BFEC(s32 *arg0, void *arg1, void *arg2) {
 
     temp_r29 = lbl_80408F8C;
     sp10C = temp_r29 + 0xFFC00000;
-    NuStrCpy(sp8, str_Path_StuffDir);
+    NuStrCpy(sp8, "stuff\\");
     if ((s32) lbl_80408FE0 != 0) {
-        NuStrCat(sp8, str_Path_Legal);
+        NuStrCat(sp8, "legal");
     } else {
         temp_r31 = lbl_8040B100;
         switch (temp_r31) {                         /* irregular */
         default:
-            NuStrCat(sp8, str_Path_LegalCubeUS);
+            NuStrCat(sp8, "legal_CUBE_US");
             break;
         case 1:
-            NuStrCat(sp8, str_Path_LegalCubeFrench);
+            NuStrCat(sp8, "legal_CUBE_french");
             lbl_80409C70 = temp_r31;
             break;
         case 2:
-            NuStrCat(sp8, str_Path_LegalCubeEnglish);
+            NuStrCat(sp8, "legal_CUBE_english");
             lbl_80409C70 = temp_r31;
             break;
         case 3:
-            NuStrCat(sp8, str_Path_LegalCubeItalian);
+            NuStrCat(sp8, "legal_CUBE_italian");
             break;
         case 4:
-            NuStrCat(sp8, str_Path_LegalCubeSpanish);
+            NuStrCat(sp8, "legal_CUBE_spanish");
             break;
         case 5:
-            NuStrCat(sp8, str_Path_LegalCubeDanish);
+            NuStrCat(sp8, "legal_CUBE_danish");
             break;
         case 6:
-            NuStrCat(sp8, str_Path_LegalCubeDutch);
+            NuStrCat(sp8, "legal_CUBE_dutch");
             break;
         case 7:
-            NuStrCat(sp8, str_Path_LegalCubeJap);
+            NuStrCat(sp8, "legal_CUBE_jap");
             break;
         }
     }
-    NuStrCat(sp8, str_Extension_Gsc2);
+    NuStrCat(sp8, ".gsc");
     sp108 = temp_r29;
     *arg0 = fn_8002A4B0(&sp10C, &sp108, sp8);
     memset(arg1, 0, 0xC);
     temp_r3 = *arg0;
     if (temp_r3 != 0) {
-        NuSpecialFind(temp_r3, arg1, (s32 *) str_Path_Legal, 1);
+        NuSpecialFind(temp_r3, arg1, (s32 *) "legal", 1);
         if (fn_800130F4(arg1) != 0) {
             *(PodStruct40 *) arg2 = *(PodStruct40 *) fn_800133FC(arg1);
         }
     }
 }
 
-/* Retail .rodata 0x801AFA28..0x801AFAFC (strings owned by earlier functions / fn_8014C20C). */
-static const u32 unk_801AFA28[53] = {
-    0x73747566, 0x665C0000, 0x6C656761, 0x6C000000, 0x6C656761, 0x6C5F4355, 0x42455F55, 0x53000000,
-    0x6C656761, 0x6C5F4355, 0x42455F66, 0x72656E63, 0x68000000, 0x6C656761, 0x6C5F4355, 0x42455F65,
-    0x6E676C69, 0x73680000, 0x6C656761, 0x6C5F4355, 0x42455F69, 0x74616C69, 0x616E0000, 0x6C656761,
-    0x6C5F4355, 0x42455F73, 0x70616E69, 0x73680000, 0x6C656761, 0x6C5F4355, 0x42455F64, 0x616E6973,
-    0x68000000, 0x6C656761, 0x6C5F4355, 0x42455F64, 0x75746368, 0, 0x6C656761, 0x6C5F4355,
-    0x42455F6A, 0x61700000, 0x2E677363, 0, 0x73747566, 0x665C6C65, 0x676F2E69, 0x636F0000,
-    0x73747566, 0x665C6C65, 0x676F5F66, 0x6F6E745F, 0x30360000,
-};
+static const char str_Path_LegoIco[] = "stuff\\lego.ico";
+static const char str_Path_LegoFont06[] = "stuff\\lego_font_06";
 
 extern void *memset(void *, s32, u32);
 
@@ -1125,8 +1106,6 @@ extern s32 lbl_80409C58;
 extern f32 lbl_80409C5C;
 extern s32 lbl_8040AF10;
 extern void *lbl_8040AF5C;
-extern s32 str_Path_LegoFont06[];
-extern s32 str_Path_LegoIco[];
 
 void fn_8014C20C(void) {
     struct pod_spec12_s sp8;
@@ -1143,7 +1122,7 @@ void fn_8014C20C(void) {
     var_f31 = 0.0f;
     sp58 = 0;
     memset(&sp8, 0, 0xCU);
-    fn_800E3300(str_Path_LegoFont06, &lbl_80408F6C, &lbl_80408F70);
+    fn_800E3300((s32 *)str_Path_LegoFont06, &lbl_80408F6C, &lbl_80408F70);
     *(struct pod_mtx64_s *)lbl_8040AF5C = lbl_801B0F08;
     NuCameraCalcFrustrumPlanes(lbl_8040AF5C);
     temp_r23 = lbl_80409410;
@@ -1164,7 +1143,7 @@ void fn_8014C20C(void) {
                 fn_800E2944();
                 if (lbl_80408E64 != 0) {
                     lbl_80408F6C = (lbl_80408F6C + 0x3F) & ~0x3F;
-                    temp_r3 = fn_80042E20(str_Path_LegoIco, lbl_80408F6C);
+                    temp_r3 = fn_80042E20((s32 *)str_Path_LegoIco, lbl_80408F6C);
                     lbl_80408F6C += temp_r3;
                     lbl_80408C50 = (temp_r3 + 0x3FF) / 0x400 + 7;
                     lbl_80408C54 = 2;
@@ -1174,7 +1153,7 @@ void fn_8014C20C(void) {
                 fn_800E2944();
                 if (lbl_80408E64 != 0) {
                     lbl_80408F6C = (lbl_80408F6C + 0x3F) & ~0x3F;
-                    temp_r3 = fn_80042E20(str_Path_LegoIco, lbl_80408F6C);
+                    temp_r3 = fn_80042E20((s32 *)str_Path_LegoIco, lbl_80408F6C);
                     lbl_80408F6C += temp_r3;
                     lbl_80408C50 = (temp_r3 + 0x3FF) / 0x400 + 7;
                     lbl_80408C54 = 2;
