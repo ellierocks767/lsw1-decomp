@@ -629,7 +629,7 @@ reason = "Best N/A (draft does not compile) (nusound3, PR 137); duplicate case 7
 
 [[parked]]
 function = "fn_800456D8"
-reason = "Best 59/63 (nusound3, PR 137); request address and callback/global scheduling differ after buffer-size repair. Next: use the real ARQ request type and callback pointer; 180-second permuter burst did not match."
+reason = "retried: best 61/63: stack buf[0x100] at 0x8 and ARQ req[0x20] at 0x108, countdown zero from buf+0xFF, callback kept in a local; remaining addi r3 of req scheduled before the zero loop; next: delay the request pointer until after the flag store without hoisting it"
 
 [[parked]]
 function = "fn_800457D4"
@@ -665,7 +665,7 @@ reason = "Best 64/121 (nudlist, PR 141); Scratch-frame size and two input-buffer
 
 [[parked]]
 function = "fn_8000F9FC"
-reason = "Best 172/199 (nudlist, PR 141); Four instructions short with different argument/register allocation. Next: recover all stack arguments and type aligned allocation cursors."
+reason = "retried: best 191/199: 10-arg signature keeps n24 in r10 and flag at stack 0x3c; info loop needs hoisted 1/0/-0x73 and a memory barrier for stb/stb/stw order; remaining mulli r12 vs addi r4 schedule and srawi/mr/cmpwi copies; next: keep n+7 live in r4 across the fill loop without stealing the info-loop registers"
 
 [[parked]]
 function = "fn_8000FD18"
@@ -2230,3 +2230,7 @@ reason = "best 499/695: frame 0xc8 with sp54/sp58/sp5C; saved r22 not r21; stack
 [[parked]]
 function = "fn_8013CBAC"
 reason = "best 446/466 exact (466/466 insns, work/fn_8013CBAC/w_swap_cnt_rem.c, K&R memset before pickups.c:529); remaining: r17 (arg2) vs r18 (&counts) swapped plus else-loop r0/r10/r11 permutation; next: compare w_award_local (which fixes r17/r18 at 442/466) RTL to keep r17/r18 priority without eliding the else-loop award reload"
+
+[[parked]]
+function = "ForceCode"
+reason = "best 930/1282: retail frame -0x1888 and saved r18-r31/f30-f31 recovered with vec[3]+pad+four 384-word arrays at 0x18/0x618/0xc18/0x1218, indexed stores, arg4 in cr3, 0.0/1.0/0.2 from lbl_801A92E4/E8/EC; remaining prologue still schedules li r25 before memset, keeps 0.0 in f31 vs f30 copy, and lis r19 not r21; pointer-table loops still need the r8 motion copy; next: keep motion pointer in r8 through the 0x6a8 block and copy f30 into f13 after the -1 init"
