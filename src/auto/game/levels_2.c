@@ -6882,3 +6882,144 @@ s32 AddBolt(void *arg0, struct nuvec_s *arg1, struct numtx_s *arg2, f32 farg0, f
     lbl_804091DC = -1;
     return idx;
 }
+
+void fn_80028234(struct nuvec_s *, s32, s32, s32, s32, f32);
+void fn_8005A834(s32 *);
+void fn_80063E40(s32, struct nuvec_s *, s32, s32, s32);
+extern const f32 lbl_801A18F8[];
+extern const f32 lbl_801A18FC[];
+extern const f32 lbl_801A1900[];
+extern const f32 lbl_801A1904[];
+extern const f32 lbl_801A1908[];
+extern const f32 lbl_801A190C[];
+extern const f32 lbl_801A1910[];
+
+static inline s32 BoltHitForceUpd(struct addbolt_s *bolt, struct nuvec_s *pts, struct nuvec_s *boxMin, struct nuvec_s *boxMax, f32 rad) {
+    struct nuvec_s *p;
+    s32 n;
+    if (bolt->unkE5 != 0) {
+        p = &pts[1];
+        n = 1;
+    } else {
+        p = &pts[0];
+        n = 3;
+    }
+    if (fn_80125EA8(bolt->owner, p, n, boxMin, boxMax, 1, (s32)bolt, 1, rad) != 0) {
+        BoltDebris((u8 *)bolt, pts, -1, NULL);
+        if (*(void **)((u8 *)bolt->owner + 0xEEC) != NULL) {
+            NewRumble(**(s32 **)(*(u8 **)((u8 *)bolt->owner + 0xEEC) + 0x61C),
+                      bolt->type == 1 ? lbl_801A1900[0] : lbl_801A1904[0]);
+        }
+        bolt->active = 0;
+        ((struct bolt_owner_flags_s *)((u8 *)bolt->owner + 0xF24))->unk10 = 2;
+        *((u8 *)bolt->owner + 0x1081) = 0xFF;
+        fn_8006DCD4(lbl_801A17AC, (s32)&bolt->pos);
+        return 1;
+    }
+    return 0;
+}
+
+void UpdateBolts(void) {
+    struct nuvec_s sp8;
+    u8 sp18[0x20];
+    struct nuvec_s sp38;
+    struct nuvec_s sp48[3];
+    struct nuvec_s sp70;
+    struct nuvec_s sp80;
+    s32 sp90;
+    s32 i;
+    struct addbolt_s *bolt;
+
+    sp8 = *(struct nuvec_s *)&lbl_801D597C;
+    ((void *(*)())memset)(sp18, 0, 0x20);
+    bolt = (struct addbolt_s *)lbl_803E8690;
+    for (i = 0; i < 0x20; i++, bolt++) {
+        if (bolt->active != 0 && sp18[i] == 0) {
+            if (!(bolt->flags & 2)) {
+                bolt->unkD4 -= lbl_80408E9C;
+                if (bolt->unkD4 <= lbl_801A18F8[0]) {
+                    NuVecScale(&sp70, &bolt->dir, bolt->speed * lbl_804091D4);
+                    bolt->unkD4 = lbl_804091D4;
+                    if (BoltTestTerrain(bolt, &bolt->pos, &sp70) != 0) {
+                        sp8 = *(struct nuvec_s *)((u8 *)lbl_8040AE5C + 0xA8);
+                        fn_8005A834(&sp90);
+                        bolt->life = bolt->unkD4 * *(f32 *)((u8 *)lbl_8040AE5C + 0x98) + bolt->unkC0;
+                    }
+                }
+            }
+            bolt->unkC0 += lbl_80408E9C;
+            bolt->pos.x += bolt->vel.x * lbl_80408E9C;
+            bolt->pos.y += bolt->vel.y * lbl_80408E9C;
+            bolt->pos.z += bolt->vel.z * lbl_80408E9C;
+            sp48[1] = bolt->pos;
+            if (bolt->unkE5 == 0) {
+                sp38.y = lbl_801A18F8[0];
+                sp38.z = 2.0f * bolt->unkD0;
+                sp38.x = lbl_801A18F8[0];
+                NuVecMtxRotate(&sp38, &sp38, &bolt->mtx);
+                NuVecSub(&sp48[0], &bolt->pos, &sp38);
+                NuVecAdd(&sp48[2], &bolt->pos, &sp38);
+            }
+            bolt->boxMin.x = bolt->pos.x - bolt->radius;
+            bolt->boxMin.y = bolt->pos.y - bolt->radius;
+            bolt->boxMin.z = bolt->pos.z - bolt->radius;
+            bolt->boxMax.x = bolt->pos.x + bolt->radius;
+            bolt->boxMax.y = bolt->pos.y + bolt->radius;
+            bolt->boxMax.z = bolt->pos.z + bolt->radius;
+            if (bolt->unkC0 >= bolt->life) {
+                if (bolt->unkE2 != -1 && bolt->type != 1) {
+                    f32 dot2 = 2.0f * (bolt->hitNorm.x * bolt->vel.x + bolt->hitNorm.y * bolt->vel.y + bolt->hitNorm.z * bolt->vel.z);
+                    sp80.x = bolt->vel.x - dot2 * bolt->hitNorm.x;
+                    sp80.y = bolt->vel.y - dot2 * bolt->hitNorm.y;
+                    sp80.z = bolt->vel.z - dot2 * bolt->hitNorm.z;
+                    NuVecScale(&sp80, &sp80, lbl_801A18FC[0]);
+                    BoltDebris((u8 *)bolt, sp48, -1, &sp80);
+                } else {
+                    BoltDebris((u8 *)bolt, sp48, -1, NULL);
+                }
+                bolt->active = 0;
+                if (BoltHitGameObjects(bolt, sp48, &bolt->boxMin, &bolt->boxMax, 0, bolt->unkD0) == 0) {
+                    s32 handled = 0;
+                    if ((bolt->flags & 1) || (bolt->flags & 8) || (bolt->owner != NULL && (*(s32 *)((u8 *)bolt->owner + 0xF24) & 1))) {
+                        if (bolt->platId != -1) {
+                            BoltHitPlat((u8 *)bolt);
+                            handled = 1;
+                        } else {
+                            handled = BoltHitForceUpd(bolt, sp48, &bolt->boxMin, &bolt->boxMax, bolt->unkD0);
+                            if (handled == 0) {
+                                handled = fn_800B6BBC((u8 *)bolt, sp48, &bolt->boxMin, &bolt->boxMax, bolt->unkD0);
+                            }
+                        }
+                    }
+                    if (handled == 0) {
+                        fn_8006DCD4(lbl_801A17AC, (s32)&bolt->pos);
+                    }
+                    if (bolt->owner != NULL && (*(s32 *)((u8 *)bolt->owner + 0x20C) & 0x01000000)) {
+                        fn_8012CD28(bolt->owner, &bolt->pos);
+                    }
+                }
+            } else {
+                if (BoltHitGameObjects(bolt, sp48, &bolt->boxMin, &bolt->boxMax, (s32)sp18, bolt->unkD0) == 0) {
+                    if (!((bolt->flags & 1) || (bolt->flags & 8) || (bolt->owner != NULL && (*(s32 *)((u8 *)bolt->owner + 0xF24) & 1))) ||
+                        BoltHitForceUpd(bolt, sp48, &bolt->boxMin, &bolt->boxMax, bolt->unkD0) == 0) {
+                        if (fn_800B6BBC((u8 *)bolt, sp48, &bolt->boxMin, &bolt->boxMax, bolt->unkD0) == 0) {
+                            if (bolt->type == 9) {
+                                s32 fx = *(s32 *)(*(u8 **)((u8 *)lbl_80409410->unk1B8 + 8) + 0x514);
+                                if (fx != -1) {
+                                    s32 cnt = fn_800957E0(lbl_801A1908[0], lbl_80408E9C);
+                                    if (cnt > 0) {
+                                        fn_80063E40(fx, &bolt->pos, cnt, 0, 0);
+                                    }
+                                }
+                            }
+                            {
+                                f32 f = (bolt->type == 1) ? lbl_801A190C[0] : lbl_801A1910[0];
+                                fn_80028234(&bolt->pos, bolt->unkDC, 2, 0x4000, 0x4000, bolt->radius * f);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
