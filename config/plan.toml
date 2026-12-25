@@ -2218,3 +2218,7 @@ reason = "compile failed: m2c treated the 0x8950 frame as extra args and left sp
 [[parked]]
 function = "ConfigureLevelAfterLoad"
 reason = "compile failed: m2c left stack slots such as sp35B8 undeclared and passed extra memset args; next: declare the 0x3798 frame buffers from retail offsets and fix memset arity"
+
+[[parked]]
+function = "fn_8013CBAC"
+reason = "best 446/466 exact (466/466 insns, work/fn_8013CBAC/w_swap_cnt_rem.c, K&R memset before pickups.c:529); remaining: r17 (arg2) vs r18 (&counts) swapped plus else-loop r0/r10/r11 permutation; next: compare w_award_local (which fixes r17/r18 at 442/466) RTL to keep r17/r18 priority without eliding the else-loop award reload"
