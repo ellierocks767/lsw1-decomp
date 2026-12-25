@@ -2220,5 +2220,13 @@ function = "ConfigureLevelAfterLoad"
 reason = "compile failed: m2c left stack slots such as sp35B8 undeclared and passed extra memset args; next: declare the 0x3798 frame buffers from retail offsets and fix memset arity"
 
 [[parked]]
+function = "LoadWorldInfo"
+reason = "best 580/652: prologue/stack match after packed locals and void PART/Force loads; remain mr r0,r3 store, special-loop r28/r30 alloc, later arg order; next: prevent &nuhspecial hoist so index stays r30, then schedule the 0x1c0 store"
+
+[[parked]]
+function = "AddBolt"
+reason = "best 499/695: frame 0xc8 with sp54/sp58/sp5C; saved r22 not r21; stack 0x58/0x68/0x78 vs retail 0x54/0x60/0x70; next: packed local struct matching retail nuvec offsets"
+
+[[parked]]
 function = "fn_8013CBAC"
 reason = "best 446/466 exact (466/466 insns, work/fn_8013CBAC/w_swap_cnt_rem.c, K&R memset before pickups.c:529); remaining: r17 (arg2) vs r18 (&counts) swapped plus else-loop r0/r10/r11 permutation; next: compare w_award_local (which fixes r17/r18 at 442/466) RTL to keep r17/r18 priority without eliding the else-loop award reload"
