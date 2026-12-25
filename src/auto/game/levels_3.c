@@ -3376,7 +3376,7 @@ struct jedib_locator_s {
     u8 pad30[0x3C - 0x30];
 };
 
-s32 fn_800C04C4();
+void fn_800C04C4(void);
 
 extern f32 lbl_801A25B0[];
 
@@ -4440,7 +4440,7 @@ void fn_800BA6AC(void *arg0);
 
 s32 fn_800BA734(void);
 
-void fn_800BA740(void);
+s32 fn_800BA740(s32);
 
 s32 fn_800BA74C(s32 arg0);
 
@@ -10434,4 +10434,706 @@ s32 NuHGobjEvalAnim(struct levelblob_s *arg0, s32 arg1) {
         fn_800E64DC(arg0);
     }
     return 1;
+}
+
+s32 ConfigureBlupUps(struct levels_cbf60_s *, s32 *);
+s32 ConfigureDoorTriggers(struct levels_cbf60_s *, s32 *);
+s32 ConfigureForceSfx(struct levels_cbf60_s *, s32 *);
+s32 ConfigureLevelAfterLoad(struct levels_cbf60_s *);
+s32 ConfigureLevelBeforeLoad(struct levels_cbf60_s *);
+s32 ConfigureRippleEffects(struct levels_cbf60_s *, s32 *);
+s32 ConfigureSfxRemove(struct levels_cbf60_s *, s32 *);
+s32 ConfigureTubes(struct levels_cbf60_s *, s32 *);
+s32 ConfigureZipUps(struct levels_cbf60_s *, s32 *);
+s32 CreateTurretSys(s32 *, u8 *, s32);
+s32 GameAIScriptAddLevelSfx(struct levels_cbf60_s *, s32 *);
+s32 InitMiniKit(u8 *, s32 *, u8 *);
+s32 InitObstacles(struct levels_cbf60_s *);
+s32 LoadCharacterScene(s32 *, s32 *, u8 *, s32 *, s32);
+void LoadForceFile(struct levels_cbf60_s *);
+s32 LoadLevelConfigFile();
+s32 LoadLights(struct levels_cbf60_s *);
+void LoadMiniKit(u8 *, s32, s32 *, u8 *);
+s32 LoadObjectFile(struct levels_cbf60_s *);
+void LoadPARTFile(struct levels_cbf60_s *);
+s32 LoadParticleFile(struct levels_cbf60_s *);
+s32 Map_FixUpMiniKits(struct levels_cbf60_s *, s32 *, u8 *);
+s32 fn_8000A40C(s32 *);
+s32 fn_8000A500(s32);
+s32 fn_8002171C(s32);
+void fn_80021738(struct nuhspecial_s *, s32, s32);
+s32 fn_80039CA8(u8 *, s32, s32, s32, s32);
+s32 fn_80071668(s32, s32);
+s32 fn_80071CC8(s32, s32, void *);
+s32 fn_80086A04(s32 *, u8 *, s32, s32, s32, s32, s32 *);
+void *fn_80095038(s32, s32 *, u8 *);
+s32 fn_80095BA0(s32 *, s32 *, s32);
+s32 fn_80096824(s32, s32 *, s32 *);
+s32 fn_80098D48(s32, s32 *, s32 *, s32 *, u8 *, s32);
+s32 fn_8009D5D0(s32 *, s32, f32);
+s32 fn_800A1C70(s32);
+s32 fn_800A1D44(struct levels_cbf60_s *);
+s32 fn_800B4758(struct levels_cbf60_s *);
+s32 fn_801056B0(struct levels_cbf60_s *);
+s32 fn_80108AAC(s32 *, u8 *, s32, s32);
+s32 fn_8011E8D4(struct levels_cbf60_s *);
+s32 fn_80126FDC(struct levels_cbf60_s *);
+s32 fn_801271A0(struct levels_cbf60_s *);
+s32 fn_8012CA84(s32 *, u8 *, s32);
+s32 fn_8013EF38(struct levels_cbf60_s *);
+s32 fn_80141958(u8 *, s32 *, u8 *);
+s32 fn_80146018(struct levels_cbf60_s *);
+extern s32 lbl_801A30D0[];
+extern s32 lbl_801A30E0[];
+extern s32 lbl_801A4D20[];
+extern s32 lbl_801A4D58[];
+extern s32 lbl_801A4D68[];
+extern s32 lbl_801A4D78[];
+extern s32 lbl_801A4D88[];
+extern s32 lbl_801A4D98[];
+extern s32 lbl_801A4DA8[];
+extern s32 lbl_801A4DB8[];
+extern s32 lbl_801A4DC8[];
+extern s32 lbl_801A4DD8[];
+extern s32 lbl_801A4DE8[];
+extern s32 lbl_801A4DF8[];
+extern s32 lbl_801A4E08[];
+extern s32 lbl_801A4E18[];
+extern s32 lbl_801A4E28[];
+extern s32 lbl_801A4E30[];
+extern s32 lbl_801A4E34[];
+extern s32 lbl_801A4E38[];
+extern s32 lbl_801A4E48[];
+extern s32 lbl_801A4E54[];
+extern s32 lbl_801A4E68[];
+extern s32 lbl_801A4E84[];
+extern s32 lbl_801A4E88[];
+extern s32 lbl_801A4E98[];
+extern f32 lbl_801A4EA4[];
+extern s32 lbl_801DEC3C[];
+extern s32 lbl_803ED4E0[];
+extern s32 lbl_80407D60;
+extern s32 lbl_80408ED0;
+extern s32 lbl_80408ED8;
+extern s32 lbl_80408EEC;
+extern s32 lbl_80408EF0;
+extern s32 lbl_80408EF4;
+extern s32 lbl_80408EF8;
+extern s32 lbl_80409418;
+extern s32 lbl_8040AF30;
+
+struct lwi_info_s {
+    u8 pad0[4];
+    s32 flags;
+    s32 unk8;
+    s32 unkC;
+    u8 pad10[0x31];
+    u8 unk41;
+};
+
+struct lwi_extra_s {
+    u8 pad0[0x32];
+    u8 flags;
+};
+
+struct lwi_world_s {
+    u8 pad0[0x80];
+    char unk80[0x80];
+    u8 unk100[0x84];
+    s32 unk184;
+    s32 unk188;
+    s32 unk18C;
+    s32 unk190;
+    s32 unk194;
+    s32 unk198;
+    s32 unk19C;
+    u8 pad1A0[8];
+    struct lwi_info_s *unk1A8;
+    struct lwi_extra_s *unk1AC;
+    u8 pad1B0[0x10];
+    s32 unk1C0;
+    s32 unk1C4;
+    void *unk1C8;
+    u8 unk1CC[0x3C];
+    u8 unk208[0xC];
+    u8 unk214[0xC4];
+    s32 unk2D8;
+    s32 unk2DC;
+    void *unk2E0;
+    s32 unk2E4;
+    s32 unk2E8;
+    u8 pad2EC[0x284];
+    s32 unk570;
+    s32 unk574;
+    s32 unk578;
+    s32 unk57C;
+    u8 pad580[0x190];
+    s32 unk710;
+    u8 pad714[0x4C];
+    s32 unk760;
+    s32 unk764;
+    s32 unk768;
+    u8 pad76C[0x16A8];
+    s32 unk1E14;
+};
+
+static inline void *lwi_get_inst_anim(s32 scene, s32 i) {
+    struct nuhspecial_s sp;
+    fn_80021738(&sp, scene, i);
+    return ((void *(*)(struct nuhspecial_s *))fn_8001384C)(&sp);
+}
+void LoadWorldInfo(struct levels_cbf60_s *arg0_in) {
+    struct lwi_world_s *arg0 = (struct lwi_world_s *)arg0_in;
+    struct {
+        char sp8[0x100];
+        char sp108[0x20];
+        s32 sp128;
+        s32 pad;
+    } loc;
+    s32 i;
+    s32 temp_r0;
+    s32 temp_r29;
+    s32 temp_r3_2;
+    s32 temp_r3_3;
+    void *temp_r3;
+
+    LoadLevelConfigFile();
+    if (lbl_8040AFF0 == 0) {
+        ConfigureLevelBeforeLoad((struct levels_cbf60_s *)arg0);
+        if (lbl_8040AFF0 == 0) {
+            if (arg0->unk1A8->flags & 4) {
+                arg0->unk184 = (arg0->unk184 + 0x3F) & ~0x3F;
+                if (arg0->unk198 == 0x7C) {
+                    NuStrCpy(loc.sp8, (s32)lbl_801A4D58);
+                    switch (lbl_8040B100) {
+                    default:
+                        NuStrCat(loc.sp8, lbl_801A30E0);
+                        break;
+                    case 1:
+                        NuStrCat(loc.sp8, lbl_801A4D68);
+                        break;
+                    case 2:
+                        NuStrCat(loc.sp8, lbl_801A4D78);
+                        break;
+                    case 3:
+                        NuStrCat(loc.sp8, lbl_801A4D88);
+                        break;
+                    case 4:
+                        NuStrCat(loc.sp8, lbl_801A4D98);
+                        break;
+                    case 6:
+                        NuStrCat(loc.sp8, lbl_801A4DA8);
+                        break;
+                    }
+                } else if (arg0->unk198 == 0x7E && lbl_80408FE0 != 0) {
+                    NuStrCpy(loc.sp8, (s32)lbl_801A4DB8);
+                    switch (lbl_8040B100) {
+                    default:
+                        NuStrCat(loc.sp8, lbl_801A30D0);
+                        break;
+                    case 1:
+                        NuStrCat(loc.sp8, lbl_801A4DC8);
+                        break;
+                    case 2:
+                        NuStrCat(loc.sp8, lbl_801A4DD8);
+                        break;
+                    case 3:
+                        NuStrCat(loc.sp8, lbl_801A4DE8);
+                        break;
+                    case 4:
+                        NuStrCat(loc.sp8, lbl_801A4DF8);
+                        break;
+                    case 6:
+                        NuStrCat(loc.sp8, lbl_801A4E08);
+                        break;
+                    case 5:
+                        NuStrCat(loc.sp8, lbl_801A4E18);
+                        break;
+                    }
+                } else {
+                    NuStrCpy(loc.sp8, (s32)arg0->unk80);
+                }
+                NuStrCat(loc.sp8, lbl_801A4E28);
+                lbl_80407D60 = arg0->unk1A8->unk41 + 1;
+                loc.sp128 = arg0->unk188;
+                temp_r0 = fn_8002A4B0(&arg0->unk184, &loc.sp128, (s32 *)loc.sp8);
+                arg0->unk1C0 = temp_r0;
+                arg0->unk1E14 = fn_800BA740(temp_r0);
+                lbl_80407D60 = 0;
+                temp_r29 = arg0->unk1C0;
+                if (temp_r29 != 0) {
+                    for (i = 0; i < fn_8002171C(temp_r29); i++) {
+                        temp_r3 = lwi_get_inst_anim(temp_r29, i);
+                        if (temp_r3 != NULL) {
+                            *(f32 *)((s8 *)temp_r3 + 0x54) = *(f32 *)((s8 *)temp_r3 + 0x40);
+                        }
+                    }
+                }
+            }
+            if (lbl_8040AFF0 == 0) {
+                if (lbl_80408ED8 != 0) {
+                    fn_8009D5D0(lbl_801A4D20, 1, lbl_801A4EA4[0]);
+                    lbl_80408ED0 = 0;
+                    fn_800A1C70(2);
+                }
+                if (arg0->unk1A8->flags & 0x4000) {
+                    if (arg0->unk19C != -1) {
+                        LoadMiniKit(arg0->unk208, arg0->unk19C, &arg0->unk184, (u8 *)&arg0->unk188);
+                        InitMiniKit(arg0->unk208, &arg0->unk184, (u8 *)&arg0->unk188);
+                        if (lbl_8040AFF0 != 0) {
+                            goto block_126;
+                        }
+                    }
+                    fn_80141958(arg0->unk214, &arg0->unk184, (u8 *)&arg0->unk188);
+                } else {
+                    loc.sp128 = arg0->unk188;
+                    LoadCharacterScene(&arg0->unk184, &loc.sp128, arg0->unk1CC, lbl_801A4E30, arg0->unk1A8->flags & 0x80);
+                    if (lbl_8040AFF0 != 0) {
+                        goto block_126;
+                    }
+                    loc.sp128 = arg0->unk188;
+                    LoadCharacterScene(&arg0->unk184, &loc.sp128, &arg0->unk1CC[0xC], lbl_801A4E34, arg0->unk1A8->flags & 0x100);
+                    if (lbl_8040AFF0 != 0) {
+                        goto block_126;
+                    }
+                    loc.sp128 = arg0->unk188;
+                    LoadCharacterScene(&arg0->unk184, &loc.sp128, &arg0->unk1CC[0x18], lbl_801A4E38, arg0->unk1A8->flags & 0x400);
+                    if (lbl_8040AFF0 != 0) {
+                        goto block_126;
+                    }
+                    loc.sp128 = arg0->unk188;
+                    LoadCharacterScene(&arg0->unk184, &loc.sp128, &arg0->unk1CC[0x24], lbl_801A4E48, arg0->unk1A8->flags & 0x800);
+                    if (lbl_8040AFF0 != 0) {
+                        goto block_126;
+                    }
+                    loc.sp128 = arg0->unk188;
+                    LoadCharacterScene(&arg0->unk184, &loc.sp128, &arg0->unk1CC[0x30], lbl_801A4E54, arg0->unk1A8->flags & 0x2000);
+                }
+                if (lbl_8040AFF0 == 0) {
+                    if (lbl_8040AFB8 != 0 && !(arg0->unk1A8->flags & 0x1000)) {
+                        loc.sp128 = arg0->unk188;
+                        arg0->unk184 = (arg0->unk184 + 0x3F) & ~0x3F;
+                        arg0->unk1C8 = (void *)fn_8002A4B0(&arg0->unk184, &loc.sp128, lbl_801A4E68);
+                    }
+                    LoadParticleFile((struct levels_cbf60_s *)arg0);
+                    if (lbl_8040AFF0 == 0) {
+                        ((s32 (*)())(fn_8011E8D4))(arg0);
+                        if (lbl_8040AFF0 == 0) {
+                            arg0->unk2D8 = (arg0->unk1A8->flags & 0x5000) ? 1 : 0;
+                            if (arg0->unk2D8 == 0) {
+                                loc.sp128 = arg0->unk188;
+                                arg0->unk2DC = fn_80095BA0(&arg0->unk184, &loc.sp128, arg0->unk1C0);
+                            }
+                            fn_800B4758((struct levels_cbf60_s *)arg0);
+                            fn_800BA628((s32)arg0);
+                            ConfigureLevelAfterLoad((struct levels_cbf60_s *)arg0);
+                            if (arg0->unk2DC != 0) {
+                                if (arg0->unk18C > 0) {
+                                    fn_80098D48(arg0->unk2DC, lbl_803ED4E0, lbl_801DEC3C, &arg0->unk184, (u8 *)&arg0->unk188, arg0->unk1C0);
+                                }
+                                loc.sp128 = arg0->unk188;
+                                fn_80096824(arg0->unk2DC, &arg0->unk184, &loc.sp128);
+                            }
+                            fn_801056B0((struct levels_cbf60_s *)arg0);
+                            InitObstacles((struct levels_cbf60_s *)arg0);
+                            if (arg0->unk19C == 0x15) {
+                                Map_FixUpMiniKits((struct levels_cbf60_s *)arg0, &arg0->unk184, (u8 *)&arg0->unk188);
+                            }
+                            if (lbl_8040AFF0 == 0) {
+                                ((s32 (*)())(fn_800A1D44))(arg0);
+                                if (lbl_8040AFF0 == 0) {
+                                    ((s32 (*)())(LoadObjectFile))(arg0);
+                                    if (lbl_8040AFF0 == 0) {
+                                        LoadPARTFile((struct levels_cbf60_s *)arg0);
+                                        if (lbl_8040AFF0 == 0) {
+                                            arg0->unk57C = (arg0->unk1A8->flags & 0x5000) ? 1 : 0;
+                                            if (arg0->unk57C == 0) {
+                                                fn_801271A0((struct levels_cbf60_s *)arg0);
+                                                LoadForceFile((struct levels_cbf60_s *)arg0);
+                                                if (lbl_8040AFF0 != 0) {
+                                                    goto block_126;
+                                                }
+                                            }
+                                            arg0->unk2E4 = (arg0->unk1A8->flags & 0x5000) ? 1 : 0;
+                                            if (arg0->unk2E4 == 0) {
+                                                arg0->unk184 = (arg0->unk184 + 0x3F) & ~0x3F;
+                                                sprintf(loc.sp108, lbl_801A4E84);
+                                                if (lbl_804091F8 != 0) {
+                                                    sprintf(loc.sp8, lbl_801A4E88, arg0->unk1A8->unk8, lbl_801A4E98);
+                                                    temp_r3_2 = fn_8000A40C((s32 *)loc.sp8);
+                                                    if (temp_r3_2 != 0) {
+                                                        sprintf(loc.sp108, lbl_801A4E98);
+                                                        fn_8000A500(temp_r3_2);
+                                                    }
+                                                }
+                                                arg0->unk2E8 = fn_80086A04(&arg0->unk184, (u8 *)&arg0->unk188, 0x19000, arg0->unk1C0, arg0->unk1A8->unk8, arg0->unk1A8->unkC, (s32 *)loc.sp108);
+                                                arg0->unk570 = fn_8012CA84(&arg0->unk184, (u8 *)&arg0->unk188, 0x20);
+                                                GameAIScriptAddLevelSfx((struct levels_cbf60_s *)arg0, &lbl_8040AF30);
+                                                GameAIScriptAddLevelSfx((struct levels_cbf60_s *)arg0, (s32 *)(arg0->unk2E8 + 0x18));
+                                            }
+                                            if (!(arg0->unk1A8->flags & 0x5000)) {
+                                                arg0->unk574 = fn_80108AAC(&arg0->unk184, (u8 *)&arg0->unk188, arg0->unk1C0, 0x10);
+                                            }
+                                            if (lbl_8040AFF0 == 0) {
+                                                arg0->unk2E0 = fn_80095038(0x1098, &arg0->unk184, (u8 *)&arg0->unk188);
+                                                if (lbl_8040AFF0 == 0) {
+                                                    if (arg0->unk578 == 0 && !(arg0->unk1A8->flags & 0x5000)) {
+                                                        arg0->unk578 = CreateTurretSys(&arg0->unk184, (u8 *)&arg0->unk188, arg0->unk1C0);
+                                                    }
+                                                    if (lbl_8040AFF0 == 0) {
+                                                        if (arg0->unk1A8->flags & 4) {
+                                                            LoadLights((struct levels_cbf60_s *)arg0);
+                                                            temp_r3_3 = fn_80071668(arg0->unk760, lbl_80409418);
+                                                            arg0->unk764 = temp_r3_3;
+                                                            if (temp_r3_3 != -1) {
+                                                                fn_80071CC8(arg0->unk760, temp_r3_3, &arg0->unk768);
+                                                            } else {
+                                                                arg0->unk768 = 0;
+                                                            }
+                                                        } else {
+                                                            arg0->unk768 = 0;
+                                                            arg0->unk764 = -1;
+                                                        }
+                                                        if (lbl_8040AFF0 == 0) {
+                                                            if (arg0->unk57C == 0) {
+                                                                fn_80126FDC((struct levels_cbf60_s *)arg0);
+                                                                if (lbl_8040AFF0 != 0) {
+                                                                    goto block_126;
+                                                                }
+                                                            }
+                                                            if (arg0->unk18C > 0) {
+                                                                ConfigureBlupUps((struct levels_cbf60_s *)arg0, lbl_803ED4E0);
+                                                                ConfigureTubes((struct levels_cbf60_s *)arg0, lbl_803ED4E0);
+                                                                ConfigureDoorTriggers((struct levels_cbf60_s *)arg0, lbl_803ED4E0);
+                                                                ConfigureZipUps((struct levels_cbf60_s *)arg0, lbl_803ED4E0);
+                                                            }
+                                                            ConfigureRippleEffects((struct levels_cbf60_s *)arg0, lbl_803ED4E0);
+                                                            ConfigureForceSfx((struct levels_cbf60_s *)arg0, lbl_803ED4E0);
+                                                            ConfigureSfxRemove((struct levels_cbf60_s *)arg0, lbl_803ED4E0);
+                                                            if (lbl_8040AFF0 == 0) {
+                                                                if ((arg0->unk1AC != NULL && (arg0->unk1AC->flags & 1)) || (arg0->unk1A8->flags & 0x5000)) {
+                                                                    arg0->unk710 = 1;
+                                                                } else {
+                                                                    arg0->unk710 = 0;
+                                                                }
+                                                                if (arg0->unk710 == 0) {
+                                                                    ((s32 (*)())(fn_8013EF38))(arg0);
+                                                                    if (lbl_8040AFF0 != 0) {
+                                                                        goto block_126;
+                                                                    }
+                                                                }
+                                                                if (lbl_80408EF8 != 0 && (arg0->unk1AC == NULL || !(arg0->unk1AC->flags & 8))) {
+                                                                    if (lbl_80408EF4 == 0) {
+                                                                        lbl_80408EF0 = 0;
+                                                                    }
+                                                                    if (lbl_80408EEC != 0) {
+                                                                        fn_80039CA8(arg0->unk100, 1, 0xE10, lbl_80408EF8, 1);
+                                                                    } else if (lbl_80408EF0 != 0) {
+                                                                        fn_80039CA8(arg0->unk100, 2, 0xE10, lbl_80408EF8, 1);
+                                                                    } else {
+                                                                        fn_80039CA8(arg0->unk100, 0, 0xE10, lbl_80408EF8, 1);
+                                                                    }
+                                                                    if (lbl_8040AFF0 != 0) {
+                                                                        goto block_126;
+                                                                    }
+                                                                } else {
+                                                                    lbl_80408EF0 = 0;
+                                                                    lbl_80408EEC = 0;
+                                                                }
+                                                                if (!(arg0->unk1A8->flags & 0x4000)) {
+                                                                    fn_80146018((struct levels_cbf60_s *)arg0);
+                                                                    if (lbl_8040AFF0 != 0) {
+                                                                        goto block_126;
+                                                                    }
+                                                                }
+                                                                arg0->unk190 = 1;
+                                                                return;
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+block_126:
+    fn_800CBF60((struct levels_cbf60_s *)arg0);
+    NuHGobjEvalAnim((struct levelblob_s *)arg0, -1);
+}
+
+s32 AddBolt(void *, struct nuvec_s *, struct numtx_s *, f32, f32, s32, f32, f32, s32);
+void fn_8000E318(struct numtx_s *, s32);
+void fn_8000E498(struct numtx_s *, s32);
+void fn_8010388C(struct nuvec_s *, struct nuvec_s *, struct nuvec_s *, f32);
+void fn_80140918(struct nuvec_s *);
+extern s32 lbl_801A2548[];
+extern s32 lbl_801A2558[];
+extern s32 lbl_801A2568[];
+extern struct nuvec_s lbl_801D64E4[];
+extern struct nuvec_s lbl_801D64F0[];
+extern s32 lbl_804091D8;
+extern f32 lbl_8040925C;
+extern s32 lbl_80409260;
+extern s32 lbl_80409264;
+extern s32 lbl_80409268;
+extern f32 lbl_8040926C;
+extern f32 lbl_80409270;
+extern f32 lbl_80409274;
+extern s32 lbl_80409278;
+extern f32 lbl_8040927C;
+extern s32 lbl_80409280;
+extern s32 lbl_80409284;
+extern u16 lbl_8040928A;
+extern s32 lbl_8040928C;
+extern u16 lbl_8040928E;
+extern s32 lbl_80409290;
+extern u16 lbl_80409292;
+extern f32 lbl_80409294;
+extern f32 lbl_80409298;
+extern f32 lbl_8040929C;
+extern f32 lbl_804092A0;
+extern f32 lbl_804092A4;
+extern f32 lbl_804092A8;
+extern f32 lbl_804092AC;
+extern f32 lbl_804092B0;
+extern f32 lbl_804092B4;
+extern f32 lbl_804092B8;
+
+struct c04c4_trig_s {
+    u8 pad0[0x28];
+    f32 unk28;
+};
+
+struct c04c4_bolt_s {
+    u8 pad0[0xE6];
+    s8 unkE6;
+    u8 padE7[0x110 - 0xE7];
+};
+
+struct c04c4_state_s {
+    struct c04c4_trig_s *trig0; /* 0x00 */
+    struct c04c4_trig_s *trig1; /* 0x04 */
+    struct c04c4_trig_s *trig2; /* 0x08 */
+    void *unk0C;                /* 0x0C */
+    struct c04c4_trig_s *trig10;/* 0x10 */
+    void *unk14;                /* 0x14 */
+    void *unk18;                /* 0x18 */
+    struct nuhspecial_s spec1C; /* 0x1C (lbl_802DA6F4) */
+    u8 pad28[0x10];             /* 0x28 */
+    u8 *unk38;                  /* 0x38 */
+    u8 pad3C[0x10];             /* 0x3C */
+    struct nuvec_s pos;         /* 0x4C (lbl_802DA724) */
+    s32 rotX;                   /* 0x58 */
+    s32 rotY;                   /* 0x5C */
+    s32 unk60;                  /* 0x60 */
+    s32 angX;                   /* 0x64 */
+    s32 angY;                   /* 0x68 */
+    f32 timer;                  /* 0x6C */
+    f32 bobTimer;               /* 0x70 */
+    s8 gunSide;                 /* 0x74 */
+    s8 state;                   /* 0x75 */
+};
+
+#define C04C4_ST (*(struct c04c4_state_s *)lbl_802DA6D8)
+#define C04C4_DEG_TO_ANG(d) ((s32)((d) * 182.04444885253906f))
+#define C04C4_RAD_TO_ANG(r) ((s32)((r) * 10430.3779296875f))
+
+void fn_800C04C4(void) {
+    struct nuvec_s sp8;
+    struct nuvec_s sp18;
+    struct nuvec_s sp28;
+    struct nuvec_s sp38;
+    struct nuvec_s sp48;
+    struct numtx_s sp58;
+    struct numtx_s *mtx;
+    f32 bestDist = 3.4028234663852886e38f;
+    u8 *bestPlayer = NULL;
+    s32 hasTarget;
+    s32 aimY;
+    s32 aimX;
+    f32 f9;
+    f32 dist;
+    s32 i;
+
+    if (C04C4_ST.trig2 != NULL && C04C4_ST.trig2->unk28 == 1.0f) {
+        fn_800C0438();
+        C04C4_ST.trig2->unk28 = 0.0f;
+    }
+    mtx = (struct numtx_s *)fn_800133FC((s32 *)&C04C4_ST.spec1C);
+    sp38.z = lbl_8040925C;
+    sp38.x = 0.0f;
+    sp38.y = 0.0f;
+    NuVecRotateX(&sp38, &sp38, C04C4_ST.angX);
+    NuVecRotateY(&sp38, &sp38, C04C4_ST.angY);
+    NuVecAdd(&sp38, &sp38, &lbl_801D64E4[0]);
+    C04C4_ST.bobTimer += lbl_80408E9C;
+    f9 = (C04C4_ST.bobTimer * 360.0f) / lbl_804092B0;
+    f9 = (NuSinApprox(C04C4_DEG_TO_ANG(f9)) + 1.0f) * 0.5f;
+    sp38.y += lbl_804092A8 * f9;
+    f9 = (C04C4_ST.bobTimer * 360.0f) / lbl_804092B4;
+    f9 = (NuSinApprox(C04C4_DEG_TO_ANG(f9)) + 1.0f) * 0.5f;
+    sp38.z += lbl_804092AC * f9;
+    if (C04C4_ST.trig10 != NULL && C04C4_ST.trig10->unk28 > 0.0f) {
+        fn_80013200((s32 *)&C04C4_ST.spec1C, 1);
+    }
+    if (C04C4_ST.state != 0) {
+        fn_8006DCD4(lbl_801A2548, (s32)&C04C4_ST.pos);
+    }
+    switch (C04C4_ST.state) {
+    case 0:
+        if (C04C4_ST.trig0->unk28 > 0.0f) {
+            s32 obs;
+            C04C4_ST.timer = 0.0f;
+            C04C4_ST.state = 1;
+            obs = FindObstacle((s32)lbl_80409410, lbl_801A2558);
+            if (obs != 0) {
+                fn_80107A6C(obs, 0);
+            }
+        }
+        C04C4_ST.pos = lbl_801D64E4[0];
+        C04C4_ST.pos.y = lbl_8040927C;
+        C04C4_ST.rotX = lbl_80409280;
+        C04C4_ST.rotY = lbl_80409284;
+        C04C4_ST.angX = lbl_80409260;
+        C04C4_ST.angY = lbl_80409264;
+        break;
+    case 1:
+        C04C4_ST.timer += lbl_80408E9C;
+        if (C04C4_ST.timer < lbl_80409294) {
+            f9 = C04C4_ST.timer / lbl_80409294;
+            f9 = (f9 * 180.0f) - 90.0f;
+            f9 = (NuSinApprox(C04C4_DEG_TO_ANG(f9)) + 1.0f) * 0.5f;
+        } else {
+            f9 = 1.0f;
+            C04C4_ST.timer = 0.0f;
+            C04C4_ST.state = 2;
+        }
+        C04C4_ST.pos.y = sp38.y * f9 + lbl_8040927C * (1.0f - f9);
+        break;
+    case 2:
+        C04C4_ST.timer += lbl_80408E9C;
+        if (C04C4_ST.timer < lbl_80409298) {
+            C04C4_ST.rotX = SeekRot((u16)C04C4_ST.rotX, lbl_8040928A, C04C4_ST.timer);
+        } else {
+            C04C4_ST.rotX = SeekRot((u16)C04C4_ST.rotX, lbl_8040928A, lbl_80409298);
+            C04C4_ST.timer = 0.0f;
+            C04C4_ST.state = 3;
+        }
+        break;
+    case 3:
+        C04C4_ST.timer += lbl_80408E9C;
+        if (C04C4_ST.timer < lbl_8040929C) {
+            C04C4_ST.rotY = SeekRot((u16)C04C4_ST.rotY, lbl_8040928E, C04C4_ST.timer);
+        } else {
+            C04C4_ST.rotY = SeekRot((u16)C04C4_ST.rotY, lbl_8040928E, lbl_8040929C);
+            C04C4_ST.timer = 0.0f;
+            C04C4_ST.state = 4;
+        }
+        C04C4_ST.rotX = SeekRot((u16)C04C4_ST.rotX, lbl_8040928A, lbl_80409298);
+        break;
+    case 4:
+        C04C4_ST.timer += lbl_80408E9C;
+        if (C04C4_ST.timer < lbl_80409294) {
+            f9 = C04C4_ST.timer / lbl_80409294;
+            f9 = (f9 * 180.0f) - 90.0f;
+            f9 = (NuSinApprox(C04C4_DEG_TO_ANG(f9)) + 1.0f) * 0.5f;
+        } else {
+            f9 = 1.0f;
+            C04C4_ST.timer = 0.0f;
+            C04C4_ST.state = 5;
+        }
+        C04C4_ST.pos.x = sp38.x * f9 + lbl_801D64E4[0].x * (1.0f - f9);
+        C04C4_ST.pos.z = sp38.z * f9 + lbl_801D64E4[0].z * (1.0f - f9);
+        C04C4_ST.rotX = SeekRot((u16)C04C4_ST.rotX, lbl_80409292, lbl_80409298);
+        C04C4_ST.rotY = SeekRot((u16)C04C4_ST.rotY, lbl_8040928E, lbl_8040929C);
+        break;
+    case 5:
+        hasTarget = 0;
+        if (C04C4_ST.unk38 != NULL) {
+            hasTarget = 1;
+            sp48 = *(struct nuvec_s *)fn_80013380((s32)(C04C4_ST.unk38 + 0x18));
+            sp48.y += lbl_804092B8;
+        } else if (C04C4_ST.trig1->unk28 == 1.0f) {
+            for (i = 0; i < 8; i++) {
+                u8 *pl = (u8 *)gPlayer1Pointer[i];
+                if (pl != NULL && ((*(s32 *)(pl + 0x20C) & 0x80080000) == 0x80080000) && !(*(s32 *)(*(u8 **)(pl + 0x64) + 4) & 0x800000)) {
+                    dist = fn_8000CD08((s32)(pl + 0x90), (s32)&mtx->_30, &sp8);
+                    if (dist < bestDist) {
+                        bestPlayer = (u8 *)gPlayer1Pointer[i];
+                        bestDist = dist;
+                    }
+                }
+            }
+            if (bestPlayer != NULL) {
+                hasTarget = 1;
+                sp48.x = *(f32 *)(bestPlayer + 0x90);
+                sp48.y = *(f32 *)(bestPlayer + 0x220) + 0.1f;
+                sp48.z = *(f32 *)(bestPlayer + 0x98);
+            }
+        }
+        C04C4_ST.angX = lbl_80409260;
+        if (hasTarget != 0) {
+            f9 = sp48.z - lbl_801D64E4[0].z;
+            if (f9 > 2.5f) {
+                f9 = 2.5f;
+            } else if (f9 < -2.5f) {
+                f9 = -2.5f;
+            }
+            f9 /= 2.5f;
+            C04C4_ST.angY = lbl_80409264 + C04C4_DEG_TO_ANG(lbl_804092A0 * f9);
+            sp28.x = 0.0f;
+            sp28.y = -lbl_801D64F0[0].y;
+            sp28.z = -lbl_801D64F0[0].z;
+            NuVecMtxRotate(&sp28, &sp28, mtx);
+            NuVecAdd(&sp28, &sp28, &sp48);
+            NuVecSub(&sp8, &sp28, &C04C4_ST.pos);
+            aimY = C04C4_RAD_TO_ANG(NuAtan2(sp8.x, sp8.z));
+            dist = NuFsqrt(sp8.x * sp8.x + sp8.z * sp8.z);
+            aimX = C04C4_RAD_TO_ANG(NuAtan2(-sp8.y, dist));
+            C04C4_ST.timer += lbl_80408E9C;
+            if (C04C4_ST.timer > lbl_80409274) {
+                C04C4_ST.timer = 0.0f;
+                for (i = 0; i < 2; i++) {
+                    s32 boltIdx;
+                    sp58 = *mtx;
+                    NuVecMtxTransform(&sp18, &lbl_801D64F0[C04C4_ST.gunSide], mtx);
+                    if (i == 0) {
+                        dist = NuVecDist(&sp18, &sp48, NULL);
+                    }
+                    fn_8000E498(&sp58, C04C4_RAD_TO_ANG(NuAtan2(-lbl_801D64F0[C04C4_ST.gunSide].x, dist)));
+                    lbl_804091D8 = 1;
+                    boltIdx = AddBolt(NULL, &sp18, &sp58, lbl_8040926C, lbl_80409270, lbl_80409268, 0.0f, 0.0f, 0x78);
+                    if (boltIdx != -1) {
+                        ((struct c04c4_bolt_s *)lbl_803E8690)[boltIdx].unkE6 = 0x34;
+                    }
+                    C04C4_ST.gunSide = (C04C4_ST.gunSide == 0);
+                    if (lbl_80409278 == 0) {
+                        break;
+                    }
+                }
+                fn_8006DCD4(lbl_801A2568, (s32)&sp18);
+            }
+        } else {
+            aimY = lbl_8040928C;
+            C04C4_ST.angY = lbl_80409264;
+            aimX = lbl_80409290;
+        }
+        fn_8010388C(&C04C4_ST.pos, &C04C4_ST.pos, &sp38, lbl_804092A4);
+        C04C4_ST.rotX = SeekRot((u16)C04C4_ST.rotX, (u16)aimX, lbl_804092A4);
+        C04C4_ST.rotY = SeekRot((u16)C04C4_ST.rotY, (u16)aimY, lbl_804092A4);
+        break;
+    }
+    fn_8000DC80(mtx, &C04C4_ST.pos);
+    fn_8000E498(mtx, C04C4_ST.rotY);
+    fn_8000E318(mtx, C04C4_ST.rotX);
+    if (fn_800130F4((s32 *)&C04C4_ST.spec1C) != 0) {
+        fn_80140918((struct nuvec_s *)&mtx->_30);
+    }
 }

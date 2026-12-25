@@ -310,17 +310,6 @@ s32 fn_8002A4B0(s32 *, s32 *, s8 *);
 extern s32 lbl_80408F8C;
 extern s32 lbl_80408FE0;
 extern s32 lbl_80409C70;
-extern s8 str_Extension_Gsc2[];
-extern s8 str_Path_Legal[];
-extern s8 str_Path_LegalCubeDanish[];
-extern s8 str_Path_LegalCubeDutch[];
-extern s8 str_Path_LegalCubeEnglish[];
-extern s8 str_Path_LegalCubeFrench[];
-extern s8 str_Path_LegalCubeItalian[];
-extern s8 str_Path_LegalCubeJap[];
-extern s8 str_Path_LegalCubeSpanish[];
-extern s8 str_Path_LegalCubeUS[];
-extern s8 str_Path_StuffDir[];
 typedef struct { s32 w[16]; } PodStruct40;
 typedef struct PodStartState {
     u8 pad[0xB000];
@@ -1016,63 +1005,254 @@ void fn_8014BFEC(s32 *arg0, void *arg1, void *arg2) {
 
     temp_r29 = lbl_80408F8C;
     sp10C = temp_r29 + 0xFFC00000;
-    NuStrCpy(sp8, str_Path_StuffDir);
+    NuStrCpy(sp8, "stuff\\");
     if ((s32) lbl_80408FE0 != 0) {
-        NuStrCat(sp8, str_Path_Legal);
+        NuStrCat(sp8, "legal");
     } else {
         temp_r31 = lbl_8040B100;
         switch (temp_r31) {                         /* irregular */
         default:
-            NuStrCat(sp8, str_Path_LegalCubeUS);
+            NuStrCat(sp8, "legal_CUBE_US");
             break;
         case 1:
-            NuStrCat(sp8, str_Path_LegalCubeFrench);
+            NuStrCat(sp8, "legal_CUBE_french");
             lbl_80409C70 = temp_r31;
             break;
         case 2:
-            NuStrCat(sp8, str_Path_LegalCubeEnglish);
+            NuStrCat(sp8, "legal_CUBE_english");
             lbl_80409C70 = temp_r31;
             break;
         case 3:
-            NuStrCat(sp8, str_Path_LegalCubeItalian);
+            NuStrCat(sp8, "legal_CUBE_italian");
             break;
         case 4:
-            NuStrCat(sp8, str_Path_LegalCubeSpanish);
+            NuStrCat(sp8, "legal_CUBE_spanish");
             break;
         case 5:
-            NuStrCat(sp8, str_Path_LegalCubeDanish);
+            NuStrCat(sp8, "legal_CUBE_danish");
             break;
         case 6:
-            NuStrCat(sp8, str_Path_LegalCubeDutch);
+            NuStrCat(sp8, "legal_CUBE_dutch");
             break;
         case 7:
-            NuStrCat(sp8, str_Path_LegalCubeJap);
+            NuStrCat(sp8, "legal_CUBE_jap");
             break;
         }
     }
-    NuStrCat(sp8, str_Extension_Gsc2);
+    NuStrCat(sp8, ".gsc");
     sp108 = temp_r29;
     *arg0 = fn_8002A4B0(&sp10C, &sp108, sp8);
     memset(arg1, 0, 0xC);
     temp_r3 = *arg0;
     if (temp_r3 != 0) {
-        NuSpecialFind(temp_r3, arg1, (s32 *) str_Path_Legal, 1);
+        NuSpecialFind(temp_r3, arg1, (s32 *) "legal", 1);
         if (fn_800130F4(arg1) != 0) {
             *(PodStruct40 *) arg2 = *(PodStruct40 *) fn_800133FC(arg1);
         }
     }
 }
 
-/* Retail .rodata 0x801AFA28..0x801AFDBC (stripped/unmatched pool). */
-static const u32 unk_801AFA28[62] = {
-    0x73747566, 0x665C0000, 0x6C656761, 0x6C000000, 0x6C656761, 0x6C5F4355, 0x42455F55, 0x53000000,
-    0x6C656761, 0x6C5F4355, 0x42455F66, 0x72656E63, 0x68000000, 0x6C656761, 0x6C5F4355, 0x42455F65,
-    0x6E676C69, 0x73680000, 0x6C656761, 0x6C5F4355, 0x42455F69, 0x74616C69, 0x616E0000, 0x6C656761,
-    0x6C5F4355, 0x42455F73, 0x70616E69, 0x73680000, 0x6C656761, 0x6C5F4355, 0x42455F64, 0x616E6973,
-    0x68000000, 0x6C656761, 0x6C5F4355, 0x42455F64, 0x75746368, 0, 0x6C656761, 0x6C5F4355,
-    0x42455F6A, 0x61700000, 0x2E677363, 0, 0x73747566, 0x665C6C65, 0x676F2E69, 0x636F0000,
-    0x73747566, 0x665C6C65, 0x676F5F66, 0x6F6E745F, 0x30360000, 0, 0x3F000000, 0x3F19999A,
-    0x40400000, 0x3F800000, 0x3DCCCCCD, 0x3FE66666, 0x3E4CCCCD, 0x43000000,
-};
+static const char str_Path_LegoIco[] = "stuff\\lego.ico";
+static const char str_Path_LegoFont06[] = "stuff\\lego_font_06";
 
 extern void *memset(void *, s32, u32);
+
+void AXFXSetHooks(s32, s32, f32);
+s32 Menu_Open(s32, s32, s32);
+s32 NuCameraCalcFrustrumPlanes(void *);
+s32 NuRndrFootPrints(s32);
+s32 fn_800272A0(void *, void *, f32);
+s32 fn_800274BC(s32);
+s32 fn_80027564(void);
+void fn_8002A3A8(s32);
+s32 fn_80042E20(s32 *, s32);
+s32 fn_80044D4C(void);
+s32 fn_80076B94(s32);
+s32 fn_8007AC0C(void);
+s32 fn_8009D000(void);
+s32 fn_8009D0AC(void);
+s32 fn_8009D238(s32);
+s32 fn_8009D414(void);
+s32 fn_800A1BD4(void);
+s32 fn_800B203C(s32 *);
+s32 fn_800B9974(void *);
+s32 fn_800E2944(void);
+s32 fn_800E3300(s32 *, s32 *, s32 *);
+void *memset();
+extern s32 gMenuDepth;
+struct pod_mtx64_s {
+    s32 w[16];
+};
+struct pod_spec12_s {
+    s32 a, b, c;
+};
+struct pod_e8394_s {
+    s32 a, b;
+    f32 unk8;
+};
+extern struct pod_mtx64_s lbl_801B0F08;
+extern s32 lbl_803D9A58[];
+extern struct pod_e8394_s lbl_803E8394;
+extern s32 lbl_80408210;
+extern s32 lbl_804086E8;
+extern s32 lbl_80408C50;
+extern s32 lbl_80408C54;
+extern s32 lbl_80408E64;
+extern f32 lbl_80408E98;
+extern s32 lbl_80408F6C;
+extern s32 lbl_80408F70;
+extern void *lbl_80409128;
+extern s32 lbl_80409C58;
+extern f32 lbl_80409C5C;
+extern s32 lbl_8040AF10;
+extern void *lbl_8040AF5C;
+
+void fn_8014C20C(void) {
+    struct pod_spec12_s sp8;
+    struct pod_mtx64_s sp18;
+    s32 sp58;
+    f32 var_f30;
+    f32 var_f31;
+    f32 temp_f11;
+    f32 temp_f0;
+    s32 temp_r3;
+    s32 var_r31;
+    void *temp_r23;
+
+    var_f31 = 0.0f;
+    sp58 = 0;
+    memset(&sp8, 0, 0xCU);
+    fn_800E3300((s32 *)str_Path_LegoFont06, &lbl_80408F6C, &lbl_80408F70);
+    *(struct pod_mtx64_s *)lbl_8040AF5C = lbl_801B0F08;
+    NuCameraCalcFrustrumPlanes(lbl_8040AF5C);
+    temp_r23 = lbl_80409410;
+    lbl_80409128 = NULL;
+    lbl_80409410 = NULL;
+    lbl_80408E9C = lbl_80408E98;
+    var_f30 = 0.0f;
+    lbl_80408C50 = 3;
+    var_r31 = 0;
+    lbl_80408C54 = 0;
+    do {
+        fn_800A1BD4();
+        fn_8007AC0C();
+        NuCameraCalcFrustrumPlanes(lbl_8040AF5C);
+        switch (var_r31) {
+        case 0:
+            if (lbl_80408FE0 == 0) {
+                fn_800E2944();
+                if (lbl_80408E64 != 0) {
+                    lbl_80408F6C = (lbl_80408F6C + 0x3F) & ~0x3F;
+                    temp_r3 = fn_80042E20((s32 *)str_Path_LegoIco, lbl_80408F6C);
+                    lbl_80408F6C += temp_r3;
+                    lbl_80408C50 = (temp_r3 + 0x3FF) / 0x400 + 7;
+                    lbl_80408C54 = 2;
+                }
+                var_r31 = 1;
+            } else {
+                fn_800E2944();
+                if (lbl_80408E64 != 0) {
+                    lbl_80408F6C = (lbl_80408F6C + 0x3F) & ~0x3F;
+                    temp_r3 = fn_80042E20((s32 *)str_Path_LegoIco, lbl_80408F6C);
+                    lbl_80408F6C += temp_r3;
+                    lbl_80408C50 = (temp_r3 + 0x3FF) / 0x400 + 7;
+                    lbl_80408C54 = 2;
+                }
+                var_r31 = 2;
+                fn_8014BFEC(&sp58, &sp8, &sp18);
+            }
+            var_f30 = 0.0f;
+            break;
+        case 1:
+            if (lbl_80409C58 == 0) {
+                if (lbl_80408210 == 1) {
+                    lbl_80409C58 = 1;
+                    Menu_Open(0x3FA, 0, -1);
+                }
+            } else if (gMenuDepth != 0) {
+                fn_800B203C(lbl_803D9A58);
+            } else {
+                var_r31 = 2;
+                fn_8014BFEC(&sp58, &sp8, &sp18);
+                var_f30 = 0.0f;
+            }
+            break;
+        case 2:
+            temp_f11 = var_f30;
+            var_f30 += lbl_80408E9C;
+            if (var_f30 < 0.5f) {
+                var_f31 = 2.0f * var_f30;
+            } else {
+                temp_f0 = lbl_80409C5C - 0.5f;
+                if (var_f30 < temp_f0) {
+                    if (temp_f11 < 0.6f && var_f30 >= 0.6f) {
+                        fn_8009D000();
+                        var_f30 = lbl_80409C5C - 0.6f;
+                        var_f30 -= 3.0f;
+                        if (var_f30 < 0.6f) {
+                            var_f30 = 0.6f;
+                        }
+                    }
+                    var_f31 = 1.0f;
+                } else if (var_f30 < lbl_80409C5C) {
+                    var_f31 = 1.0f - (2.0f * (var_f30 - temp_f0));
+                } else if (var_f30 < (lbl_80409C5C + 0.1f)) {
+                    var_f31 = 0.0f;
+                } else if (fn_8009D414() == 0) {
+                    if (sp58 != 0) {
+                        fn_8002A3A8(sp58);
+                    }
+                    var_r31 = 3;
+                    var_f30 = 0.0f;
+                }
+            }
+            break;
+        case 3:
+            var_f30 += lbl_80408E9C;
+            if (var_f30 >= 1.8f) {
+                var_r31 = 4;
+            }
+            break;
+        }
+        fn_800B9974(&lbl_803E8394);
+        lbl_8040AF10 = NuFmod(lbl_803E8394.unk8, 0.2f) < 0.1f;
+        if (lbl_804086E8 == 0) {
+            fn_80044D4C();
+        }
+        if (fn_800274BC(-1) != 0) {
+            AXFXSetHooks(0xB00, 0, 1.0f);
+            fn_8007BF24();
+            switch (var_r31) {
+            case 2:
+                if (sp58 != 0 && fn_800130F4(&sp8) != 0 && var_f31 > 0.0f) {
+                    fn_800272A0(&sp8, &sp18, var_f31);
+                }
+                break;
+            case 1:
+                fn_80076B94(0);
+                break;
+            case 3:
+            case 4:
+                var_f31 = 2.0f * var_f30;
+                if (var_f31 > 1.0f) {
+                    var_f31 = 1.0f;
+                }
+                fn_8014BEB0((u32)(s32)(var_f31 * 128.0f));
+                break;
+            }
+            fn_80027564();
+        }
+        NuRndrFootPrints(-1);
+        fn_8009D238(0x78);
+    } while (var_r31 != 4);
+    fn_8009D0AC();
+    while (fn_8009D414() != 0) {
+        AXFXSetHooks(0xB00, 0, 1.0f);
+        fn_8007BF24();
+        fn_800274BC(-1);
+        fn_8014BEB0(0x80U);
+        fn_80027564();
+        NuRndrFootPrints(-1);
+    }
+    lbl_80409410 = temp_r23;
+}
