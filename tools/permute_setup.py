@@ -16,6 +16,10 @@ The directory holds:
     settings.toml  func_name, compiler_type, objdump_command and [weight_overrides]
     permute.json   function, unit and provenance for permute_objdump.py
 
+`--run` compiles and scores inside the permuter's workers (tools/permuter_shim) instead of
+starting compile.sh and permute_objdump.py for every candidate. The permuter itself already
+cuts every other non-inline function down to its prototype.
+
 The permuter's own objdump scorer compares relocation symbol names and every
 function in the object, so it cannot agree with verify_fn. `objdump_command`
 therefore runs `permute_objdump.py`, which renders rows the strict verifier
@@ -71,6 +75,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import prodg_cc  # noqa: E402
 import score_fn  # noqa: E402
 import shared_work  # noqa: E402
 import verify_fn as vf  # noqa: E402
@@ -221,6 +226,27 @@ def fast_compile_agrees(out: Path, source: Path) -> bool:
                               capture_output=True, text=True)
         err = score_fn.compile_source(source, b, "prodg", [])
         return fast.returncode == 0 and not err and a.read_bytes() == b.read_bytes()
+
+
+def compile_in_process(source: Path, obj: Path) -> None:
+    """compile.sh's stages on preprocessed SOURCE; raises prodg_cc.CompileError."""
+    build = ROOT / "build"
+    opt = [f for f in score_fn.PRODG_FLAGS if f.startswith("-O")]
+    prodg_cc.compile_preprocessed(
+        source, obj.with_suffix(".s"), obj,
+        [str(build / "tools" / "wibo"), str(build / "compilers" / score_fn.PRODG_VERSION / "cc1.exe")],
+        build / "binutils" / "powerpc-eabi-as", build / "tools" / "dtk_patched", opt, ["-mgekko"], base_dir=ROOT)
+
+
+def in_process_agrees(source: Path) -> bool:
+    """True when compile_in_process and score_fn.py give identical objects for SOURCE."""
+    with tempfile.TemporaryDirectory(prefix="permute_cmp_") as tmp:
+        a, b = Path(tmp) / "direct.o", Path(tmp) / "score.o"
+        try:
+            compile_in_process(source, a)
+        except prodg_cc.CompileError:
+            return False
+        return not score_fn.compile_source(source, b, "prodg", []) and a.read_bytes() == b.read_bytes()
 
 
 def settings_toml(func_name: str, directory: Path) -> str:
@@ -467,6 +493,7 @@ def setup(name: str, out: Path, source: Path | None, compiled_symbol: str | None
     meta = {"name": name, "compiled_symbol": compiled_symbol, "unit": unit,
             "target_object": str(target.relative_to(ROOT)), "base_source": provenance,
             "focus_regions": regions, "focus": focus_kind, "fast_compile": fast,
+            "in_process": in_process_agrees(plain),
             "m2c_names": m2c_names(text, compiled_symbol or name)}
     (out / "permute.json").write_text(json.dumps(meta, indent=2) + "\n")
     return meta
@@ -508,7 +535,7 @@ def warnings(rep: dict, meta: dict) -> list[str]:
     if not meta.get("focus_regions") and rep.get("verdict") != "MATCH":
         out.append("no /* permute: begin|lineswap */ focus: whole-function randomization; mark the "
                    "differing region to narrow the search")
-    if not meta.get("fast_compile", True):
+    if not meta.get("fast_compile", True) and not meta.get("in_process"):
         out.append("fast compile.sh disagreed with score_fn.py on the base; using the slower score_fn wrapper")
     return out
 

@@ -521,8 +521,14 @@ def main(argv=None) -> int:
                                        jobs=args.jobs, limit=args.limit, max_changes=args.max_changes,
                                        max_error_run=args.max_error_run)
             else:
-                result = search(args.name, text, scorer, jobs=args.jobs, limit=args.limit,
-                                max_changes=args.max_changes, log=print, max_error_run=args.max_error_run)
+                def fast_scorer(variant, index):
+                    return osr.score_source(args.name, variant, extra, Path(tmp), index, source="variant_search",
+                                            workers=workers, reduce=True)
+
+                def run(score):
+                    return search(args.name, text, score, jobs=args.jobs, limit=args.limit,
+                                  max_changes=args.max_changes, log=print, max_error_run=args.max_error_run)
+                result = osr.search_confirmed(run, fast_scorer, scorer)
         except VariantError as e:
             print(f"error: {e}", file=sys.stderr)
             return 2

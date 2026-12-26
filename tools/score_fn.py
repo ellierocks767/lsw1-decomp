@@ -162,8 +162,11 @@ def unit_mw_settings(source: Path, ninja: Path | None = None) -> tuple[str, list
     return None
 
 
+STAGE_TIMEOUT: float | None = None  # seconds per SDK stage; sweep.py's workers set it
+
+
 def run(cmd: list[str]) -> str:
-    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=STAGE_TIMEOUT)
     if r.returncode == 0:
         return ""
     return error_tail((r.stdout + r.stderr).strip())
@@ -173,14 +176,34 @@ def run(cmd: list[str]) -> str:
 TMP_DIR = re.compile(r"(?:\b[A-Za-z]:)?[^\s:'\"`]*?score_fn_[A-Za-z0-9_]+[/\\]")
 
 
-def error_tail(out: str) -> str:
+ERROR_TAIL = 1500
+
+
+def error_lines(out: str) -> str:
     # A unit's warnings can bury the error past the tail kept here; report errors first.
     # The temporary directory goes before the cut, which could otherwise split its name.
     out = TMP_DIR.sub("", out)
     errors = [ln for ln in out.splitlines() if ": warning:" not in ln and "In function" not in ln]
-    text = "\n".join(errors) or out
-    tail = text[-1500:]
-    if len(text) > 1500 and "\n" in tail:  # whole lines only: no `cn.c:374` fragments
+    return "\n".join(errors) or out
+
+
+def known_error(reducer) -> str:
+    """A reduced compile's diagnostics when they read as the full unit's would. The full text
+    can add an "At top level" line, so one near the cut in error_tail is left to it."""
+    text = error_lines(reducer.error.strip()) if reducer and reducer.error else ""
+    return text if len(text) < ERROR_TAIL - 100 else ""
+
+
+def same_errors(reduced: str, full: str) -> bool:
+    """The same diagnostics; warnings elsewhere in the unit decide the "At top level" lines."""
+    a, b = ([ln for ln in text.splitlines() if "At top level" not in ln] for text in (reduced, full))
+    return a == b
+
+
+def error_tail(out: str) -> str:
+    text = error_lines(out)
+    tail = text[-ERROR_TAIL:]
+    if len(text) > ERROR_TAIL and "\n" in tail:  # whole lines only: no `cn.c:374` fragments
         tail = tail[tail.index("\n") + 1:]
     return tail or "failed"
 
@@ -208,6 +231,28 @@ def compile_source(source: Path, out: Path, compiler: str, extra: list[str],
     err = run([str(BUILD / "tools" / "wibo"), str(BUILD / "compilers" / "GC" / MW_VERSION / "mwcceppc.exe"),
                *MW_FLAGS, *([] if "-I-" in MW_FLAGS else ["-I-"]), *inc, "-c", str(source), "-o", str(raw)])
     return err or run([str(BUILD / "tools" / "dtk_patched"), "elf", "fixup", str(raw), str(out)])
+
+
+def reduced_compile(reducer, text: str, symbol: str, source: Path, obj: Path, extra: list[str]) -> str | None:
+    """fast_unit.Reducer.compile with this tool's ProDG toolchain and flags."""
+    wibo, version = str(BUILD / "tools" / "wibo"), BUILD / "compilers" / PRODG_VERSION
+    tools = prodg_cc.Toolchain([wibo, str(version / "CPP.exe")], [wibo, str(version / "cc1.exe")],
+                               BUILD / "binutils" / "powerpc-eabi-as", BUILD / "tools" / "dtk_patched", ROOT)
+    return reducer.compile(text, symbol, [*PRODG_FLAGS, *extra], source, obj, tools)
+
+
+def reports_agree(reduced: tuple | None, full: tuple | None) -> bool:
+    """Whether a reduced compile's (exit code, report, codegen hash) stands for the full unit's.
+
+    A full match can rest on whole-unit proof a reduced object cannot give, so when both have
+    every instruction right only the code must agree; those are always scored in full."""
+    if not reduced or not full:
+        return False
+    if reduced[2] is None or reduced[2] != full[2]:
+        return False
+    if reduced[0] != vf.EXIT_MISMATCH and full[0] != vf.EXIT_MISMATCH:
+        return True
+    return reduced[0] == full[0] and reduced[1]["verdict"] == full[1]["verdict"] and score(reduced[1]) == score(full[1])
 
 
 def timer_suffix(timing: Path = ROOT / "work" / "sprint_timing.json") -> str:
@@ -518,7 +563,7 @@ def _compact_diff(name: str, compiled_symbol: str | None, target: Path,
     return compact.format_summary(summary), None
 
 
-def main(argv=None, *, load_symbols=None) -> int:
+def main(argv=None, *, load_symbols=None, reducer=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("name", help="retail function name in symbols.txt")
@@ -582,7 +627,6 @@ def main(argv=None, *, load_symbols=None) -> int:
               "Run: bash tools/bootstrap.sh", file=sys.stderr)
         return vf.EXIT_ERROR
     started = time.monotonic()
-    codegen = None
     log = not args.no_bench and not args.compile_only
     phases: dict[str, float] = {}
     with tempfile.TemporaryDirectory(prefix="score_fn_") as tmp:
@@ -600,41 +644,85 @@ def main(argv=None, *, load_symbols=None) -> int:
             src_hash = None
         attempt = {"src": src_hash, "compiler": args.compiler, "queue": not args.no_queue,
                    "phases": phases}
+        text = replaced
+        if reducer and args.compiler == "prodg" and not (args.o or args.apply or args.diagnostics_dir
+                                                         or args.cc1_native or args.diff or args.diff_json):
+            text = text if text is not None else source.read_text()
+        else:
+            reducer = None
+        symbol = args.compiled_symbol or args.name
+
+        def verified(path: Path):
+            """(exit code, JSON report, codegen hash, report, target, mine, target path) for PATH."""
+            t_verify = time.monotonic()
+            try:
+                report, target, mine, _, _, target_path, _, _ = vf.verify(argparse.Namespace(
+                    name=args.name, compiled_symbol=args.compiled_symbol, object=path,
+                    unit=None, target_object=reducer.targets.get(args.name) if reducer else None,
+                    no_dol=False, dol=None, quiet=True), load_symbols=load_symbols)
+                if reducer:
+                    reducer.targets[args.name] = target_path
+            finally:
+                phases["verify"] = round(phases.get("verify", 0) + time.monotonic() - t_verify, 3)
+            return (vf.verification_exit_code(report, strict_symbols=True), vf.report_data(report),
+                    codegen_hash(path, symbol) if log or reducer else None, report, target, mine, target_path)
+
+        result = reduced = key = same = None
         t_compile = time.monotonic()
-        err = compile_source(source, obj, args.compiler, extra,
-                             args.diagnostics_dir.resolve() if args.diagnostics_dir else None,
-                             args.cc1_native.resolve() if args.cc1_native else None)
-        phases["compile"] = round(time.monotonic() - t_compile, 3)
-        if err:
-            print(f"error: compile failed\n{err}", file=sys.stderr)
-            if args.apply:
-                print(f"not applied to {args.source}: the candidate does not compile", file=sys.stderr)
-            if log:
-                bench_note(args.name, "ERROR", seconds=time.monotonic() - started, error=error_class(err),
-                           stage="compile", **attempt)
-            return vf.EXIT_ERROR
-        if args.compile_only:
-            return 0
-        codegen = codegen_hash(obj, args.compiled_symbol or args.name) if log else None
-        t_verify = time.monotonic()
-        try:
-            verify_args = argparse.Namespace(
-                name=args.name, compiled_symbol=args.compiled_symbol, object=obj,
-                unit=None, target_object=None, no_dol=False, dol=None, quiet=True)
-            report, target, mine, _, _, target_path, _, _ = vf.verify(verify_args, load_symbols=load_symbols)
-        except vf.VERIFY_ERRORS as exc:
-            print(f"error: {exc}", file=sys.stderr)
-            if args.apply:
-                print(f"not applied to {args.source}: the verifier returned ERROR", file=sys.stderr)
-            if log:
-                phases["verify"] = round(time.monotonic() - t_verify, 3)
-                bench_note(args.name, "ERROR", seconds=time.monotonic() - started, codegen=codegen,
-                           error=error_class("verify: " + str(exc)), stage="verify", **attempt)
-            return vf.EXIT_ERROR
-        phases["verify"] = round(time.monotonic() - t_verify, 3)
+        if reducer:
+            small = Path(tmp) / "reduced.o"
+            key = reduced_compile(reducer, text, symbol, source, small, extra)
+            phases["compile"] = round(time.monotonic() - t_compile, 3)
+            if key:
+                try:
+                    reduced = verified(small)
+                except vf.VERIFY_ERRORS:
+                    reduced = None
+                # Only a plain mismatch may skip the full unit: a match needs its proof.
+                if reduced and reducer.agrees(key):
+                    same = (key, hashlib.sha256(small.read_bytes()).digest())
+                    result = reduced if reduced[0] == vf.EXIT_MISMATCH else reducer.full.get(same)
+                if result:
+                    attempt["unit"] = "reduced"
+        if result is None:
+            t_compile = time.monotonic()
+            known = known_error(reducer)
+            err = known if known and reducer.errors.get(reducer.error_key) else compile_source(
+                source, obj, args.compiler, extra, args.diagnostics_dir.resolve() if args.diagnostics_dir else None,
+                args.cc1_native.resolve() if args.cc1_native else None)
+            if known and reducer.errors.get(reducer.error_key) is None:
+                reducer.errors[reducer.error_key] = same_errors(known, err)
+            phases["compile"] = round(phases.get("compile", 0) + time.monotonic() - t_compile, 3)
+            if err:
+                if key and reduced:  # the reduced unit compiled what the full one rejects
+                    reducer.record(key, False)
+                print(f"error: compile failed\n{err}", file=sys.stderr)
+                if args.apply:
+                    print(f"not applied to {args.source}: the candidate does not compile", file=sys.stderr)
+                if log:
+                    bench_note(args.name, "ERROR", seconds=time.monotonic() - started, error=error_class(err),
+                               stage="compile", **attempt)
+                return vf.EXIT_ERROR
+            if args.compile_only:
+                return 0
+            try:
+                result = verified(obj)
+            except vf.VERIFY_ERRORS as exc:
+                print(f"error: {exc}", file=sys.stderr)
+                if args.apply:
+                    print(f"not applied to {args.source}: the verifier returned ERROR", file=sys.stderr)
+                if log:
+                    bench_note(args.name, "ERROR", seconds=time.monotonic() - started,
+                               codegen=codegen_hash(obj, symbol),
+                               error=error_class("verify: " + str(exc)), stage="verify", **attempt)
+                return vf.EXIT_ERROR
+            if key and reducer.agrees(key) is not False:
+                reducer.record(key, reports_agree(reduced, result))
+            if same and result[0] == vf.EXIT_UNVERIFIED:
+                # The same reduced object is the same code and data: no need to prove it again.
+                reducer.full[same] = result
+        code, rep, codegen, report, target, mine, target_path = result
         mismatch_class = classify_note(report, target, mine) if log and report.diffs else None
-        code = vf.verification_exit_code(report, strict_symbols=True)
-        rep = vf.report_data(report)
         listing = ""
         if not args.json and code != 0 and (args.diff or args.diff_json):
             rows = _verifier_listing(report, target, mine, target_path, obj)
@@ -649,6 +737,8 @@ def main(argv=None, *, load_symbols=None) -> int:
                     listing = ("note: objdiff compact diff unavailable "
                                f"({err}); showing score_fn.py --diff\n{listing}")
     rep["score"] = score(rep)
+    if attempt.get("unit"):
+        rep["reduced_unit"] = True
     if not args.no_queue:
         note_queue(args.name)
     if log:
