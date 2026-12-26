@@ -14,31 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  changes:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      docs_only: ${{ steps.docs.outputs.docs_only }}
-    steps:
-      - uses: actions/checkout@v7
-        if: github.event_name == 'pull_request'
-        with:
-          fetch-depth: 2 # The pull request's merge commit and the main commit it merges into.
-      # A pull request that only edits guides can't change the comparison or the report. Main
-      # always builds: a push can cancel the run before it, and this one then publishes that
-      # run's results.
-      - name: Only docs changed
-        id: docs
-        if: github.event_name == 'pull_request'
-        run: |
-          changed=$(git diff --name-only --no-renames HEAD^1 HEAD)
-          if [ -n "$changed" ] && ! grep -qvE '\.md$' <<< "$changed"; then
-            echo "docs_only=1" >> "$GITHUB_OUTPUT"
-            echo "Only docs changed. Skipping the retail comparison and report." | tee -a "$GITHUB_STEP_SUMMARY"
-          fi
-
   tooling:
-    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -82,26 +58,43 @@ jobs:
         run: bash -n build.sh tools/build_patched_dtk.sh tools/orig_crypt.sh
 
   retail:
-    needs: changes
     name: Retail comparison
     # Fork PRs cannot read the secret; same-repo PRs, pushes and dispatches can.
     if: >-
-      needs.changes.outputs.docs_only == '' &&
-      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+      github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2 # The pull request's merge commit and the main commit it merges into.
+      # A pull request that only edits guides can't change the comparison or the report, so the steps
+      # below are skipped. A job of its own for this would hold every build up by ten seconds. Main
+      # always builds: a push can cancel the run before it, and this one then publishes that
+      # run's results.
+      - name: Only docs changed
+        id: docs
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            changed=$(git diff --name-only --no-renames HEAD^1 HEAD)
+            if [ -n "$changed" ] && ! grep -qvE '\.md$' <<< "$changed"; then
+              echo "Only docs changed. Skipping the retail comparison and report." | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
+          echo "build=1" >> "$GITHUB_OUTPUT"
       # LSW1 needs a patched dtk that tolerates this ProDG binary's exception
       # tables (stock dtk panics, producing empty target objects). Cache the
       # compiled binary keyed by its build script and patch so build.sh skips
       # recompiling Rust on every run.
       - name: Cache patched dtk binary
+        if: steps.docs.outputs.build
         uses: actions/cache@v4
         with:
           path: build/tools/dtk_patched
           key: dtk-patched-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/build_patched_dtk.sh', 'tools/patches/dtk-skip-invalid-extab.patch') }}
       - name: Install Ninja
+        if: steps.docs.outputs.build
         # Pinned upstream release instead of apt: Ubuntu mirror outages failed every PR.
         run: |
           curl -fsSL --retry 5 --retry-all-errors -o /tmp/ninja.zip \
@@ -109,12 +102,15 @@ jobs:
           sudo unzip -o -q /tmp/ninja.zip -d /usr/local/bin
           ninja --version
       - name: Decrypt and verify retail DOL
+        if: steps.docs.outputs.build
         env:
           ORIG_KEY: ${{ secrets.ORIG_KEY }}
         run: bash tools/orig_crypt.sh decrypt
       - name: Compile candidates and generate report
+        if: steps.docs.outputs.build
         run: bash build.sh
       - name: Summarize progress
+        if: steps.docs.outputs.build
         run: |
           python3 - <<'PY'
           import json
@@ -125,10 +121,12 @@ jobs:
                 f"{int(m.get('matched_functions',0))}/{int(m.get('total_functions',0))} funcs)")
           PY
       - name: Verifier regression tests on genuine ProDG objects
+        if: steps.docs.outputs.build
         env:
           VERIFY_FN_REQUIRE_RETAIL: "1"
         run: python3 -m unittest -v tests.test_verify_fn
       - name: Export public dashboard statistics
+        if: steps.docs.outputs.build
         env:
           REPORT_REVISION: ${{ github.sha }}
           REPORT_BUILD_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -139,8 +137,10 @@ jobs:
           --build-url "$REPORT_BUILD_URL"
           --sweep progress/sweep.json
       - name: Draw the README progress image
+        if: steps.docs.outputs.build
         run: python3 tools/progress_svg.py artifacts/progress.json --output artifacts/progress.svg
       - name: Upload public dashboard statistics
+        if: steps.docs.outputs.build
         uses: actions/upload-artifact@v7
         with:
           name: dashboard-progress
@@ -151,6 +151,7 @@ jobs:
       # decomp.dev ingests this artifact. The name must follow the
       # <VERSION>_report convention.
       - name: Upload progress report
+        if: steps.docs.outputs.build
         uses: actions/upload-artifact@v7
         with:
           name: GL5E4F_report
