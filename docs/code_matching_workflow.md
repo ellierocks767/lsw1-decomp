@@ -297,6 +297,11 @@ variants (default 7! = 5040, about two minutes with `-j 8`). `--dry-run` prints 
 count. The best variant goes to `work/order_search/NAME/best.c`; port it into the
 unit source and accept it with `verify_fn.py --build --strict-symbols`.
 
+`order_search.py`, `variant_search.py` and `sweep.py` compile candidates without the bodies
+of the unit's other functions (`tools/fast_unit.py`), after checking on the first candidate
+that the reduced and full units give the same report. Every match and the best variant are
+scored on the full unit. `LSW1_FULL_UNIT=1` compiles the full unit every time.
+
 Without markers, `--auto` takes runs of two or more plain assignments on their
 own lines, at any brace depth. Calls, updates, direct scalar dependencies and
 repeated lvalue expressions end a run. Other memory aliases still need manual
@@ -490,6 +495,10 @@ fixup directly on the preprocessed input, which is about 3x faster than the
 `score_fn.py NAME "$1" --compile-only -o "$3"` wrapper. Setup compiles the base both
 ways and falls back to the wrapper, with a warning, if the objects differ. `--run`
 reuses an existing directory unless `--force` is given.
+
+Under `--run` the permuter's workers do the same compile and scoring in-process
+(`tools/permuter_shim/lsw1_in_process.py`) when it gives the base the same object as
+`score_fn.py`; the scripts remain the fallback. A directory made before this needs `--force`.
 
 **Focus the search.** Whole-function random mutation rarely lands a one-slot schedule
 fix. Markers already in the candidate (`--source` or `--body`) are kept:

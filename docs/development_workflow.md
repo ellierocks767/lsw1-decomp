@@ -60,9 +60,8 @@ into the build until it matches.
 
 | Job | Workflow file | Runs on | Purpose |
 |-----|---------------|---------|---------|
-| `changes` | `.github/workflows/build.yml` | push to `main`, PRs | Fast docs-only path filter so `tooling` and `retail` run in parallel |
 | `tooling` | `.github/workflows/build.yml` | push to `main`, PRs | Portable checks above (parallel Python unit tests, configure, symbol map, shell syntax) |
-| `retail` | `.github/workflows/build.yml` | push to `main`, same-repo PRs, dispatch | Decrypts the DOL with `ORIG_KEY`, runs `bash build.sh` with a cached `dtk_patched` binary, runs verifier tests (`VERIFY_FN_REQUIRE_RETAIL=1`), and uploads both `dashboard-progress` and `GL5E4F_report` for decomp.dev |
+| `retail` | `.github/workflows/build.yml` | push to `main`, same-repo PRs, dispatch | Skips its steps when a PR only edits Markdown. Otherwise decrypts the DOL with `ORIG_KEY`, runs `bash build.sh` with a cached `dtk_patched` binary, runs verifier tests (`VERIFY_FN_REQUIRE_RETAIL=1`), and uploads both `dashboard-progress` and `GL5E4F_report` for decomp.dev |
 | `progress` | `.github/workflows/build.yml` | successful main push or main dispatch | Publishes allowlisted [website statistics](progress_site.md), history and the README image to `progress-data` |
 | `build-map` | `.github/workflows/generate-map.yml` | changes to symbols or map tooling | Uploads the Dolphin map |
 

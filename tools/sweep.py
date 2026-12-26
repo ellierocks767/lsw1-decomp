@@ -65,6 +65,7 @@ import sys
 import tempfile
 import threading
 import time
+import traceback
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from pathlib import Path
 
@@ -304,7 +305,7 @@ CACHE_ROOT = Path(os.environ.get("LSW1_SWEEP_CACHE") or Path.home() / ".cache/ls
 SCORE_TOOLS = ("score_fn.py", "prodg_cc.py", "verify_fn.py", "verify_unit.py", "hillclimb.py",
                "variant_search.py", "order_search.py", "sprint_bench.py", "sprint_metrics.py", "opensaga.py",
                "prodg_branch_relocs.py", "prodg_rodata_syms.py", "strip_unused.py", "jobs.py", "shared_work.py",
-               "mismatch_classify.py")
+               "mismatch_classify.py", "fast_unit.py")
 SCORE_CONFIG: tuple[str, ...] = ()
 CACHED_VERDICTS = {"MATCH", "MISMATCH", "COMPILE-ERROR"}
 USE_CACHE = True
@@ -800,6 +801,8 @@ def score(name: str, source: str, body: str, apply: bool = False) -> dict:
             _SCORES[key] = json.loads(path.read_text()) if path else None
         except (OSError, ValueError):
             _SCORES[key] = None
+        if _SCORES[key] and _SCORES[key].get("reduced") and not REDUCE:
+            _SCORES[key] = None
         if _SCORES[key] is None:
             if USE_CACHE:
                 CACHE_STATS["score_miss"] += 1
@@ -809,7 +812,22 @@ def score(name: str, source: str, body: str, apply: bool = False) -> dict:
         elif USE_CACHE:
             CACHE_STATS["score_hit"] += 1
             note_cache_hit(name, _SCORES[key])
-    return strip_tmp(dict(_SCORES[key]))
+    return strip_tmp({k: v for k, v in _SCORES[key].items() if k != "reduced"})
+
+
+def full_unit_agrees(name: str, source: str, body: str, res: dict) -> bool:
+    """Whether the full unit gives BODY the score RES. Nothing to do unless a reduced compile
+    produced it; a confirmed score is cached as a full one."""
+    global REDUCE
+    if not (_SCORES.get((name, source, body)) or {}).get("reduced"):
+        return True
+    del _SCORES[(name, source, body)]
+    REDUCE = False
+    try:
+        full = score(name, source, body)
+    finally:
+        REDUCE = True
+    return all(full.get(k) == res.get(k) for k in ("verdict", "exact", "target"))
 
 
 def note_cache_hit(name: str, res: dict) -> None:
@@ -834,17 +852,29 @@ def write_atomic(path: Path, text: str) -> None:
         pass
 
 
+SCORE_TIMEOUT = 120
+REDUCE = True  # let a plain mismatch come from a reduced compile (tools/fast_unit.py)
+
+
 def _score(name: str, source: str, body: str, apply: bool = False) -> dict:
+    """score_fn.py's verdict, from its scorer running in this process: a new interpreter and a
+    fresh symbols.txt parse per draft cost more than the verifier."""
+    import order_search
+    import prodg_cc
+    import score_fn
     with tempfile.NamedTemporaryFile("w", suffix=".c", delete=False) as f:
         f.write(body)
         path = f.name
+    prodg_cc.STAGE_TIMEOUT = score_fn.STAGE_TIMEOUT = SCORE_TIMEOUT
+    args = [name, str(ROOT / source), "--body", path, "--no-queue", "--apply" if apply else "--json"]
+    lineage = {env: os.environ[env] for env in score_fn.BENCH_CONTEXT_ENV.values() if os.environ.get(env)}
     try:
-        cmd = [sys.executable, str(ROOT / "tools" / "score_fn.py"), name, source, "--body", path, "--no-queue"]
-        cmd += ["--apply"] if apply else ["--json"]
-        env = dict(os.environ, LSW1_BENCH_SOURCE=os.environ.get("LSW1_BENCH_SOURCE") or "sweep")
-        r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=120, env=env)
+        r = order_search.score_in_worker(args, os.environ.get("LSW1_BENCH_SOURCE") or "sweep", lineage,
+                                         reduce="" if REDUCE and not apply else None)
     except subprocess.TimeoutExpired:
         return {"verdict": "TIMEOUT"}
+    except Exception:  # what a crashed scorer process used to report
+        return strip_tmp({"verdict": "ERROR", "error": traceback.format_exc()[-400:]})
     finally:
         Path(path).unlink(missing_ok=True)
     if apply:
@@ -855,7 +885,8 @@ def _score(name: str, source: str, body: str, apply: bool = False) -> dict:
         rep = json.loads(r.stdout)
     except ValueError:
         return strip_tmp({"verdict": "ERROR", "error": (r.stdout + r.stderr)[-400:]})
-    return {"verdict": rep.get("verdict"), "exact": rep.get("exact_insns"), "target": rep.get("target_insns")}
+    return {"verdict": rep.get("verdict"), "exact": rep.get("exact_insns"), "target": rep.get("target_insns"),
+            **({"reduced": True} if rep.get("reduced_unit") else {})}
 
 
 TMP_DIR = re.compile(r"(?:\b[A-Za-z]:)?[^\s:'\"`]*?score_fn_[A-Za-z0-9_]+[/\\]")
@@ -953,9 +984,9 @@ def repair_draft(name: str, source: str, body: str, asm_text: str, unit_text: st
 STACK_STRUCTS = False  # set by --stack-structs
 
 
-def sweep_one(t: dict) -> dict:
+def best_draft(t: dict) -> tuple[dict, str | None]:
+    """(score, text) of T's best draft."""
     name, source = t["name"], t["source"]
-    row = {"name": name, "unit": t["unit"], "source": source, "size": t["size"]}
     best = None
     ctx = unit_context(source)
     unit_text = (ctx or ROOT / source).read_text(errors="replace")
@@ -987,7 +1018,13 @@ def sweep_one(t: dict) -> dict:
             best[0]["stack_structs_alt"] = {"verdict": res["verdict"], "exact": res.get("exact")}
         if res["verdict"] == "MATCH":
             break
-    res, body = best
+    return best
+
+
+def save_draft(t: dict, res: dict, body: str | None) -> dict:
+    """Write T's draft beside its assembly and return its row for results.json."""
+    name = t["name"]
+    row = {"name": name, "unit": t["unit"], "source": t["source"], "size": t["size"]}
     if res["verdict"] in ("MATCH", "MISMATCH"):
         (OUT / name / "sweep_draft.c").write_text(body)
     elif res["verdict"] == "COMPILE-ERROR" and body:
@@ -999,6 +1036,22 @@ def sweep_one(t: dict) -> dict:
                                   r"this is the first entry", ln)]
         res["error"] = (msgs[0] if msgs else err.splitlines()[-1])[:200]
     return {**row, **res}
+
+
+def sweep_one(t: dict) -> dict:
+    """The result row for T, its draft saved. Reduced compiles only rank drafts: when the full
+    unit scores the winner differently, T is swept again without them."""
+    global REDUCE
+    res, body = best_draft(t)
+    if body is not None and not full_unit_agrees(t["name"], t["source"], body, res):
+        for key in [k for k in _SCORES if k[0] == t["name"]]:
+            del _SCORES[key]
+        REDUCE = False
+        try:
+            res, body = best_draft(t)
+        finally:
+            REDUCE = True
+    return save_draft(t, res, body)
 
 
 def final_repairs(name: str, source: str, res: dict, body: str,
@@ -1196,6 +1249,8 @@ def main(argv=None) -> int:
         previous = kept_rows(json.loads((OUT / "results.json").read_text()), args.unit, todo)
     OUT.mkdir(parents=True, exist_ok=True)
     rows = []
+    import order_search
+    order_search.search_symbols()  # parsed once here; the forked workers inherit it
     with sweep_pool(args.j) as pool:
         futures = {pool.submit(sweep_counted, t): t for t in todo if t.get("source")}
         for i, fut in enumerate(as_completed(futures), 1):
@@ -1209,7 +1264,7 @@ def main(argv=None) -> int:
                 rows.append({"name": t["name"], "unit": t["unit"], "source": t["source"],
                              "size": t["size"], "verdict": "ERROR", "error": str(exc)[:200]})
             if i % 100 == 0:
-                print(f"  {i}/{len(todo)}", file=sys.stderr)
+                print(f"  {i}/{len(todo)}", file=sys.__stderr__)  # a scorer may hold sys.stderr
     applied = []
     if args.apply:
         for row in sorted((r for r in rows if r["verdict"] == "MATCH"), key=lambda r: (r["source"], r["name"])):

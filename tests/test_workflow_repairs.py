@@ -108,7 +108,7 @@ class ScanIsolation(unittest.TestCase):
     def test_sweep_scoring_never_claims_queue_entries(self):
         result = subprocess.CompletedProcess([], 0, '{"verdict":"MATCH", "target":[], "compiled":[], "differences":[]}', '')
         for apply in (False, True):
-            with patch.object(sweep.subprocess, 'run', return_value=result) as run:
+            with patch('order_search.score_in_worker', return_value=result) as run:
                 sweep.score('outside_sprint', 'source.c', 'void outside_sprint(void) {}', apply)
             self.assertIn('--no-queue', run.call_args.args[0])
 

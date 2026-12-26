@@ -506,6 +506,9 @@ def compiler_args(compiler: str | None, source: Path) -> list[str]:
     return args
 
 
+FULL_UNIT_ENV = "LSW1_FULL_UNIT"  # 1: every candidate compiles the full unit
+
+
 @lru_cache(maxsize=1)
 def parse_search_symbols(text: str):
     import verify_fn
@@ -525,10 +528,20 @@ def search_symbols():
     return parse_search_symbols(text)
 
 
-def score_in_worker(args: list[str], source: str, context: dict | None = None) -> subprocess.CompletedProcess:
+@lru_cache(maxsize=1)
+def search_reducer(state: str | None):
+    import fast_unit
+    return fast_unit.Reducer(Path(state) if state else None)
+
+
+def score_in_worker(args: list[str], source: str, context: dict | None = None,
+                    reduce: str | None = None) -> subprocess.CompletedProcess:
     """Run the same scorer in a dedicated process with reusable parsed symbols. CONTEXT maps
-    lineage environment names (score_fn.BENCH_CONTEXT_ENV) to this attempt's values."""
+    lineage environment names (score_fn.BENCH_CONTEXT_ENV) to this attempt's values. REDUCE lets
+    plain mismatches come from reduced compiles (tools/fast_unit.py): a directory this search's
+    workers share, or "" for one process."""
     import score_fn
+    reducer = search_reducer(reduce) if reduce is not None and os.environ.get(FULL_UNIT_ENV) != "1" else None
 
     out, err = io.StringIO(), io.StringIO()
     env = {score_fn.BENCH_SOURCE_ENV: source, **(context or {})}
@@ -539,7 +552,7 @@ def score_in_worker(args: list[str], source: str, context: dict | None = None) -
     try:
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             try:
-                code = score_fn.main(args, load_symbols=search_symbols)
+                code = score_fn.main(args, load_symbols=search_symbols, reducer=reducer)
             except SystemExit as exc:
                 code = exc.code
         return subprocess.CompletedProcess(args, code, out.getvalue(), err.getvalue())
@@ -562,8 +575,9 @@ def search_workers(jobs: int):
 
 def score_source(name: str, text: str, extra: list[str], tmpdir: Path, index: int,
                  source: str = "order_search", *, workers: ProcessPoolExecutor | None = None,
-                 context: dict | None = None) -> dict:
+                 context: dict | None = None, reduce: bool = False) -> dict:
     """Compile and score one variant with score_fn.py; returns its JSON report or an error.
+    With REDUCE (and WORKERS), a plain mismatch may come from a reduced compile.
 
     SOURCE tags the bench `score` event (score_fn.BENCH_SOURCE_ENV) so workflow metrics keep
     mechanical search attempts apart from hand edits."""
@@ -576,7 +590,7 @@ def score_source(name: str, text: str, extra: list[str], tmpdir: Path, index: in
             r = subprocess.run([sys.executable, str(ROOT / "tools" / "score_fn.py"), *args],
                                cwd=ROOT, capture_output=True, text=True, env=env)
         else:
-            r = workers.submit(score_in_worker, args, source, context).result()
+            r = workers.submit(score_in_worker, args, source, context, str(tmpdir) if reduce else None).result()
     finally:
         src.unlink()
     if r.returncode == 2 or not r.stdout.strip():
@@ -728,6 +742,28 @@ def climb(template: Template, scorer, *, jobs: int, budget: int, seed: int = 0, 
             "stopped": state["stopped"], "warning": guard.report(state["tried"])}
 
 
+def confirmed(result: dict, full_scorer) -> bool:
+    """Whether the full unit gives RESULT's best variant the score the search ranked it by.
+    The full report replaces the search's own. A match was already scored in full."""
+    best = result["best"]
+    if best is None or best["report"].get("returncode") == 0:
+        return True
+    rep = full_scorer(best["text"], result["tried"])
+    if rep.get("verdict") != best["report"]["verdict"] or rep["score"] != best["score"]:
+        return False
+    best["report"] = rep
+    return True
+
+
+def search_confirmed(run, scorer, full_scorer) -> dict:
+    """RUN(SCORER), or RUN(FULL_SCORER) when the full unit disagrees about the winner."""
+    result = run(scorer)
+    if not confirmed(result, full_scorer):
+        print("reduced compiles misjudged the best variant; repeating the search on the full unit")
+        result = run(full_scorer)
+    return result
+
+
 def print_outcome(result: dict) -> None:
     """The tried/errors line, then why the search stopped early and the error-rate warning."""
     print(f"tried {result['tried']}/{result['total']} variants, {result['errors']} compile errors")
@@ -789,7 +825,17 @@ def main(argv=None) -> int:
     extra += compiler_args(args.compiler, args.source)
     with tempfile.TemporaryDirectory(prefix="order_search_") as tmp, search_workers(args.jobs) as workers:
         def scorer(text, index):
+            return score_source(args.name, text, extra, Path(tmp), index, workers=workers, reduce=True)
+
+        def full_scorer(text, index):
             return score_source(args.name, text, extra, Path(tmp), index, workers=workers)
+
+        def run(scorer):
+            if args.climb:
+                return climb(template, scorer, jobs=args.jobs, budget=args.budget, seed=args.seed, log=print,
+                             max_error_run=args.max_error_run)
+            return search(template, scorer, const_locals=args.const_locals, jobs=args.jobs,
+                          limit=args.limit, log=print, max_error_run=args.max_error_run)
         if body_span and not args.climb and count(template, args.const_locals) > args.limit:
             try:
                 seed = check_seed(scorer, text)
@@ -813,12 +859,7 @@ def main(argv=None) -> int:
         if args.dry_run:
             return 0
         try:
-            if args.climb:
-                result = climb(template, scorer, jobs=args.jobs, budget=args.budget, seed=args.seed, log=print,
-                               max_error_run=args.max_error_run)
-            else:
-                result = search(template, scorer, const_locals=args.const_locals, jobs=args.jobs,
-                                limit=args.limit, log=print, max_error_run=args.max_error_run)
+            result = search_confirmed(run, scorer, full_scorer)
         except SearchError as e:
             print(f"error: {e}", file=sys.stderr)
             return 2

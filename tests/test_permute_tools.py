@@ -98,6 +98,7 @@ class SetupTests(unittest.TestCase):
                     mock.patch.object(ps.vf, "source_for_unit", return_value=unit), \
                     mock.patch.object(ps, "ROOT", tmp), \
                     mock.patch.object(ps, "preprocess", side_effect=fake_preprocess), \
+                    mock.patch.object(ps, "in_process_agrees", return_value=False), \
                     mock.patch.object(ps, "fast_compile_agrees", return_value=True):
                 meta = ps.setup("f", tmp / "out", None, None, tmp / "ledger", False, body)
             self.assertEqual(meta["focus_regions"], 1)
