@@ -89,7 +89,7 @@ jobs:
       # recompiling Rust on every run.
       - name: Cache patched dtk binary
         if: steps.docs.outputs.build
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: build/tools/dtk_patched
           key: dtk-patched-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/build_patched_dtk.sh', 'tools/patches/dtk-skip-invalid-extab.patch') }}
