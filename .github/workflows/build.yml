@@ -14,13 +14,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  tooling:
+  changes:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
     outputs:
       docs_only: ${{ steps.docs.outputs.docs_only }}
     steps:
       - uses: actions/checkout@v7
+        if: github.event_name == 'pull_request'
         with:
           fetch-depth: 2 # The pull request's merge commit and the main commit it merges into.
       # A pull request that only edits guides can't change the comparison or the report. Main
@@ -35,10 +36,45 @@ jobs:
             echo "docs_only=1" >> "$GITHUB_OUTPUT"
             echo "Only docs changed. Skipping the retail comparison and report." | tee -a "$GITHUB_STEP_SUMMARY"
           fi
+
+  tooling:
+    needs: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
       - name: Check Python tooling
         run: |
           python3 -m compileall -q configure.py tools tests
-          python3 -m unittest discover -s tests
+          python3 - <<'PY'
+          import concurrent.futures, glob, os, subprocess, sys
+
+          files = sorted(glob.glob("tests/test_*.py"))
+          # Start the slowest suite first so the parallel pool finishes close to its runtime.
+          files.sort(key=lambda p: (p != "tests/test_permute_queue.py", p))
+          workers = max(1, os.cpu_count() or 1)
+
+          def run_file(path: str) -> tuple[str, int, str]:
+              proc = subprocess.run(
+                  [sys.executable, "-m", "unittest", "-q", path],
+                  stdout=subprocess.PIPE,
+                  stderr=subprocess.STDOUT,
+                  text=True,
+              )
+              return path, proc.returncode, proc.stdout
+
+          failed = []
+          with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+              for path, rc, out in pool.map(run_file, files):
+                  if rc != 0:
+                      failed.append((path, rc, out))
+          if failed:
+              for path, rc, out in failed:
+                  print(f"=== FAILED: {path} (exit {rc}) ===", file=sys.stderr)
+                  print(out, file=sys.stderr)
+              sys.exit(1)
+          print(f"All {len(files)} test modules passed across {workers} workers.")
+          PY
           python3 configure.py
           mkdir -p artifacts
           python3 tools/symbols_to_map.py --all --output artifacts/GL5E4F.map
@@ -46,16 +82,25 @@ jobs:
         run: bash -n build.sh tools/build_patched_dtk.sh tools/orig_crypt.sh
 
   retail:
-    needs: tooling
+    needs: changes
     name: Retail comparison
     # Fork PRs cannot read the secret; same-repo PRs, pushes and dispatches can.
     if: >-
-      needs.tooling.outputs.docs_only == '' &&
+      needs.changes.outputs.docs_only == '' &&
       (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+      # LSW1 needs a patched dtk that tolerates this ProDG binary's exception
+      # tables (stock dtk panics, producing empty target objects). Cache the
+      # compiled binary keyed by its build script and patch so build.sh skips
+      # recompiling Rust on every run.
+      - name: Cache patched dtk binary
+        uses: actions/cache@v4
+        with:
+          path: build/tools/dtk_patched
+          key: dtk-patched-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/build_patched_dtk.sh', 'tools/patches/dtk-skip-invalid-extab.patch') }}
       - name: Install Ninja
         # Pinned upstream release instead of apt: Ubuntu mirror outages failed every PR.
         run: |
@@ -69,6 +114,16 @@ jobs:
         run: bash tools/orig_crypt.sh decrypt
       - name: Compile candidates and generate report
         run: bash build.sh
+      - name: Summarize progress
+        run: |
+          python3 - <<'PY'
+          import json
+          m = json.load(open("build/GL5E4F/report.json"))["measures"]
+          pct = m.get("matched_code_percent", 0.0)
+          print(f"matched code: {pct:.2f}%  "
+                f"({int(m.get('matched_code',0)):,}/{int(m.get('total_code',0)):,} bytes, "
+                f"{int(m.get('matched_functions',0))}/{int(m.get('total_functions',0))} funcs)")
+          PY
       - name: Verifier regression tests on genuine ProDG objects
         env:
           VERIFY_FN_REQUIRE_RETAIL: "1"
@@ -93,95 +148,9 @@ jobs:
             artifacts/progress.json
             artifacts/progress.svg
           if-no-files-found: error
-
-  build:
-    name: Build and report progress
-    needs: tooling
-    if: needs.tooling.outputs.docs_only == ''
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      ORIG_KEY: ${{ secrets.ORIG_KEY }}
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.15"
-
-      - name: Install Ninja
-        # Pinned upstream release instead of apt: Ubuntu mirror outages failed every PR.
-        run: |
-          curl -fsSL --retry 5 --retry-all-errors -o /tmp/ninja.zip \
-            https://github.com/ninja-build/ninja/releases/download/v1.12.1/ninja-linux.zip
-          sudo unzip -o -q /tmp/ninja.zip -d /usr/local/bin
-          ninja --version
-
-      # Fork PRs have no access to secrets, so they cannot decrypt the original
-      # DOL. Skip the build there rather than fail; the decomp.dev report is
-      # produced from same-repo runs on `main`.
-      - name: Check for original DOL key
-        id: haskey
-        run: |
-          if [ -n "$ORIG_KEY" ]; then
-            echo "available=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::ORIG_KEY secret unavailable (fork PR?); skipping build."
-          fi
-
-      - name: Set up Rust
-        if: steps.haskey.outputs.available == 'true'
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache patched dtk build
-        if: steps.haskey.outputs.available == 'true'
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: /tmp/decomp-toolkit
-
-      - name: Decrypt original DOL
-        if: steps.haskey.outputs.available == 'true'
-        run: bash tools/orig_crypt.sh decrypt
-
-      # LSW1 needs a patched dtk that tolerates this ProDG binary's exception
-      # tables (stock dtk panics, producing empty target objects). Built from a
-      # pinned source ref + tools/patches/. See docs/development_workflow.md.
-      - name: Build patched dtk
-        if: steps.haskey.outputs.available == 'true'
-        run: bash tools/build_patched_dtk.sh
-
-      - name: Configure and download tools
-        if: steps.haskey.outputs.available == 'true'
-        run: |
-          python3 configure.py
-          ninja build/tools/objdiff-cli build/tools/wibo \
-                build/binutils build/compilers
-
-      - name: Split DOL (native dtk dol split)
-        if: steps.haskey.outputs.available == 'true'
-        run: ninja build/GL5E4F/config.json
-
-      - name: Build progress report
-        if: steps.haskey.outputs.available == 'true'
-        run: ninja build/GL5E4F/report.json
-
-      - name: Summarize progress
-        if: steps.haskey.outputs.available == 'true'
-        run: |
-          python3 - <<'PY'
-          import json
-          m = json.load(open("build/GL5E4F/report.json"))["measures"]
-          pct = m.get("matched_code_percent", 0.0)
-          print(f"matched code: {pct:.2f}%  "
-                f"({int(m.get('matched_code',0)):,}/{int(m.get('total_code',0)):,} bytes, "
-                f"{int(m.get('matched_functions',0))}/{int(m.get('total_functions',0))} funcs)")
-          PY
-
       # decomp.dev ingests this artifact. The name must follow the
       # <VERSION>_report convention.
       - name: Upload progress report
-        if: steps.haskey.outputs.available == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: GL5E4F_report

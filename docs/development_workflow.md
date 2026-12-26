@@ -60,14 +60,13 @@ into the build until it matches.
 
 | Job | Workflow file | Runs on | Purpose |
 |-----|---------------|---------|---------|
-| `tooling` | `.github/workflows/build.yml` | push to `main`, PRs | Portable checks above |
-| `retail` | `.github/workflows/build.yml` | push to `main`, same-repo PRs, dispatch | Decrypts the DOL with `ORIG_KEY`, then runs `bash build.sh` and the verifier tests against genuine ProDG objects (`VERIFY_FN_REQUIRE_RETAIL=1`) |
+| `changes` | `.github/workflows/build.yml` | push to `main`, PRs | Fast docs-only path filter so `tooling` and `retail` run in parallel |
+| `tooling` | `.github/workflows/build.yml` | push to `main`, PRs | Portable checks above (parallel Python unit tests, configure, symbol map, shell syntax) |
+| `retail` | `.github/workflows/build.yml` | push to `main`, same-repo PRs, dispatch | Decrypts the DOL with `ORIG_KEY`, runs `bash build.sh` with a cached `dtk_patched` binary, runs verifier tests (`VERIFY_FN_REQUIRE_RETAIL=1`), and uploads both `dashboard-progress` and `GL5E4F_report` for decomp.dev |
 | `progress` | `.github/workflows/build.yml` | successful main push or main dispatch | Publishes allowlisted [website statistics](progress_site.md), history and the README image to `progress-data` |
-| `build` | `.github/workflows/build.yml` | push to `main`, PRs | Builds the report and uploads `GL5E4F_report` for decomp.dev |
 | `build-map` | `.github/workflows/generate-map.yml` | changes to symbols or map tooling | Uploads the Dolphin map |
 
-Fork PRs have no `ORIG_KEY`, so `retail` is skipped there and `build` skips its
-build steps without failing.
+Fork PRs have no `ORIG_KEY`, so `retail` is skipped there without failing.
 
 A PR is ready when its required checks succeed on its current head; skipped or
 cancelled required checks are not success.
@@ -125,7 +124,7 @@ are committed.
 
 ## Reports and splitter maintenance
 
-The GitHub `build` job uploads `build/GL5E4F/report.json` as `GL5E4F_report`.
+The GitHub `retail` job uploads `build/GL5E4F/report.json` as `GL5E4F_report`.
 decomp.dev consumes the latest successful `main` artifact. This measures objdiff
 matched code, with strict relocation comparison (`functionRelocDiffs=all`),
 separately from naming progress. Generating a report does not require a matching
