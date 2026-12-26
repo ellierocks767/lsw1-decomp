@@ -26,6 +26,7 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from prodg_branch_relocs import add_branch_relocs  # noqa: E402
@@ -88,6 +89,15 @@ def split_flags(flags: list[str]) -> tuple[list[str], list[str], str, str]:
     return cpp, cc1, source, output
 
 
+class Toolchain(NamedTuple):
+    """Commands of the pipeline's stages, for callers that skip some of them."""
+    cpp: list[str]
+    cc1: list[str]
+    as_bin: Path
+    dtk: Path
+    root: Path
+
+
 class CompileError(Exception):
     """A pipeline stage failed; the message carries its command line and output."""
 
@@ -96,8 +106,11 @@ class CompileError(Exception):
         self.returncode = returncode
 
 
+STAGE_TIMEOUT: float | None = None  # seconds per stage; sweep.py's workers set it
+
+
 def run(cmd: list[str], what: str, diagnostics: Path | None = None, cwd: Path | None = None) -> None:
-    proc = subprocess.run(cmd, capture_output=True, text=True, cwd=cwd)
+    proc = subprocess.run(cmd, capture_output=True, text=True, cwd=cwd, timeout=STAGE_TIMEOUT)
     if diagnostics:
         with (diagnostics / "commands.jsonl").open("a") as log:
             log.write(json.dumps({"stage": what, "argv": cmd, "returncode": proc.returncode}) + "\n")
@@ -127,6 +140,28 @@ def drop_empty_sections(out: Path, as_bin: Path, diagnostics: Path | None, base_
         cmd += ["-R", name]
     cmd += [str(out), str(out)]
     run(cmd, "drop empty sections", diagnostics, base_dir)
+
+
+def compile_preprocessed(pre: Path, asm: Path, out: Path, cc1: list[str], as_bin: Path, dtk: Path,
+                         cc1_flags: list[str], asflags: list[str], diagnostics: Path | None = None,
+                         base_dir: Path | None = None) -> None:
+    """The stages after CPP: PRE (.i) -> ASM (.s) -> OUT (.o), ready to verify."""
+    # 3. Compile -> GNU .s
+    run(cc1 + ["-quiet"] + cc1_flags + [str(pre), "-o", str(asm)], "compile (cc1)", diagnostics, base_dir)
+    # 4. Assemble -> .o
+    run([str(as_bin)] + asflags + ["-o", str(out), str(asm)], "assemble", diagnostics, base_dir)
+    # 4b. GNU as emits empty .text/.data on data-only files; dtk elf fixup then
+    # fails with "Missing symbol section". Drop those zero-sized sections first.
+    drop_empty_sections(out, as_bin, diagnostics, base_dir)
+    # 5. dtk fixup (normalize ELF for the dtk link/diff flow)
+    run([str(dtk), "elf", "fixup", str(out), str(out)], "elf fixup", diagnostics, base_dir)
+    # 6. Relocations for calls GNU as resolved to static functions, as DTK's target has,
+    #    and an end marker for anonymous .rodata constant pools so objdiff compares them.
+    elf = Elf(out.read_bytes())
+    changed = add_branch_relocs(elf)
+    changed += add_rodata_end_symbol(elf)
+    if changed:
+        elf.write(out)
 
 
 def compile_c(argv: list[str], cwd: Path | None = None) -> None:
@@ -187,22 +222,8 @@ def compile_c(argv: list[str], cwd: Path | None = None) -> None:
 
     # 2. Preprocess -> .i
     run(cpp + cpp_flags + [str(args.source), str(pre)], "preprocess (CPP)", diagnostics, base_dir)
-    # 3. Compile -> GNU .s
-    run(cc1 + ["-quiet"] + cc1_flags + [str(pre), "-o", str(asm)], "compile (cc1)", diagnostics, base_dir)
-    # 4. Assemble -> .o
-    run([str(args.as_bin)] + args.asflags.split() + ["-o", str(out), str(asm)], "assemble", diagnostics, base_dir)
-    # 4b. GNU as emits empty .text/.data on data-only files; dtk elf fixup then
-    # fails with "Missing symbol section". Drop those zero-sized sections first.
-    drop_empty_sections(out, args.as_bin, diagnostics, base_dir)
-    # 5. dtk fixup (normalize ELF for the dtk link/diff flow)
-    run([str(args.dtk), "elf", "fixup", str(out), str(out)], "elf fixup", diagnostics, base_dir)
-    # 6. Relocations for calls GNU as resolved to static functions, as DTK's target has,
-    #    and an end marker for anonymous .rodata constant pools so objdiff compares them.
-    elf = Elf(out.read_bytes())
-    changed = add_branch_relocs(elf)
-    changed += add_rodata_end_symbol(elf)
-    if changed:
-        elf.write(out)
+    compile_preprocessed(pre, asm, out, cc1, args.as_bin, args.dtk, cc1_flags, args.asflags.split(),
+                         diagnostics, base_dir)
 
 
 def main() -> None:

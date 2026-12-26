@@ -17,12 +17,16 @@ proves the bytes identical, and the unit's other functions would be diffed too.
   the permuter reaches score 0 exactly when the strict verifier matches.
 
     python3 tools/permute_objdump.py --dir work/permute/NAME OBJECT
+
+`tools/permuter_shim` calls `dump` inside the permuter's workers instead of starting this
+script for every candidate; both print the same text.
 """
 
 from __future__ import annotations
 
 import argparse
 import contextlib
+import functools
 import io
 import json
 import sys
@@ -30,6 +34,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import verify_fn as vf  # noqa: E402
+from order_search import search_symbols  # noqa: E402
 
 SENTINEL = "verify_fn"
 
@@ -67,21 +72,38 @@ def lines(rows: list[str]) -> str:
     return "\n".join(out) + "\n"
 
 
+@functools.lru_cache(maxsize=4)
+def target_listing(path: Path, _stamp: tuple[int, int], name: str) -> list[str] | None:
+    """The retail function's disassembly, once per process: it does not change under a search."""
+    return vf.disassemble(path, vf.extract_function(vf.Elf(path), name), [], "target")
+
+
+def compared(args):
+    """(report, target, mine, target listing, candidate path) without disassembling the candidate."""
+    args.quiet = True
+    rep, target, mine, _t, _m, tpath, mpath, _dol = vf.verify(args, load_symbols=search_symbols)
+    st = tpath.stat()
+    return rep, target, mine, target_listing(tpath, (st.st_mtime_ns, st.st_size), args.name), mpath
+
+
 def target_rows(name: str) -> list[str]:
-    _rep, target, _mine, tdis, _mdis, *_ = vf.verify(_self_args(name))
+    _rep, target, _mine, tdis, _path = compared(_self_args(name))
     return [insn_text(tdis, target, i) for i in range(len(target.insns))]
 
 
 def _self_args(name: str):
     """Compare the target with itself; only the target listing is used."""
-    entry = vf.SymbolTable().function(name)
+    entry = search_symbols().function(name)
     tpath = vf.find_target_object(name, entry.addr, entry.size, vf.lookup_unit(entry.addr))
     return verify_args(name, tpath, None)
 
 
 def candidate_rows(name: str, obj: Path, compiled_symbol: str | None) -> tuple[list[str], str]:
-    rep, target, mine, tdis, mdis, *_ = vf.verify(verify_args(name, obj, compiled_symbol))
+    rep, target, mine, tdis, mpath = compared(verify_args(name, obj, compiled_symbol))
     rows = []
+    mdis = None
+    if any(row[1] is not None and not accepted(rep, row, target, mine) for row in rep.rows):
+        mdis = vf.disassemble(mpath, mine, [], "mine")
     for row in rep.rows:
         ti, mi = row[0], row[1]
         if accepted(rep, row, target, mine):

@@ -6,6 +6,9 @@ import tomllib
 
 
 def load(f):
+    # The permuter reads settings.toml before it scores anything, with its modules imported.
+    import lsw1_in_process
+    lsw1_in_process.install()
     return tomllib.loads(f.read() if hasattr(f, "read") else open(f, encoding="utf-8").read())
 
 
