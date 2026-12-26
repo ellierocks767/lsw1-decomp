@@ -3,7 +3,8 @@
 `tools/lsw1_session.py` is one front door to what the checkout already knows about a
 retail function: its unit, target assembly, callers and callees, data references, objdiff
 percent, C definition, JP PC pair, hillclimb attempts, park reason, facts and local
-artifacts. It loads the build once (about 3 s) and answers each question in about 4 ms.
+artifacts. It loads the build once (about 4 s, or 0.5 s when nothing
+changed since the last run) and answers each question in about 4 ms.
 It wraps the existing tools and does not replace them. `score` runs `score_fn.py`,
 `verify` runs `verify_fn.py --strict-symbols`, and `decompile` reads or makes
 `work/NAME/` artifacts.

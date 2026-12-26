@@ -3,6 +3,7 @@ import json
 import os
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from tools import lsw1_facts, lsw1_session
@@ -127,6 +128,34 @@ class SessionTest(Fixture):
         near = self.call("twins", function="Gamma", near=True)["near"]
         self.assertEqual(near[0]["name"], "Alpha")
         self.assertEqual(near[0]["score"], 1.0)
+
+    def test_the_saved_load_answers_like_a_fresh_one(self):
+        def ask(s):
+            return [lsw1_session.answer(s, {"op": op, **params}) for op, params in (
+                ("lookup", {"function": "Gamma"}), ("asm", {"function": "Alpha"}), ("twins", {}),
+                ("twins", {"function": "Gamma", "near": True}), ("callers", {"function": "Beta"}))]
+
+        first = ask(self.s)
+        with mock.patch.object(lsw1_session.Session, "refresh", side_effect=AssertionError("parsed again")):
+            saved = lsw1_session.Session(self.root)
+        self.assertEqual(ask(saved), first)
+        self.assertEqual(saved.digests, self.s.digests)
+
+        self.bump(self.root / "build/GL5E4F/report.json", json.dumps(report(gamma=75.0)))
+        percent = lsw1_session.answer(lsw1_session.Session(self.root), {"op": "lookup", "function": "Gamma"})
+        self.assertNotEqual(percent, first[0])
+
+        (self.root / "build/GL5E4F" / lsw1_session.CACHE_NAME).write_bytes(b"cut short")
+        self.assertEqual(lsw1_session.answer(lsw1_session.Session(self.root),
+                                             {"op": "lookup", "function": "Gamma"}), percent)
+
+    def test_a_new_attempt_in_an_old_ledger_folder_is_seen(self):
+        ledger = self.root / "work/hillclimb"
+        (ledger / "Gamma").mkdir(parents=True)
+        with mock.patch.object(lsw1_session.Session, "_ledger_dir", return_value=ledger):
+            lsw1_session.Session(self.root)
+            (ledger / "Gamma/1.json").write_text(json.dumps({"function": "Gamma", "returncode": 0}))
+            self.assertEqual(lsw1_session.Session(self.root).ledger["Gamma"], {"attempts": 1, "verified": True})
 
     def test_changes_since_names_the_changed_functions(self):
         t0 = self.call("info")["token"]

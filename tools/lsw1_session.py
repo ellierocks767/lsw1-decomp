@@ -25,9 +25,11 @@ The session wraps the existing tools; it does not replace them. `score` runs
 from __future__ import annotations
 
 import bisect
+import gc
 import hashlib
 import json
 import os
+import pickle
 import re
 import subprocess
 import sys
@@ -50,6 +52,10 @@ SYMBOLS = ROOT / "config/GL5E4F/symbols.txt"
 SPLITS = ROOT / "config/GL5E4F/splits.txt"
 SRC = ROOT / "src"
 PLAN = ROOT / "config/plan.toml"
+CACHE_NAME = "session_cache.pickle"
+# What `_load_*` builds, saved for the next one-shot run. Facts load with the store; grams on first use.
+CACHED = ("data_syms", "data_sizes", "data_ptrs", "units", "unit_starts", "report", "defs", "callers", "xrefs",
+          "shapes", "families", "pc_pairs", "ledger", "parked", "rejected", "digests", "by_name", "_sorted_addrs")
 TWIN_MIN_INSNS = 12          # shorter shapes (getters, thin wrappers) repeat everywhere and prove nothing
 
 _SYM_RE = re.compile(r"^(\S+) = (\.\w+):0x([0-9A-Fa-f]{8}); // type:(\w+)(?: size:0x([0-9A-Fa-f]+))?")
@@ -173,7 +179,7 @@ class Session:
         self.callers: dict[str, list[str]] = {}
         self.xrefs: dict[str, list[str]] = {}
         self.shapes: dict[int, str] = {}
-        self.grams: dict[int, Counter] = {}                 # shape 4-grams, for near twins
+        self._grams: dict[int, Counter] | None = None       # shape 4-grams, for near twins
         self.families: dict[str, list[int]] = {}
         self.pc_pairs: dict[int, dict] = {}
         self.ledger: dict[str, dict] = {}
@@ -181,7 +187,9 @@ class Session:
         self.rejected: dict[int, set[str]] = {}
         self.facts = lsw1_facts.FactStore(self.paths["facts"])
         t0 = time.perf_counter()
-        self.refresh(initial=True)
+        if not self._read_cache():
+            self.refresh(initial=True)
+            self._write_cache()
         self.load_seconds = time.perf_counter() - t0
 
     # ------------------------------------------------------------------ loading
@@ -191,9 +199,57 @@ class Session:
         out["asm"] = _tree_stamp(self.build / "asm", (".s",))
         out["src"] = _tree_stamp(self.root / "src", (".c", ".cpp"))
         out["pc"] = _stamp(self._pc_anchor_file())
-        out["ledger"] = _stamp(self._ledger_dir())
+        out["ledger"] = _tree_stamp(self._ledger_dir(), (".json",))
         out["rejected"] = _stamp(self.root / "docs/symbol_donors/rejected_renames.tsv")
         return out
+
+    def _cache_key(self, stamps: dict[str, tuple]) -> dict:
+        """Every input the loaders read, and the tools that read them."""
+        return {**stamps, "tools": _tree_stamp(ROOT / "tools", (".py",)), "python": sys.version}
+
+    def _read_cache(self) -> bool:
+        """Take the last run's parsed inputs if not one of them changed since."""
+        stamps = self._input_stamps()
+        collecting = gc.isenabled()
+        gc.disable()                                        # half the load time otherwise
+        try:
+            with (self.build / CACHE_NAME).open("rb") as handle:
+                if pickle.load(handle) != self._cache_key(stamps):
+                    return False
+                saved, funcs = pickle.load(handle)
+        except Exception:                                   # none yet, or cut short: parse as usual
+            return False
+        finally:
+            if collecting:
+                gc.enable()
+        self.__dict__.update(saved)
+        self.funcs = {f[1]: Function(*f) for f in funcs}
+        self.stamps = stamps
+        return True
+
+    def _write_cache(self) -> None:
+        # Files that changed while they were being read must not be saved under their new stamps.
+        if not self.build.is_dir() or self._input_stamps() != self.stamps:
+            return
+        temp = self.build / f"{CACHE_NAME}.{os.getpid()}"
+        try:
+            with temp.open("wb") as handle:
+                pickle.dump(self._cache_key(self.stamps), handle, pickle.HIGHEST_PROTOCOL)
+                pickle.dump(({k: getattr(self, k) for k in CACHED if hasattr(self, k)},
+                             [(f.name, f.addr, f.size, f.section, f.asm_file, f.lines, f.callees, f.refs)
+                              for f in self.funcs.values()]), handle, pickle.HIGHEST_PROTOCOL)
+            temp.replace(self.build / CACHE_NAME)
+        except OSError:
+            temp.unlink(missing_ok=True)
+
+    @property
+    def grams(self) -> dict[int, Counter]:
+        if self._grams is None:
+            self._grams = {}
+            for addr in self.shapes:
+                seq = [_shape(t) for _, _, t in self.funcs[addr].lines]
+                self._grams[addr] = Counter("|".join(seq[i:i + 4]) for i in range(len(seq) - 3))
+        return self._grams
 
     def refresh(self, initial: bool = False) -> list[str]:
         """Reload what changed; give every function whose answer changed the next token."""
@@ -313,12 +369,11 @@ class Session:
                 self.xrefs.setdefault(r, []).append(f.name)
         self.shapes = {}
         self.families = {}
-        self.grams = {}
+        self._grams = None
         for addr, f in self.funcs.items():
             if len(f.lines) < TWIN_MIN_INSNS:
                 continue
             seq = [_shape(t) for _, _, t in f.lines]
-            self.grams[addr] = Counter("|".join(seq[i:i + 4]) for i in range(len(seq) - 3))
             key = hashlib.sha1("\n".join(seq).encode()).hexdigest()[:16]
             self.shapes[addr] = key
             self.families.setdefault(key, []).append(addr)

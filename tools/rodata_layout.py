@@ -454,7 +454,8 @@ def gap_rows() -> list[dict]:
     """Strict-only functions (strict verify passes, report below 100%) with their unit."""
     import strict_gap
     report = json.loads(REPORT.read_text())
-    rows = [r for r in strict_gap.candidates(report, 0.0) if strict_gap.strict_match(r["name"])]
+    ok = strict_gap.verified(REPORT, report, 0.0)   # cached beside the report until the next build
+    rows = [r for r in strict_gap.candidates(report, 0.0) if r["name"] in ok]
     for r in rows:
         r["unit"] = r["unit"].split("/", 1)[1] if r["unit"].startswith("main/") else r["unit"]
     return rows
